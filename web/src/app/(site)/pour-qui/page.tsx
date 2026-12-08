@@ -1,0 +1,34 @@
+import Link from "next/link";
+import { CtaBand, PageHero } from "@/components/site";
+import { AUDIENCES } from "@/lib/site-content";
+
+export const metadata = { title: "Pour qui ?" };
+
+export default function ForWho() {
+  return (
+    <>
+      <PageHero eyebrow="Pour qui ?" title={<>Chacun son espace, <span className="text-gradient">tous connectés</span></>}
+        subtitle="Administration, enseignants, parents et élèves : des avantages concrets pour chaque profil, avec des droits adaptés." />
+      {AUDIENCES.map((a, i) => (
+        <section key={a.key} id={a.key} className={i % 2 ? "bg-slate-50 py-20" : "py-20"}>
+          <div className={"mx-auto grid max-w-7xl items-center gap-12 px-5 lg:grid-cols-2 " + (i % 2 ? "lg:[&>*:first-child]:order-2" : "")}>
+            <div>
+              <span className={"inline-block rounded-full bg-gradient-to-r px-3 py-1 text-xs font-semibold text-white " + a.color}>{a.title}</span>
+              <ul className="mt-6 space-y-4">
+                {a.points.map((p) => (
+                  <li key={p} className="flex gap-3 text-lg text-slate-700"><span className="mt-1 text-turquoise">✓</span>{p}</li>
+                ))}
+              </ul>
+              <Link href="/demo" className="mt-8 inline-block font-semibold text-electric hover:underline">Essayer cet espace en démonstration →</Link>
+            </div>
+            <div className={"overflow-hidden rounded-3xl bg-gradient-to-br p-1.5 shadow-2xl " + a.color}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={a.image} alt={`${a.title} (données de démonstration)`} className={"block rounded-[1.2rem] " + (a.key === "parents" || a.key === "eleves" ? "mx-auto max-h-[560px]" : "w-full")} />
+            </div>
+          </div>
+        </section>
+      ))}
+      <CtaBand />
+    </>
+  );
+}

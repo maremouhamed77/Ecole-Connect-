@@ -127,5 +127,30 @@ const ms = (await adm2.rpc("my_schools")).data;
 t("…mais voit le statut pour afficher un message clair", ms?.[0]?.status === "suspendu");
 await svc.from("schools").update({ status: "essai" }).eq("id", INST);
 
+console.log("\nSite commercial, factures et assistance");
+r = await anon.rpc("submit_lead", { p_kind: "demo", p_school_name: "Test RLS", p_contact_name: "Visiteur", p_contact_role: null, p_phone: "+221 77 000 00 01",
+  p_email: `visiteur.rls@${D}`, p_student_count: 100, p_school_type: "lycee", p_city: "Dakar", p_plan_code: null, p_message: null });
+t("un visiteur anonyme peut envoyer une demande", !r.error, r.error?.message);
+r = await anon.rpc("submit_lead", { p_kind: "demo", p_school_name: "X", p_contact_name: "Visiteur", p_contact_role: null, p_phone: "abc",
+  p_email: "pas-un-email", p_student_count: null, p_school_type: null, p_city: null, p_plan_code: null, p_message: null });
+t("…mais les données invalides sont refusées par la base", !!r.error);
+t("un visiteur ne peut lire aucune demande", (await count(anon, "leads")) === 0);
+r = await anon.from("leads").insert({ kind: "demo", school_name: "Direct", contact_name: "X", phone: "+221770000000", email: "x@y.sn" });
+t("…ni insérer directement dans la table", !!r.error);
+t("les tarifs actifs sont publics", (await count(anon, "plans")) >= 4);
+t("un administrateur d'école ne voit pas les demandes commerciales", (await count(prov, "leads")) === 0);
+t("un administrateur voit uniquement ses factures", (await count(prov, "invoices")) === (await count(svc, "invoices", (q) => q.eq("school_id", LYC))) && (await count(adm2, "invoices")) === 0);
+r = await prov.from("invoices").update({ status: "payee" }).eq("school_id", LYC).select();
+t("un administrateur ne peut pas marquer sa facture payée", (r.data ?? []).length === 0);
+const { data: provUser } = await prov.auth.getUser();
+r = await prov.from("support_tickets").insert({ school_id: LYC, created_by: provUser.user.id, subject: "Test RLS", message: "Message de test" });
+t("un administrateur peut ouvrir un ticket", !r.error, r.error?.message);
+t("…invisible pour un autre établissement", (await count(adm2, "support_tickets")) === 0);
+t("un parent ne voit ni factures ni tickets", (await count(par, "invoices")) === 0 && (await count(par, "support_tickets")) === 0);
+t("le super admin voit les demandes", (await count(sa, "leads")) >= 1);
+t("le journal technique du super admin exclut les données élèves", (await count(sa, "audit_logs", (q) => q.eq("entity", "students"))) === 0);
+await svc.from("leads").delete().eq("email", `visiteur.rls@${D}`);
+await svc.from("support_tickets").delete().eq("subject", "Test RLS");
+
 console.log(`\nRésultat : ${ok} réussis, ${ko} échoués`);
 process.exit(ko ? 1 : 0);

@@ -10,7 +10,7 @@ export type Membership = {
   school_id: string;
   school_name: string;
   school_code: string;
-  status: "essai" | "actif" | "suspendu";
+  status: "essai" | "actif" | "expire" | "suspendu";
   logo_url: string | null;
   role: Role;
   staff_title: string | null;

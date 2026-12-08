@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Badge, PageHeader, Stat } from "@/components/ui";
+import { AlertTriangle } from "lucide-react";
+import { PageHeader, Stat } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { describeLog } from "@/lib/audit";
 import { fmtDate, fmtDateTime } from "@/lib/format";
@@ -18,7 +19,7 @@ export default async function AdminDashboard() {
     c("teachers", (q) => q.eq("status", "actif")),
     c("classes", (q) => q.eq("archived", false)),
     c("parents"),
-    supabase.from("schools").select("name, status, trial_ends_on, subscription_ends_on").eq("id", schoolId).single().then((r) => r.data),
+    supabase.from("schools").select("name, status, trial_ends_on, subscription_ends_on, onboarding_done, onboarding_step").eq("id", schoolId).single().then((r) => r.data),
     supabase.from("academic_years").select("label").eq("school_id", schoolId).eq("is_current", true).maybeSingle().then((r) => r.data),
     supabase.from("class_overview").select("id, name, student_count, capacity, sort_order").eq("school_id", schoolId).eq("archived", false).order("sort_order").order("name").then((r) => r.data ?? []),
     supabase.from("audit_logs").select("*").eq("school_id", schoolId).order("created_at", { ascending: false }).limit(8).then((r) => r.data ?? []),
@@ -26,14 +27,21 @@ export default async function AdminDashboard() {
   const unassigned = students - classList.reduce((a, x) => a + Number(x.student_count), 0);
   const maxCount = Math.max(1, ...classList.map((x) => Number(x.student_count)));
   const alerts: { tone: "amber" | "red" | "sky"; text: string; href?: string }[] = [];
+  if (school?.status === "expire") alerts.push({ tone: "red", text: "Votre abonnement est arrivé à échéance. Contactez ÉcoleConnect pour le renouveler.", href: "/admin/abonnement" });
   if (school?.status === "essai") alerts.push({ tone: "amber", text: `Période d'essai jusqu'au ${fmtDate(school.trial_ends_on)}.` });
   if (!year) alerts.push({ tone: "red", text: "Aucune année scolaire en cours n'est définie.", href: "/admin/parametres" });
   if (unassigned > 0) alerts.push({ tone: "amber", text: `${unassigned} élève(s) actif(s) sans classe pour l'année en cours.`, href: "/admin/eleves?classe=aucune" });
 
   return (
     <>
-      <PageHeader title={`Bonjour 👋`} subtitle={`${active.school_name} · Année scolaire ${year?.label ?? "non définie"}`}
+      <PageHeader title="Bonjour" subtitle={`${active.school_name} · Année scolaire ${year?.label ?? "non définie"}`}
         actions={<><Link href="/admin/eleves/nouveau" className="btn-primary">+ Ajouter un élève</Link></>} />
+      {school && !school.onboarding_done && (
+        <Link href="/admin/configuration" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-navy to-navy-600 p-5 text-white shadow-lg">
+          <span><strong>Bienvenue sur ÉcoleConnect !</strong> Terminez la configuration de votre établissement (étape {school.onboarding_step} sur 10).</span>
+          <span className="btn-accent">Continuer la configuration →</span>
+        </Link>
+      )}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Élèves actifs" value={students} href="/admin/eleves" />
         <Stat label="Enseignants" value={teachers} href="/admin/enseignants" tone="sky" />
@@ -67,7 +75,7 @@ export default async function AdminDashboard() {
           <ul className="mt-3 space-y-2 text-sm">
             {alerts.map((a, i) => (
               <li key={i} className="flex items-start gap-2">
-                <Badge tone={a.tone}>!</Badge>
+                <AlertTriangle size={16} aria-label="Alerte" className={"mt-0.5 shrink-0 " + (a.tone === "red" ? "text-red-600" : "text-amber-600")} />
                 {a.href ? <Link href={a.href} className="link">{a.text}</Link> : <span>{a.text}</span>}
               </li>
             ))}

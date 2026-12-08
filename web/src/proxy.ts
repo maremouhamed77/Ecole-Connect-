@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { REMEMBER_COOKIE, sessionCookieOptions } from "@/lib/supabase/cookies";
 
-const PUBLIC = ["/", "/connexion", "/mot-de-passe-oublie", "/auth"];
+const PUBLIC = ["/", "/connexion", "/mot-de-passe-oublie", "/auth", "/fonctionnalites", "/pour-qui", "/tarifs", "/demo", "/a-propos", "/contact"];
 
 // Rafraîchit la session Supabase à chaque requête et renvoie vers la connexion si besoin.
 // La vérification des droits se fait ensuite dans chaque page ET dans la base (RLS).

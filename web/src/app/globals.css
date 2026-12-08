@@ -8,27 +8,46 @@
   --color-sky: #5FB0F5;       /* bleu clair secondaire */
   --color-sky-100: #E8F3FE;
   --color-sky-50: #F4F9FF;
-  --color-accent: #F4A100;    /* complémentaire : notifications / actions importantes */
-  --color-accent-50: #FFF6E0;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-accent: #F97316;    /* complémentaire : notifications / actions importantes */
+  --color-accent-50: #FFF4EC;
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 html { -webkit-text-size-adjust: 100%; }
-body { background: #F5F7FB; color: #0F172A; }
+button, summary, select, [role="tab"], label:has(input[type="checkbox"]) { cursor: pointer; }
+a, button, summary, select, input, textarea { transition-duration: 200ms; }
+:focus-visible { outline: 2px solid var(--color-electric); outline-offset: 2px; }
+body { background: #F6F8FC; color: #0F172A; font-family: var(--font-sans); }
 
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
-@utility btn-primary { @apply btn bg-navy text-white hover:bg-navy-700; }
+@utility btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric disabled:cursor-not-allowed disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-electric text-white shadow-sm shadow-electric/20 hover:bg-[#1D4ED8]; }
 @utility btn-secondary { @apply btn bg-white text-navy ring-1 ring-slate-300 hover:bg-sky-50; }
-@utility btn-accent { @apply btn bg-accent text-navy hover:brightness-95; }
+@utility btn-accent { @apply btn bg-accent text-night hover:brightness-95; }
 @utility btn-danger { @apply btn bg-white text-red-700 ring-1 ring-red-200 hover:bg-red-50; }
 @utility btn-sm { @apply px-3 py-1.5 text-xs; }
-@utility input { @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-navy-600 focus:ring-2 focus:ring-sky/40 focus:outline-none; }
+@utility input { @apply block w-full rounded-xl transition duration-200 border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-electric focus:ring-4 focus:ring-electric/15 focus:outline-none; }
 @utility label { @apply mb-1 block text-sm font-medium text-slate-700; }
-@utility card { @apply rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200; }
+@utility card { @apply rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,.04),0_8px_24px_-12px_rgba(16,24,40,.10)] ring-1 ring-slate-200/70; }
 @utility badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium; }
 @utility table {
   @apply w-full text-left text-sm;
   & th { @apply bg-slate-50 px-3 py-2.5 text-xs font-semibold tracking-wide text-slate-500 uppercase; }
   & td { @apply border-t border-slate-100 px-3 py-2.5 align-middle; }
 }
-@utility link { @apply font-medium text-navy-600 hover:underline; }
+@utility link { @apply cursor-pointer font-medium text-electric underline-offset-4 hover:underline; }
+
+/* Site commercial : palette étendue + animations */
+@theme {
+  --color-night: #070E24;
+  --color-electric: #2563EB;
+  --color-violet: #7C5CFF;
+  --color-turquoise: #19C3B1;
+  --animate-fade-up: fade-up .7s cubic-bezier(.2,.7,.2,1) both;
+  --animate-float: float 6s ease-in-out infinite;
+  @keyframes fade-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+}
+@utility text-gradient { @apply bg-gradient-to-r from-sky to-turquoise bg-clip-text text-transparent; }
+@utility glass { @apply bg-white/5 ring-1 ring-white/10 backdrop-blur-md; }
+@media (prefers-reduced-motion: reduce) { .animate-fade-up, .animate-float { animation: none !important; } }
+html { scroll-behavior: smooth; }

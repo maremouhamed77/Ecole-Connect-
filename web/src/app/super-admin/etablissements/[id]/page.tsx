@@ -30,7 +30,7 @@ export default async function SchoolAdmin({ params }: { params: Promise<{ id: st
           <Form action={updateSubscription} className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="id" value={id} />
             <Field name="status" label="Statut">
-              <select id="f-status" name="status" defaultValue={s.status} className="input"><option value="essai">Essai</option><option value="actif">Actif</option><option value="suspendu">Suspendu</option></select>
+              <select id="f-status" name="status" defaultValue={s.status} className="input"><option value="essai">Essai gratuit</option><option value="actif">Abonné actif</option><option value="expire">Abonnement expiré</option><option value="suspendu">Suspendu</option></select>
             </Field>
             <Field name="plan_id" label="Formule">
               <select id="f-plan_id" name="plan_id" defaultValue={s.plan_id ?? ""} className="input"><option value="">—</option>{plans?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
@@ -41,7 +41,7 @@ export default async function SchoolAdmin({ params }: { params: Promise<{ id: st
             <Field name="subscription_ends_on" label="Fin d'abonnement" type="date" defaultValue={s.subscription_ends_on} />
             <div><Submit>Enregistrer</Submit></div>
           </Form>
-          <p className="mt-4 text-xs text-slate-400">Historique des factures, statut de paiement et rappels de renouvellement : étape 8 (aucun paiement simulé).</p>
+          <Link href={`/super-admin/factures?ecole=${id}`} className="link mt-4 block text-sm">Voir les factures de cet établissement →</Link>
         </section>
         <section className="card space-y-3">
           <h2 className="font-semibold text-navy">Actions</h2>

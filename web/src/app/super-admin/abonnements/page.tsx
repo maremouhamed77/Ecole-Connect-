@@ -8,7 +8,7 @@ export const metadata = { title: "Formules et abonnements" };
 export default async function Plans() {
   const { supabase } = await requireSuperAdmin();
   const [{ data: plans }, { data: settings }] = await Promise.all([
-    supabase.from("plans").select("*").order("monthly_price_xof", { nullsFirst: false }),
+    supabase.from("plans").select("*").order("sort_order").order("monthly_price_xof", { nullsFirst: false }),
     supabase.from("platform_settings").select("*").single(),
   ]);
   return (
@@ -23,7 +23,14 @@ export default async function Plans() {
               <Field name="monthly_price_xof" label="Prix mensuel (FCFA)" type="number" defaultValue={p.monthly_price_xof} hint="Vide = tarif personnalisé" />
               <Field name="max_students" label="Élèves maximum" type="number" defaultValue={p.max_students} hint="Vide = illimité" />
               <Field name="description" label="Description" defaultValue={p.description} className="sm:col-span-2" />
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={p.active} className="accent-navy" /> Proposée</label>
+              <Field name="features" label="Avantages affichés sur le site (un par ligne)" className="sm:col-span-2">
+                <textarea id={`feat-${p.id}`} name="features" rows={4} defaultValue={(p.features ?? []).join("\n")} className="input" />
+              </Field>
+              <Field name="sort_order" label="Ordre d'affichage" type="number" defaultValue={p.sort_order} />
+              <div className="space-y-1 pt-6 text-sm">
+                <label className="flex items-center gap-2"><input type="checkbox" name="active" defaultChecked={p.active} className="accent-navy" /> Proposée sur le site</label>
+                <label className="flex items-center gap-2"><input type="checkbox" name="highlighted" defaultChecked={p.highlighted} className="accent-navy" /> Mise en avant</label>
+              </div>
               <div className="text-right"><Submit className="btn-secondary btn-sm">Enregistrer</Submit></div>
             </Form>
           </section>

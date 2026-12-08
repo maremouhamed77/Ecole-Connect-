@@ -2,8 +2,12 @@
 
 > Une école connectée, une éducation mieux suivie.
 
-Plateforme SaaS multi-établissements de gestion scolaire (Sénégal). Version 1 : authentification et rôles,
-établissements, élèves, enseignants, parents, classes, matières et coefficients.
+Écosystème EdTech pour le Sénégal : **site commercial** + **plateforme SaaS multi-établissements**, sur le même backend.
+
+- Site public : accueil, fonctionnalités, pour qui, tarifs (lus dans la base), démonstration en un clic, à propos, contact.
+- Parcours complet : demande sur le site → traitement par le Super Admin (statuts) → création de l'établissement en essai →
+  identifiants → assistant de configuration en 10 étapes → génération des accès élèves/parents par classe → abonnement et factures.
+- Plateforme : espaces Administration, Enseignant, Parent, Élève et Super Administrateur.
 
 ## Architecture
 
@@ -19,6 +23,17 @@ garantissent qu'aucun utilisateur ne lit les données d'un autre établissement,
 Le Super Administrateur ne voit que des statistiques agrégées ; un accès exceptionnel doit être justifié,
 dure 2 h maximum, reste en lecture seule et apparaît dans le journal de l'établissement.
 
+## Statuts d'activation
+
+Demande : nouvelle → en attente de validation → démonstration programmée → établissement créé (ou refusée).
+Établissement : essai gratuit → abonné actif → abonnement expiré (automatique à l'échéance) → suspendu.
+
+## Design
+
+Système visuel inspiré des règles UI UX Pro Max pour un SaaS : police Plus Jakarta Sans, icônes Lucide (pas d'emojis),
+bleu de confiance (#2563EB) sur bleu nuit, accent orange discret, cartes douces et grille « bento », transitions de 200 ms,
+focus visible, `prefers-reduced-motion` respecté, aucun faux chiffre ni faux témoignage.
+
 ## Démarrer en local
 
 Prérequis : Node 20+, Docker.
@@ -28,8 +43,11 @@ npx supabase start                       # base locale
 cd web && cp .env.example .env.local     # renseigner les clés affichées par supabase start
 npm install
 node --env-file=.env.local scripts/seed-demo.mjs        # données de DÉMONSTRATION
-node --env-file=.env.local scripts/test-permissions.mjs # 38 tests de permissions
+node --env-file=.env.local scripts/test-permissions.mjs # 51 tests de permissions
 npm run dev                               # http://127.0.0.1:3000
+
+# Tests navigateur (Playwright) : parcours des 5 profils et parcours commercial complet
+cd ../tests/e2e && npm i playwright exceljs && node e2e.mjs && node journey.mjs
 ```
 
 ## Comptes de démonstration (fictifs) — mot de passe `Demo2026!`
@@ -49,5 +67,8 @@ npm run dev                               # http://127.0.0.1:3000
 1. ✅ Authentification et rôles · 2. ✅ Établissements · 3. ✅ Élèves, enseignants, classes
 4. Notes et bulletins PDF · 5. Absences et retards · 6. Emplois du temps · 7. Notifications
 8. Gestion financière · 9. Tableaux de bord et statistiques
+
+**Environnement de démonstration** : `DEMO_LOGIN_ENABLED=true` active la connexion en un clic sur /demo. À n'activer que sur un
+déploiement de démo séparé (projet Supabase distinct), jamais en production.
 
 Intégrations en attente (non simulées) : Wave / Orange Money, SMS, Firebase Cloud Messaging, e-mails transactionnels (SMTP).

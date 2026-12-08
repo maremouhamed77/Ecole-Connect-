@@ -3,6 +3,7 @@ const ENTITY: Record<string, string> = {
   students: "Élève", teachers: "Enseignant", parents: "Parent", classes: "Classe", subjects: "Matière",
   class_subjects: "Matière de classe", enrollments: "Inscription", memberships: "Accès utilisateur",
   schools: "Établissement", support_access_grants: "Accès support ÉcoleConnect",
+  leads: "Demande commerciale", invoices: "Facture", support_tickets: "Ticket d'assistance", plans: "Formule",
 };
 const ACTION: Record<string, string> = { INSERT: "Ajout", UPDATE: "Modification", DELETE: "Suppression" };
 
@@ -12,6 +13,9 @@ export function describeLog(l: Log) {
   const label =
     row.first_name ? `${row.first_name} ${row.last_name}` :
     row.name ? String(row.name) :
+    row.school_name ? String(row.school_name) :
+    row.number ? String(row.number) :
+    row.subject ? String(row.subject) :
     row.reason ? `motif : ${row.reason}` :
     row.role ? String(row.role) : "";
   let changes = "";

@@ -3,18 +3,25 @@ import { createSchool } from "@/app/super-admin/actions";
 import { Field, Form, Submit } from "@/components/form";
 import { Badge, PageHeader } from "@/components/ui";
 import { requireSuperAdmin } from "@/lib/auth";
+import { fmtDate } from "@/lib/format";
+import { SCHOOL_STATUS } from "@/lib/labels";
 
 export const metadata = { title: "Établissements" };
 
-export default async function Schools() {
+export default async function Schools({ searchParams }: { searchParams: Promise<{ statut?: string }> }) {
+  const { statut } = await searchParams;
   const { supabase } = await requireSuperAdmin();
   const [{ data: schools }, { data: plans }] = await Promise.all([
-    supabase.from("schools").select("id, name, code, city, status, is_demo").order("name"),
+    (statut ? supabase.from("schools").select("id, name, code, city, status, is_demo, trial_ends_on").eq("status", statut) : supabase.from("schools").select("id, name, code, city, status, is_demo, trial_ends_on")).order("name"),
     supabase.from("plans").select("id, name").eq("active", true).order("monthly_price_xof"),
   ]);
   return (
     <>
-      <PageHeader title="Établissements" />
+      <PageHeader title="Établissements et essais" />
+      <nav className="mb-4 flex flex-wrap gap-2">
+        <Link href="/super-admin/etablissements" className={!statut ? "btn-primary btn-sm" : "btn-secondary btn-sm"}>Tous</Link>
+        {Object.entries(SCHOOL_STATUS).map(([k, v]) => <Link key={k} href={`?statut=${k}`} className={statut === k ? "btn-primary btn-sm" : "btn-secondary btn-sm"}>{v.label}</Link>)}
+      </nav>
       <div className="grid gap-6 lg:grid-cols-5">
         <section className="card lg:col-span-2">
           <h2 className="mb-3 font-semibold text-navy">Créer un établissement</h2>
@@ -47,13 +54,14 @@ export default async function Schools() {
         </section>
         <section className="card overflow-x-auto p-0 lg:col-span-3">
           <table className="table">
-            <thead><tr><th>Nom</th><th>Code</th><th>Ville</th><th>Statut</th></tr></thead>
+            <thead><tr><th>Nom</th><th>Code</th><th>Ville</th><th>Statut</th><th>Fin d&apos;essai</th></tr></thead>
             <tbody>
               {schools?.map((s) => (
                 <tr key={s.id}>
                   <td><Link href={`/super-admin/etablissements/${s.id}`} className="link">{s.name}</Link> {s.is_demo && <Badge tone="amber">démo</Badge>}</td>
                   <td className="font-mono text-xs">{s.code}</td><td>{s.city}</td>
-                  <td><Badge tone={s.status === "actif" ? "green" : s.status === "essai" ? "amber" : "red"}>{s.status}</Badge></td>
+                  <td><Badge tone={SCHOOL_STATUS[s.status].tone}>{SCHOOL_STATUS[s.status].label}</Badge></td>
+                  <td className="text-xs">{s.status === "essai" ? fmtDate(s.trial_ends_on) : "—"}</td>
                 </tr>
               ))}
             </tbody>

@@ -1,0 +1,136 @@
+import Link from "next/link";
+import { Logo } from "./ui";
+
+const YEAR = new Date().getFullYear();
+
+export const NAV_SITE = [
+  { href: "/fonctionnalites", label: "Fonctionnalités" },
+  { href: "/pour-qui", label: "Pour qui ?" },
+  { href: "/tarifs", label: "Tarifs" },
+  { href: "/demo", label: "Démonstration" },
+  { href: "/a-propos", label: "À propos" },
+  { href: "/contact", label: "Contact" },
+];
+
+export function SiteHeader({ loggedIn }: { loggedIn: boolean }) {
+  return (
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-night/80 text-white backdrop-blur-lg">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3">
+        <Link href="/" aria-label="Accueil ÉcoleConnect"><Logo light size={34} /></Link>
+        <nav className="hidden items-center gap-7 text-sm text-white/75 lg:flex">
+          {NAV_SITE.map((n) => <Link key={n.href} href={n.href} className="transition hover:text-white">{n.label}</Link>)}
+        </nav>
+        <div className="hidden items-center gap-3 lg:flex">
+          <Link href={loggedIn ? "/espace" : "/connexion"} className="text-sm font-medium text-white/80 hover:text-white">{loggedIn ? "Mon espace" : "Se connecter"}</Link>
+          <Link href="/contact?type=demo" className="rounded-full bg-electric hover:bg-[#1D4ED8] px-5 py-2.5 text-sm font-semibold shadow-lg shadow-electric/30 transition hover:brightness-110">Demander une démo</Link>
+        </div>
+        <details className="relative lg:hidden">
+          <summary className="cursor-pointer list-none rounded-lg bg-white/10 px-3 py-2 text-sm">Menu</summary>
+          <div className="absolute right-0 mt-2 w-64 space-y-1 rounded-2xl bg-night p-3 shadow-2xl ring-1 ring-white/10">
+            {NAV_SITE.map((n) => <Link key={n.href} href={n.href} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">{n.label}</Link>)}
+            <Link href={loggedIn ? "/espace" : "/connexion"} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">{loggedIn ? "Mon espace" : "Se connecter"}</Link>
+            <Link href="/contact?type=demo" className="mt-2 block rounded-full bg-electric hover:bg-[#1D4ED8] px-4 py-2.5 text-center text-sm font-semibold">Demander une démo</Link>
+          </div>
+        </details>
+      </div>
+    </header>
+  );
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="bg-night text-white/60">
+      <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-4">
+        <div className="md:col-span-2">
+          <Logo light />
+          <p className="mt-4 max-w-sm text-sm">La solution numérique qui simplifie la gestion scolaire et rapproche les écoles des familles.</p>
+          <p className="mt-4 max-w-sm text-xs text-white/40">
+            Conçu dans le respect de la loi sénégalaise n° 2008-12 sur la protection des données personnelles.
+            ÉcoleConnect complète les outils du ministère (dont SIMEN) et ne prétend pas les remplacer.
+          </p>
+        </div>
+        <div className="space-y-2 text-sm">
+          <p className="font-semibold text-white">Produit</p>
+          {NAV_SITE.slice(0, 4).map((n) => <Link key={n.href} href={n.href} className="block hover:text-white">{n.label}</Link>)}
+        </div>
+        <div className="space-y-2 text-sm">
+          <p className="font-semibold text-white">Entreprise</p>
+          <Link href="/a-propos" className="block hover:text-white">À propos</Link>
+          <Link href="/contact" className="block hover:text-white">Contact</Link>
+          <Link href="/connexion" className="block hover:text-white">Espace établissement</Link>
+        </div>
+      </div>
+      <div className="border-t border-white/10 py-5 text-center text-xs text-white/40">© {YEAR} ÉcoleConnect · Dakar, Sénégal</div>
+    </footer>
+  );
+}
+
+/** Capture réelle de l'application dans un cadre de navigateur. */
+export function ProductFrame({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
+  return (
+    <div className={"overflow-hidden rounded-2xl bg-white/5 shadow-2xl shadow-black/40 ring-1 ring-white/15 " + className}>
+      <div className="flex items-center gap-1.5 bg-white/10 px-3 py-2">
+        <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" /><span className="h-2.5 w-2.5 rounded-full bg-amber-300/80" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+        <span className="ml-3 truncate rounded-md bg-white/10 px-3 py-0.5 text-[10px] text-white/60">app.ecoleconnect.sn</span>
+      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={alt} loading="lazy" className="block w-full" />
+    </div>
+  );
+}
+
+export function SectionTitle({ eyebrow, title, subtitle, dark = false, center = true }: { eyebrow?: string; title: React.ReactNode; subtitle?: string; dark?: boolean; center?: boolean }) {
+  return (
+    <div className={(center ? "mx-auto text-center " : "") + "max-w-3xl"}>
+      {eyebrow && <p className={"text-xs font-semibold tracking-[.2em] uppercase " + (dark ? "text-turquoise" : "text-electric")}>{eyebrow}</p>}
+      <h2 className={"mt-3 text-3xl font-bold tracking-tight sm:text-4xl " + (dark ? "text-white" : "text-night")}>{title}</h2>
+      {subtitle && <p className={"mt-4 text-lg " + (dark ? "text-white/70" : "text-slate-600")}>{subtitle}</p>}
+    </div>
+  );
+}
+
+export function PageHero({ eyebrow, title, subtitle }: { eyebrow: string; title: React.ReactNode; subtitle: string }) {
+  return (
+    <section className="relative overflow-hidden bg-night pt-20 pb-24 text-white">
+      <Glow />
+      <div className="relative mx-auto max-w-4xl animate-fade-up px-5 text-center">
+        <p className="text-xs font-semibold tracking-[.2em] text-turquoise uppercase">{eyebrow}</p>
+        <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{title}</h1>
+        <p className="mx-auto mt-5 max-w-2xl text-lg text-white/70">{subtitle}</p>
+      </div>
+    </section>
+  );
+}
+
+export function Glow() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      <div className="absolute -top-40 left-1/4 h-[32rem] w-[32rem] rounded-full bg-electric/30 blur-[120px]" />
+      <div className="absolute top-20 -right-20 h-96 w-96 rounded-full bg-violet/15 blur-[120px]" />
+      <div className="absolute -bottom-40 left-0 h-80 w-80 rounded-full bg-turquoise/20 blur-[120px]" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,.04)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
+    </div>
+  );
+}
+
+export function CtaBand() {
+  return (
+    <section className="relative overflow-hidden bg-night py-20 text-white">
+      <Glow />
+      <div className="relative mx-auto max-w-3xl px-5 text-center">
+        <h2 className="text-3xl font-bold sm:text-4xl">Prêt à connecter votre établissement ?</h2>
+        <p className="mt-4 text-white/70">Une démonstration de 30 minutes, avec vos questions et vos contraintes. Sans engagement.</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link href="/contact?type=demo" className="rounded-full bg-electric hover:bg-[#1D4ED8] px-7 py-3.5 font-semibold shadow-lg shadow-electric/30 hover:brightness-110">Demander une démonstration</Link>
+          <Link href="/tarifs" className="rounded-full bg-white/10 px-7 py-3.5 font-semibold ring-1 ring-white/20 hover:bg-white/15">Voir les tarifs</Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function StatusPill({ status }: { status: "disponible" | "en_developpement" }) {
+  return status === "disponible"
+    ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200">● Disponible</span>
+    : <span className="inline-flex items-center gap-1 rounded-full bg-violet/10 px-2.5 py-0.5 text-xs font-medium text-violet ring-1 ring-violet/20">◐ En développement</span>;
+}

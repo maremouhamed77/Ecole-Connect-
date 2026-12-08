@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-jakarta", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "ÉcoleConnect", template: "%s · ÉcoleConnect" },
@@ -9,7 +12,7 @@ export const viewport: Viewport = { themeColor: "#0B2545", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
+    <html lang="fr" className={jakarta.variable}>
       <body className="min-h-dvh antialiased">{children}</body>
     </html>
   );

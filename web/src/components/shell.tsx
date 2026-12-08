@@ -1,9 +1,30 @@
 import Link from "next/link";
+import {
+  BarChart3, BookOpen, CalendarDays, ClipboardCheck, CreditCard, FileText, GraduationCap, HeartHandshake, Home, Inbox, KeyRound,
+  LayoutDashboard, LifeBuoy, ListChecks, LogOut, Megaphone, NotebookPen, Receipt, ScrollText, Settings, ShieldCheck, Tags, UserCog,
+  Users, Wand2, School, type LucideIcon,
+} from "lucide-react";
 import { logout } from "@/app/actions/auth";
 import { getSession, ROLE_LABEL, type Role } from "@/lib/auth";
 import { DemoBanner, Logo } from "./ui";
 
 type Item = { href: string; label: string; soon?: boolean };
+
+// Icônes vectorielles (Lucide) associées aux entrées de menu
+const ICON: Record<string, LucideIcon> = {
+  "/admin": LayoutDashboard, "/admin/eleves": GraduationCap, "/admin/enseignants": Users, "/admin/parents": HeartHandshake,
+  "/admin/classes": School, "/admin/matieres": BookOpen, "/admin/bientot/notes": NotebookPen, "/admin/bientot/absences": ClipboardCheck,
+  "/admin/bientot/emplois-du-temps": CalendarDays, "/admin/bientot/finances": CreditCard, "/admin/bientot/notifications": Megaphone,
+  "/admin/configuration": Wand2, "/admin/acces": KeyRound, "/admin/utilisateurs": UserCog, "/admin/parametres": Settings,
+  "/admin/journal": ScrollText, "/admin/abonnement": Receipt, "/admin/assistance": LifeBuoy,
+  "/enseignant": LayoutDashboard, "/enseignant/bientot/absences": ClipboardCheck, "/enseignant/bientot/notes": NotebookPen,
+  "/enseignant/bientot/devoirs": FileText, "/enseignant/bientot/emplois-du-temps": CalendarDays,
+  "/parent": Home, "/parent/bientot/notes": NotebookPen, "/parent/bientot/absences": ClipboardCheck, "/parent/bientot/finances": CreditCard,
+  "/parent/bientot/notifications": Megaphone, "/eleve": Home, "/eleve/bientot/notes": NotebookPen, "/eleve/bientot/emplois-du-temps": CalendarDays,
+  "/eleve/bientot/devoirs": FileText, "/super-admin": BarChart3, "/super-admin/demandes": Inbox, "/super-admin/etablissements": School,
+  "/super-admin/factures": Receipt, "/super-admin/abonnements": Tags, "/super-admin/assistance": LifeBuoy,
+  "/super-admin/acces-support": ShieldCheck, "/super-admin/journal": ListChecks,
+};
 const NAV: Record<Role | "super", Item[]> = {
   admin: [
     { href: "/admin", label: "Tableau de bord" },
@@ -17,9 +38,13 @@ const NAV: Record<Role | "super", Item[]> = {
     { href: "/admin/bientot/emplois-du-temps", label: "Emplois du temps", soon: true },
     { href: "/admin/bientot/finances", label: "Finances", soon: true },
     { href: "/admin/bientot/notifications", label: "Communication", soon: true },
+    { href: "/admin/configuration", label: "Assistant de configuration" },
+    { href: "/admin/acces", label: "Accès élèves et parents" },
     { href: "/admin/utilisateurs", label: "Équipe administrative" },
     { href: "/admin/parametres", label: "Paramètres" },
     { href: "/admin/journal", label: "Journal d'activité" },
+    { href: "/admin/abonnement", label: "Abonnement et factures" },
+    { href: "/admin/assistance", label: "Assistance ÉcoleConnect" },
   ],
   teacher: [
     { href: "/enseignant", label: "Tableau de bord" },
@@ -43,9 +68,13 @@ const NAV: Record<Role | "super", Item[]> = {
   ],
   super: [
     { href: "/super-admin", label: "Tableau de bord" },
-    { href: "/super-admin/etablissements", label: "Établissements" },
-    { href: "/super-admin/abonnements", label: "Formules et abonnements" },
+    { href: "/super-admin/demandes", label: "Demandes commerciales" },
+    { href: "/super-admin/etablissements", label: "Établissements et essais" },
+    { href: "/super-admin/factures", label: "Factures" },
+    { href: "/super-admin/abonnements", label: "Tarifs et formules" },
+    { href: "/super-admin/assistance", label: "Assistance" },
     { href: "/super-admin/acces-support", label: "Accès support" },
+    { href: "/super-admin/journal", label: "Journal technique" },
   ],
 };
 
@@ -58,13 +87,16 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
 
   const nav = (
     <nav className="space-y-0.5">
-      {items.map((i) => (
+      {items.map((i) => {
+        const Icon = ICON[i.href] ?? LayoutDashboard;
+        return (
         <Link key={i.href} href={i.href}
-          className={"flex items-center justify-between rounded-lg px-3 py-2 text-sm hover:bg-white/10 " + (i.soon ? "text-white/50" : "text-white/90")}>
-          {i.label}
+          className={"flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition duration-200 hover:bg-white/10 " + (i.soon ? "text-white/45" : "text-white/90")}>
+          <span className="flex items-center gap-2.5"><Icon size={17} strokeWidth={1.8} aria-hidden />{i.label}</span>
           {i.soon && <span className="rounded bg-white/10 px-1.5 text-[10px] uppercase tracking-wide">bientôt</span>}
         </Link>
-      ))}
+        );
+      })}
     </nav>
   );
   const footer = (
@@ -72,7 +104,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
       <Link href="/profil" className="block truncate font-medium text-white hover:underline">{s.profile?.full_name || s.user.email}</Link>
       <p className="text-xs text-white/60">{space === "super" ? "Super Administrateur" : (s.active?.staff_title ?? ROLE_LABEL[space])}</p>
       {contexts > 1 && <Link href="/choisir-espace" className="block text-xs text-sky hover:underline">Changer d&apos;espace</Link>}
-      <form action={logout}><button className="text-xs text-white/70 hover:text-white">Se déconnecter</button></form>
+      <form action={logout}><button className="flex items-center gap-1.5 text-xs text-white/70 hover:text-white"><LogOut size={14} aria-hidden /> Se déconnecter</button></form>
     </div>
   );
 
@@ -94,7 +126,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
         </details>
       </header>
       <div className="lg:flex">
-        <aside className="hidden w-64 shrink-0 flex-col gap-6 bg-navy p-5 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto">
+        <aside className="hidden w-68 shrink-0 bg-gradient-to-b from-night to-navy flex-col gap-6 p-5 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto">
           <Logo light />
           <p className="-mt-3 text-xs text-white/60">{schoolName}</p>
           <div className="flex-1">{nav}</div>

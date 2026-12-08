@@ -1,0 +1,43 @@
+"use client";
+import { useActionState } from "react";
+import { generateClassAccounts, type CredState } from "@/app/admin/onboarding-actions";
+import { Submit } from "./form";
+
+export function ClassAccounts({ classes }: { classes: { id: string; name: string }[] }) {
+  const [state, action] = useActionState<CredState, FormData>(generateClassAccounts, {});
+  return (
+    <div>
+      <form action={action} className="flex flex-wrap items-end gap-3 print:hidden">
+        <label className="text-sm">
+          <span className="label">Classe</span>
+          <select name="class_id" className="input" defaultValue="">
+            <option value="">— Choisir —</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 pb-3 text-sm"><input type="checkbox" name="parents" defaultChecked className="accent-navy" /> Inclure les parents rattachés</label>
+        <Submit>Générer les accès</Submit>
+      </form>
+      {state.error && <p className="mt-3 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-800">{state.error}</p>}
+      {state.message && <p className="mt-3 rounded-lg bg-emerald-50 px-4 py-2 text-sm text-emerald-800 print:hidden">{state.message}</p>}
+      {!!state.creds?.length && (
+        <div className="mt-4">
+          <div className="flex items-center justify-between print:hidden">
+            <p className="text-sm text-amber-800">Les mots de passe provisoires ne seront plus affichés : imprimez ou recopiez cette liste maintenant.</p>
+            <button onClick={() => window.print()} className="btn-secondary btn-sm">Imprimer la fiche</button>
+          </div>
+          <h3 className="mt-4 hidden text-lg font-bold print:block">Accès ÉcoleConnect · {state.className}</h3>
+          <table className="table mt-3">
+            <thead><tr><th>Nom</th><th>Profil</th><th>Identifiant</th><th>Mot de passe provisoire</th></tr></thead>
+            <tbody>
+              {state.creds.map((c, i) => (
+                <tr key={i}><td>{c.name}</td><td>{c.role}</td><td className="font-mono">{c.login}</td>
+                  <td className="font-mono font-semibold">{c.password ?? <span className="font-sans text-xs text-slate-500">{c.note}</span>}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-3 text-xs text-slate-500">Connexion sur la page « Se connecter » d&apos;ÉcoleConnect. Le mot de passe peut être changé depuis « Mon profil ».</p>
+        </div>
+      )}
+    </div>
+  );
+}

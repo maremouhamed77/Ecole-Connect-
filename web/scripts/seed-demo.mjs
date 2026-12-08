@@ -206,10 +206,18 @@ async function main() {
 
   // Formules d'abonnement (tarifs indicatifs, modifiables par le Super Administrateur)
   check(await db.from("plans").upsert([
-    { code: "petit", name: "Petit établissement", monthly_price_xof: 15000, max_students: 300 },
-    { code: "moyen", name: "Établissement moyen", monthly_price_xof: 30000, max_students: 1000 },
-    { code: "grand", name: "Grand établissement", monthly_price_xof: 50000, max_students: null },
-    { code: "reseau", name: "Réseau d'établissements", monthly_price_xof: null, max_students: null, description: "Tarif personnalisé" },
+    { code: "petit", name: "Petit établissement", monthly_price_xof: 15000, max_students: 300, sort_order: 1, highlighted: false,
+      description: "Pour les collèges et petits lycées privés.",
+      features: ["Comptes parents et élèves inclus", "3 comptes administration", "Assistance par e-mail et WhatsApp"] },
+    { code: "moyen", name: "Établissement moyen", monthly_price_xof: 30000, max_students: 1000, sort_order: 2, highlighted: true, description: null,
+      description: "Pour la plupart des lycées publics et privés.",
+      features: ["Comptes parents et élèves inclus", "10 comptes administration", "Assistance par e-mail et WhatsApp", "Formation de l'équipe à distance"] },
+    { code: "grand", name: "Grand établissement", monthly_price_xof: 50000, max_students: null, sort_order: 3, highlighted: false,
+      description: "Pour les grands lycées et instituts.",
+      features: ["Comptes parents et élèves inclus", "Comptes administration illimités", "Assistance par e-mail et WhatsApp", "Formation de l'équipe à distance", "Assistance prioritaire"] },
+    { code: "reseau", name: "Réseau d'établissements", monthly_price_xof: null, max_students: null, sort_order: 4, highlighted: false,
+      description: "Plusieurs établissements d'un même groupe ou réseau.",
+      features: ["Comptes parents et élèves inclus", "Comptes administration illimités", "Assistance par e-mail et WhatsApp", "Formation de l'équipe à distance", "Assistance prioritaire", "Formation sur site"] },
   ], { onConflict: "code" }), "formules");
 
   const su = await user(`superadmin@${DOMAIN}`, "Super Admin (démo)", "superadmin");
@@ -223,6 +231,22 @@ async function main() {
     name: "Institut Démo Plateau", code: "DEMO-INST", city: "Dakar", address: "Rue Fictive, Médina",
     adminEmail: `admin2@${DOMAIN}`, adminName: "Ibrahima Kane (Admin démo)", withAccounts: false, nbPerClass: 4,
   });
+
+  // Demandes commerciales de démonstration (fictives) et facture d'exemple
+  check(await db.from("leads").delete().like("email", `%@${DOMAIN}`), "nettoyage demandes");
+  check(await db.from("leads").insert([
+    { kind: "demo", school_name: "Collège Démo des Almadies", contact_name: "Responsable fictif", contact_role: "Principal",
+      phone: "+221 77 000 11 11", email: `college.almadies@${DOMAIN}`, student_count: 350, school_type: "college", city: "Dakar", plan_code: null, status: "nouvelle", demo_at: null, message: "Demande fictive (démonstration)." },
+    { kind: "inscription", school_name: "Lycée Démo de Thiès", contact_name: "Proviseur fictif", contact_role: "Proviseur",
+      phone: "+221 77 000 22 22", email: `lycee.thies@${DOMAIN}`, student_count: 1200, school_type: "lycee", city: "Thiès", plan_code: "grand",
+      status: "demo_programmee", demo_at: new Date(Date.now() + 3 * 864e5).toISOString(), message: "Demande fictive (démonstration)." },
+  ]), "demandes");
+  const { data: lyc } = await db.from("schools").select("id").eq("code", "DEMO-LYC").single();
+  check(await db.from("invoices").insert({
+    school_id: lyc.id, number: "DEMO-2026-0001", label: "Abonnement Établissement moyen · décembre 2026 (exemple fictif)",
+    period_start: "2026-12-01", period_end: "2026-12-31", amount_xof: 30000, due_on: "2026-12-15",
+  }), "facture");
+  await db.from("schools").update({ onboarding_done: true, onboarding_step: 10 }).eq("is_demo", true);
 
   console.log("Données de démonstration créées. Mot de passe de tous les comptes :", PASSWORD);
 }

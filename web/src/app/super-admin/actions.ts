@@ -7,58 +7,151 @@ import { createServiceClient } from "@/lib/supabase/server";
 
 const fail = (fields: Record<string, string>): ActionState => ({ error: "Certains champs sont à corriger.", fields });
 
-export async function createSchool(_: ActionState, f: FormData): Promise<ActionState> {
-  const { supabase } = await requireSuperAdmin();
-  const name = str(f, "name");
-  const code = str(f, "code")?.toUpperCase();
-  const adminEmail = str(f, "admin_email")?.toLowerCase();
-  const adminName = str(f, "admin_name");
-  const fields: Record<string, string> = {};
-  if (!name || name.length < 2) fields.name = "Nom obligatoire.";
-  if (!code || !/^[A-Z0-9-]{2,20}$/.test(code)) fields.code = "2 à 20 caractères : lettres majuscules, chiffres, tirets.";
-  if (!adminEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adminEmail)) fields.admin_email = "E-mail du chef d'établissement obligatoire.";
-  if (!adminName) fields.admin_name = "Nom obligatoire.";
-  if (Object.keys(fields).length) return fail(fields);
+type Provision = { name: string; code: string; city?: string | null; address?: string | null; school_type?: string | null; plan_id?: string | null;
+  adminEmail: string; adminName: string; adminTitle?: string | null; phone?: string | null; email?: string | null };
 
+/** Crée l'établissement, son année scolaire et le compte du premier administrateur. */
+async function provisionSchool(supabase: Awaited<ReturnType<typeof requireSuperAdmin>>["supabase"], v: Provision) {
   const { data: settings } = await supabase.from("platform_settings").select("trial_days").single();
   const trialEnd = new Date(Date.now() + (settings?.trial_days ?? 30) * 864e5).toISOString().slice(0, 10);
   const { data: school, error } = await supabase.from("schools").insert({
-    name: name!, code: code!, city: str(f, "city") ?? "Dakar", address: str(f, "address"),
-    school_type: str(f, "school_type") ?? "lycee", plan_id: str(f, "plan_id"), status: "essai", trial_ends_on: trialEnd,
+    name: v.name, code: v.code, city: v.city ?? "Dakar", address: v.address ?? null, phone: v.phone ?? null, email: v.email ?? null,
+    school_type: v.school_type ?? "lycee", plan_id: v.plan_id ?? null, status: "essai", trial_ends_on: trialEnd,
   }).select("id").single();
-  if (error) return error.code === "23505" ? fail({ code: "Ce code est déjà utilisé." }) : { error: humanError(error) };
-
-  // Structure de départ : année scolaire en cours (modifiable ensuite par l'établissement)
-  const y = new Date().getMonth() >= 7 ? new Date().getFullYear() : new Date().getFullYear() - 1;
+  if (error) return { error };
   const svc = createServiceClient();
+  const y = new Date().getMonth() >= 7 ? new Date().getFullYear() : new Date().getFullYear() - 1;
   await svc.from("academic_years").insert({ school_id: school.id, label: `${y}-${y + 1}`, starts_on: `${y}-10-01`, ends_on: `${y + 1}-07-31`, is_current: true });
-
-  const { data: existing } = await svc.rpc("user_id_by_email", { p_email: adminEmail });
+  const { data: existing } = await svc.rpc("user_id_by_email", { p_email: v.adminEmail });
   let userId = existing as string | null;
   let secret: string | undefined;
   if (!userId) {
     secret = tempPassword();
-    const { data, error: e } = await svc.auth.admin.createUser({ email: adminEmail!, password: secret, email_confirm: true, user_metadata: { full_name: adminName } });
-    if (e) return { error: "Établissement créé, mais le compte administrateur a échoué : " + e.message };
+    const { data, error: e } = await svc.auth.admin.createUser({ email: v.adminEmail, password: secret, email_confirm: true, user_metadata: { full_name: v.adminName } });
+    if (e) return { error: { message: "Établissement créé, mais le compte administrateur a échoué : " + e.message }, schoolId: school.id };
     userId = data.user.id;
   }
-  const { error: mErr } = await supabase.from("memberships").insert({
-    school_id: school.id, user_id: userId, role: "admin", staff_title: str(f, "admin_title") ?? "Proviseur",
-  });
-  if (mErr) return { error: humanError(mErr) };
+  const { error: mErr } = await supabase.from("memberships").insert({ school_id: school.id, user_id: userId, role: "admin", staff_title: v.adminTitle ?? "Proviseur" });
+  if (mErr) return { error: mErr, schoolId: school.id };
+  return { schoolId: school.id as string, secret, trialEnd };
+}
+
+function validateProvision(f: FormData) {
+  const fields: Record<string, string> = {};
+  const name = str(f, "name"), code = str(f, "code")?.toUpperCase();
+  const adminEmail = str(f, "admin_email")?.toLowerCase(), adminName = str(f, "admin_name");
+  if (!name || name.length < 2) fields.name = "Nom obligatoire.";
+  if (!code || !/^[A-Z0-9-]{2,20}$/.test(code)) fields.code = "2 à 20 caractères : lettres majuscules, chiffres, tirets.";
+  if (!adminEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adminEmail)) fields.admin_email = "E-mail du chef d'établissement obligatoire.";
+  if (!adminName) fields.admin_name = "Nom obligatoire.";
+  return { fields, v: { name: name!, code: code!, adminEmail: adminEmail!, adminName: adminName!, city: str(f, "city"), address: str(f, "address"),
+    school_type: str(f, "school_type"), plan_id: str(f, "plan_id"), adminTitle: str(f, "admin_title"), phone: str(f, "phone"), email: str(f, "email") } };
+}
+
+function provisionMessage(name: string, email: string, trialEnd?: string) {
+  return `Établissement « ${name} » créé (essai jusqu'au ${trialEnd?.split("-").reverse().join("/")}). Identifiant administrateur : ${email}. ` +
+    "Transmettez ces identifiants à l'établissement (l'envoi automatique par e-mail sera actif une fois le service d'e-mail configuré).";
+}
+
+export async function createSchool(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase } = await requireSuperAdmin();
+  const { fields, v } = validateProvision(f);
+  if (Object.keys(fields).length) return fail(fields);
+  const r = await provisionSchool(supabase, v);
+  if (r.error) return "code" in r.error && r.error.code === "23505" ? fail({ code: "Ce code est déjà utilisé." }) : { error: humanError(r.error as { message: string }) };
   revalidatePath("/super-admin", "layout");
-  return {
-    ok: true,
-    message: `Établissement « ${name} » créé (essai jusqu'au ${trialEnd.split("-").reverse().join("/")}). Compte administrateur : ${adminEmail}.`,
-    secret,
-  };
+  return { ok: true, message: provisionMessage(v.name, v.adminEmail, r.trialEnd), secret: r.secret };
+}
+
+/** Étape 5 du parcours : la demande validée devient un établissement en essai. */
+export async function convertLead(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase } = await requireSuperAdmin();
+  const leadId = str(f, "lead_id")!;
+  const { data: lead } = await supabase.from("leads").select("*").eq("id", leadId).single();
+  if (!lead) return { error: "Demande introuvable." };
+  if (lead.school_id) return { error: "Cette demande a déjà été convertie." };
+  const { fields, v } = validateProvision(f);
+  if (Object.keys(fields).length) return fail(fields);
+  const r = await provisionSchool(supabase, { ...v, phone: lead.phone, email: lead.email });
+  if (r.error) return "code" in r.error && r.error.code === "23505" ? fail({ code: "Ce code est déjà utilisé." }) : { error: humanError(r.error as { message: string }) };
+  await supabase.from("leads").update({ status: "convertie", school_id: r.schoolId, updated_at: new Date().toISOString() }).eq("id", leadId);
+  return { ok: true, message: provisionMessage(v.name, v.adminEmail, r.trialEnd), secret: r.secret };
+}
+
+export async function updateLead(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase } = await requireSuperAdmin();
+  const status = str(f, "status");
+  if (!["nouvelle", "en_attente", "demo_programmee", "refusee"].includes(status ?? "")) return fail({ status: "Statut invalide." });
+  const demoAt = str(f, "demo_at");
+  if (status === "demo_programmee" && !demoAt) return fail({ demo_at: "Indiquez la date de la démonstration." });
+  const { error } = await supabase.from("leads").update({
+    status, demo_at: demoAt ? new Date(demoAt).toISOString() : null, internal_notes: str(f, "internal_notes"), updated_at: new Date().toISOString(),
+  }).eq("id", str(f, "id")!).is("school_id", null);
+  if (error) return { error: humanError(error) };
+  revalidatePath("/super-admin", "layout");
+  return { ok: true, message: "Demande mise à jour." };
+}
+
+// ------------------------------------------------------------------ Factures (paiements saisis manuellement)
+export async function createInvoice(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase } = await requireSuperAdmin();
+  const fields: Record<string, string> = {};
+  const school = str(f, "school_id"), start = str(f, "period_start"), end = str(f, "period_end"), due = str(f, "due_on");
+  const amount = Number(str(f, "amount_xof"));
+  if (!school) fields.school_id = "Choisissez un établissement.";
+  if (!start) fields.period_start = "Obligatoire.";
+  if (!end || (start && end < start)) fields.period_end = "Fin après le début.";
+  if (!due) fields.due_on = "Obligatoire.";
+  if (!(amount >= 0)) fields.amount_xof = "Montant invalide.";
+  if (Object.keys(fields).length) return fail(fields);
+  const { data: seq } = await createServiceClient().rpc("next_invoice_number");
+  const { error } = await supabase.from("invoices").insert({
+    school_id: school, number: seq as string, label: str(f, "label") ?? "Abonnement ÉcoleConnect",
+    period_start: start, period_end: end, due_on: due, amount_xof: Math.round(amount),
+  });
+  if (error) return { error: humanError(error) };
+  revalidatePath("/super-admin/factures");
+  return { ok: true, message: `Facture ${seq} créée.` };
+}
+
+export async function recordPayment(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase } = await requireSuperAdmin();
+  const method = str(f, "payment_method");
+  if (!method) return fail({ payment_method: "Mode de paiement obligatoire." });
+  const { error } = await supabase.from("invoices").update({
+    status: "payee", paid_on: str(f, "paid_on") ?? new Date().toISOString().slice(0, 10), payment_method: method, payment_reference: str(f, "payment_reference"),
+  }).eq("id", str(f, "id")!).eq("status", "a_payer");
+  if (error) return { error: humanError(error) };
+  revalidatePath("/super-admin", "layout");
+  return { ok: true, message: "Paiement enregistré." };
+}
+
+export async function cancelInvoice(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase } = await requireSuperAdmin();
+  const { error } = await supabase.from("invoices").update({ status: "annulee" }).eq("id", str(f, "id")!).eq("status", "a_payer");
+  if (error) return { error: humanError(error) };
+  revalidatePath("/super-admin/factures");
+  return { ok: true, message: "Facture annulée." };
+}
+
+export async function respondTicket(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase } = await requireSuperAdmin();
+  const status = str(f, "status");
+  if (!["ouvert", "en_cours", "resolu"].includes(status ?? "")) return fail({ status: "Statut invalide." });
+  const response = str(f, "response");
+  const { error } = await supabase.from("support_tickets").update({
+    status, response, responded_at: response ? new Date().toISOString() : null,
+  }).eq("id", str(f, "id")!);
+  if (error) return { error: humanError(error) };
+  revalidatePath("/super-admin/assistance");
+  return { ok: true, message: "Ticket mis à jour." };
 }
 
 export async function updateSubscription(_: ActionState, f: FormData): Promise<ActionState> {
   const { supabase } = await requireSuperAdmin();
   const id = str(f, "id")!;
   const status = str(f, "status");
-  if (!["essai", "actif", "suspendu"].includes(status ?? "")) return fail({ status: "Statut invalide." });
+  if (!["essai", "actif", "expire", "suspendu"].includes(status ?? "")) return fail({ status: "Statut invalide." });
   const s = str(f, "subscription_starts_on"), e = str(f, "subscription_ends_on");
   if (s && e && e <= s) return fail({ subscription_ends_on: "La fin doit être après le début." });
   const { error } = await supabase.from("schools").update({
@@ -91,7 +184,9 @@ export async function savePlan(_: ActionState, f: FormData): Promise<ActionState
   if (price && !(Number(price) >= 0)) fields.monthly_price_xof = "Montant invalide.";
   if (max && !(Number(max) > 0)) fields.max_students = "Nombre invalide.";
   if (Object.keys(fields).length) return fail(fields);
+  const features = (str(f, "features") ?? "").split("\n").map((x) => x.trim()).filter(Boolean);
   const row = {
+    features, highlighted: f.get("highlighted") === "on", sort_order: Number(str(f, "sort_order") ?? 0),
     name: str(f, "name")!, monthly_price_xof: price ? Math.round(Number(price)) : null, max_students: max ? Number(max) : null,
     description: str(f, "description"), active: f.get("active") === "on" || !id,
   };
