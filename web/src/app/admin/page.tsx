@@ -1,0 +1,98 @@
+import Link from "next/link";
+import { Badge, PageHeader, Stat } from "@/components/ui";
+import { requireRole } from "@/lib/auth";
+import { describeLog } from "@/lib/audit";
+import { fmtDate, fmtDateTime } from "@/lib/format";
+
+export const metadata = { title: "Tableau de bord" };
+
+export default async function AdminDashboard() {
+  const { supabase, schoolId, active } = await requireRole("admin");
+  const c = (t: string, f?: (q: any) => any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    let q = supabase.from(t).select("*", { count: "exact", head: true }).eq("school_id", schoolId);
+    if (f) q = f(q);
+    return q.then((r: { count: number | null }) => r.count ?? 0);
+  };
+  const [students, teachers, classes, parents, school, year, classList, logs] = await Promise.all([
+    c("students", (q) => q.eq("status", "actif")),
+    c("teachers", (q) => q.eq("status", "actif")),
+    c("classes", (q) => q.eq("archived", false)),
+    c("parents"),
+    supabase.from("schools").select("name, status, trial_ends_on, subscription_ends_on").eq("id", schoolId).single().then((r) => r.data),
+    supabase.from("academic_years").select("label").eq("school_id", schoolId).eq("is_current", true).maybeSingle().then((r) => r.data),
+    supabase.from("class_overview").select("id, name, student_count, capacity, sort_order").eq("school_id", schoolId).eq("archived", false).order("sort_order").order("name").then((r) => r.data ?? []),
+    supabase.from("audit_logs").select("*").eq("school_id", schoolId).order("created_at", { ascending: false }).limit(8).then((r) => r.data ?? []),
+  ]);
+  const unassigned = students - classList.reduce((a, x) => a + Number(x.student_count), 0);
+  const maxCount = Math.max(1, ...classList.map((x) => Number(x.student_count)));
+  const alerts: { tone: "amber" | "red" | "sky"; text: string; href?: string }[] = [];
+  if (school?.status === "essai") alerts.push({ tone: "amber", text: `Période d'essai jusqu'au ${fmtDate(school.trial_ends_on)}.` });
+  if (!year) alerts.push({ tone: "red", text: "Aucune année scolaire en cours n'est définie.", href: "/admin/parametres" });
+  if (unassigned > 0) alerts.push({ tone: "amber", text: `${unassigned} élève(s) actif(s) sans classe pour l'année en cours.`, href: "/admin/eleves?classe=aucune" });
+
+  return (
+    <>
+      <PageHeader title={`Bonjour 👋`} subtitle={`${active.school_name} · Année scolaire ${year?.label ?? "non définie"}`}
+        actions={<><Link href="/admin/eleves/nouveau" className="btn-primary">+ Ajouter un élève</Link></>} />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stat label="Élèves actifs" value={students} href="/admin/eleves" />
+        <Stat label="Enseignants" value={teachers} href="/admin/enseignants" tone="sky" />
+        <Stat label="Classes" value={classes} href="/admin/classes" />
+        <Stat label="Parents enregistrés" value={parents} href="/admin/parents" tone="sky" />
+      </div>
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Stat label="Absences" value="—" hint="Disponible à l'étape 5 (aucune donnée simulée)" tone="muted" />
+        <Stat label="Retards" value="—" hint="Disponible à l'étape 5" tone="muted" />
+        <Stat label="Frais de scolarité" value="—" hint="Disponible à l'étape 8" tone="muted" />
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <section className="card lg:col-span-2">
+          <h2 className="font-semibold text-navy">Effectifs par classe</h2>
+          <div className="mt-4 space-y-2">
+            {classList.map((cl) => (
+              <Link key={cl.id} href={`/admin/classes/${cl.id}`} className="flex items-center gap-3 text-sm hover:opacity-80">
+                <span className="w-24 shrink-0 truncate font-medium">{cl.name}</span>
+                <span className="h-3 flex-1 overflow-hidden rounded-full bg-sky-100">
+                  <span className="block h-full rounded-full bg-navy-600" style={{ width: `${(Number(cl.student_count) / maxCount) * 100}%` }} />
+                </span>
+                <span className="w-16 text-right tabular-nums text-slate-600">{cl.student_count}{cl.capacity ? `/${cl.capacity}` : ""}</span>
+              </Link>
+            ))}
+            {!classList.length && <p className="text-sm text-slate-500">Aucune classe. <Link className="link" href="/admin/classes">Créer une classe</Link></p>}
+          </div>
+        </section>
+        <section className="card">
+          <h2 className="font-semibold text-navy">Notifications importantes</h2>
+          <ul className="mt-3 space-y-2 text-sm">
+            {alerts.map((a, i) => (
+              <li key={i} className="flex items-start gap-2">
+                <Badge tone={a.tone}>!</Badge>
+                {a.href ? <Link href={a.href} className="link">{a.text}</Link> : <span>{a.text}</span>}
+              </li>
+            ))}
+            {!alerts.length && <li className="text-slate-500">Rien à signaler.</li>}
+          </ul>
+        </section>
+      </div>
+
+      <section className="card mt-6">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold text-navy">Dernières activités</h2>
+          <Link href="/admin/journal" className="link text-sm">Tout voir</Link>
+        </div>
+        <ul className="mt-3 divide-y divide-slate-100 text-sm">
+          {logs.map((l) => {
+            const d = describeLog(l);
+            return (
+              <li key={l.id} className="flex flex-wrap justify-between gap-2 py-2">
+                <span><span className="font-medium">{d.what}</span> {d.label && <>— {d.label}</>}</span>
+                <span className="text-xs text-slate-400">{fmtDateTime(l.created_at)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </>
+  );
+}

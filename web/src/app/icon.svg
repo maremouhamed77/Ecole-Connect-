@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ÉcoleConnect">
+  <rect width="64" height="64" rx="14" fill="#0B2545"/>
+  <!-- toque de diplômé -->
+  <path d="M32 12 L54 21 L32 30 L10 21 Z" fill="#FFFFFF"/>
+  <path d="M20 25 V32 C20 35 26 37.5 32 37.5 C38 37.5 44 35 44 32 V25 L32 30 Z" fill="#FFFFFF" opacity=".9"/>
+  <path d="M51 22 V31" stroke="#F4A100" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="51" cy="33" r="2.6" fill="#F4A100"/>
+  <!-- ondes de connexion -->
+  <path d="M22 47 A14 14 0 0 1 42 47" fill="none" stroke="#5FB0F5" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M26.5 51.5 A7.5 7.5 0 0 1 37.5 51.5" fill="none" stroke="#5FB0F5" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="32" cy="55" r="2.4" fill="#5FB0F5"/>
+</svg>

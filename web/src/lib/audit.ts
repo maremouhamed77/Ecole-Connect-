@@ -1,0 +1,25 @@
+// Libellés lisibles pour le journal d'activité
+const ENTITY: Record<string, string> = {
+  students: "Élève", teachers: "Enseignant", parents: "Parent", classes: "Classe", subjects: "Matière",
+  class_subjects: "Matière de classe", enrollments: "Inscription", memberships: "Accès utilisateur",
+  schools: "Établissement", support_access_grants: "Accès support ÉcoleConnect",
+};
+const ACTION: Record<string, string> = { INSERT: "Ajout", UPDATE: "Modification", DELETE: "Suppression" };
+
+type Log = { action: string; entity: string; details: { apres?: Record<string, unknown>; avant?: Record<string, unknown> } | null };
+export function describeLog(l: Log) {
+  const row = l.details?.apres ?? l.details?.avant ?? {};
+  const label =
+    row.first_name ? `${row.first_name} ${row.last_name}` :
+    row.name ? String(row.name) :
+    row.reason ? `motif : ${row.reason}` :
+    row.role ? String(row.role) : "";
+  let changes = "";
+  if (l.action === "UPDATE" && l.details?.avant && l.details?.apres) {
+    const keys = Object.keys(l.details.apres).filter(
+      (k) => JSON.stringify(l.details!.apres![k]) !== JSON.stringify(l.details!.avant![k]),
+    );
+    changes = keys.join(", ");
+  }
+  return { what: `${ACTION[l.action] ?? l.action} · ${ENTITY[l.entity] ?? l.entity}`, label, changes };
+}

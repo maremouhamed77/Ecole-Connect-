@@ -1,0 +1,92 @@
+import "server-only";
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { createClient } from "./supabase/server";
+import { CONTEXT_COOKIE } from "./supabase/cookies";
+
+export type Role = "admin" | "teacher" | "parent" | "student";
+export type Membership = {
+  school_id: string;
+  school_name: string;
+  school_code: string;
+  status: "essai" | "actif" | "suspendu";
+  logo_url: string | null;
+  role: Role;
+  staff_title: string | null;
+};
+
+export const ROLE_LABEL: Record<Role, string> = {
+  admin: "Administration",
+  teacher: "Enseignant",
+  parent: "Parent",
+  student: "Élève",
+};
+export const ROLE_HOME: Record<Role, string> = {
+  admin: "/admin",
+  teacher: "/enseignant",
+  parent: "/parent",
+  student: "/eleve",
+};
+
+/** Session de l'utilisateur, vérifiée auprès du serveur d'authentification. */
+export const getSession = cache(async () => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return null;
+  const [{ data: profile }, { data: memberships }] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", data.user.id).single(),
+    supabase.rpc("my_schools"),
+  ]);
+  const ctx = (await cookies()).get(CONTEXT_COOKIE)?.value;
+  const list = (memberships ?? []) as Membership[];
+  const active =
+    list.find((m) => `${m.school_id}:${m.role}` === ctx) ?? (list.length === 1 ? list[0] : null);
+  return {
+    supabase,
+    user: data.user,
+    profile: profile as { id: string; full_name: string; username: string | null; phone: string | null; is_super_admin: boolean },
+    memberships: list,
+    active,
+  };
+});
+
+/** Page d'accueil selon le profil. */
+export async function homeFor(): Promise<string> {
+  const s = await getSession();
+  if (!s) return "/connexion";
+  if (s.active) return s.active.status === "suspendu" ? "/suspendu" : ROLE_HOME[s.active.role];
+  if (s.memberships.length > 1) return "/choisir-espace";
+  if (s.profile?.is_super_admin) return "/super-admin";
+  return "/sans-acces";
+}
+
+/** Garde d'accès d'un espace : redirige si le rôle ne correspond pas. */
+export async function requireRole(role: Role) {
+  const s = await getSession();
+  if (!s) redirect("/connexion");
+  if (!s.active || s.active.role !== role) {
+    const match = s.memberships.filter((m) => m.role === role);
+    if (match.length !== 1) redirect(await homeFor());
+    // un seul espace de ce rôle : on l'active implicitement
+    return { ...s, active: match[0], schoolId: match[0].school_id };
+  }
+  if (s.active.status === "suspendu") redirect("/suspendu");
+  return { ...s, active: s.active, schoolId: s.active.school_id };
+}
+
+export async function requireSuperAdmin() {
+  const s = await getSession();
+  if (!s) redirect("/connexion");
+  if (!s.profile?.is_super_admin) redirect(await homeFor());
+  return s;
+}
+
+export type ActionState = {
+  ok?: boolean;
+  error?: string;
+  message?: string;
+  fields?: Record<string, string>;
+  // valeur sensible à afficher une seule fois (mot de passe provisoire)
+  secret?: string;
+};

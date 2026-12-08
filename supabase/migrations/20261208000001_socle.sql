@@ -1,0 +1,621 @@
+-- =====================================================================
+-- ÉcoleConnect — Étapes 1 à 3 : rôles, établissements, élèves/enseignants/classes
+-- Base PostgreSQL (Supabase). Toute la sécurité d'accès est appliquée
+-- dans la base par des règles RLS : même un appel direct à l'API ne peut
+-- pas lire les données d'un autre établissement.
+-- =====================================================================
+
+create extension if not exists pgcrypto;
+
+-- ---------------------------------------------------------------------
+-- Types
+-- ---------------------------------------------------------------------
+create type public.app_role as enum ('admin', 'teacher', 'parent', 'student');
+create type public.school_status as enum ('essai', 'actif', 'suspendu');
+create type public.person_status as enum ('actif', 'archive');
+create type public.gender as enum ('M', 'F');
+
+-- ---------------------------------------------------------------------
+-- Formules d'abonnement (gérées par le Super Administrateur)
+-- ---------------------------------------------------------------------
+create table public.plans (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  name text not null,
+  monthly_price_xof integer,               -- null = tarif personnalisé
+  max_students integer,                    -- null = illimité
+  description text,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table public.platform_settings (
+  id boolean primary key default true check (id),
+  trial_days integer not null default 30 check (trial_days between 0 and 365)
+);
+insert into public.platform_settings default values;
+
+-- ---------------------------------------------------------------------
+-- Établissements
+-- ---------------------------------------------------------------------
+create table public.schools (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (length(trim(name)) >= 2),
+  code text not null unique check (code ~ '^[A-Z0-9-]{2,20}$'),
+  school_type text not null default 'lycee'
+    check (school_type in ('college','lycee','superieur','formation_pro','autre')),
+  logo_url text,
+  address text,
+  city text default 'Dakar',
+  country text not null default 'Sénégal',
+  phone text,
+  email text,
+  status public.school_status not null default 'essai',
+  plan_id uuid references public.plans(id),
+  trial_ends_on date,
+  subscription_starts_on date,
+  subscription_ends_on date,
+  grading_scale numeric(5,2) not null default 20,
+  period_type text not null default 'semestre' check (period_type in ('trimestre','semestre')),
+  use_ranking boolean not null default true,
+  is_demo boolean not null default false,  -- données de démonstration
+  created_at timestamptz not null default now()
+);
+
+-- Profil d'un utilisateur (1-1 avec auth.users)
+create table public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text not null default '',
+  username text unique check (username ~ '^[a-z0-9._-]{3,40}$'),
+  phone text,
+  is_super_admin boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+-- Appartenance d'un utilisateur à un établissement, avec un rôle
+create table public.memberships (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  role public.app_role not null,
+  staff_title text,          -- Proviseur, Censeur, Secrétariat… (rôle admin)
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  unique (school_id, user_id, role)
+);
+create index on public.memberships(user_id);
+
+-- Accès exceptionnel du support ÉcoleConnect : autorisé, justifié, limité dans le temps, tracé
+create table public.support_access_grants (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools(id) on delete cascade,
+  support_user_id uuid not null references auth.users(id) on delete cascade,
+  granted_by uuid not null references auth.users(id),
+  reason text not null check (length(trim(reason)) >= 10),
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------
+-- Structure pédagogique (configurable par établissement)
+-- ---------------------------------------------------------------------
+create table public.academic_years (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools(id) on delete cascade,
+  label text not null,                      -- ex : 2026-2027
+  starts_on date not null,
+  ends_on date not null,
+  is_current boolean not null default false,
+  check (ends_on > starts_on),
+  unique (school_id, label)
+);
+create unique index one_current_year on public.academic_years(school_id) where is_current;
+
+create table public.levels (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools(id) on delete cascade,
+  name text not null,                       -- Seconde, Première, Terminale, Licence 1…
+  sort_order integer not null default 0,
+  unique (school_id, name)
+);
+
+create table public.series (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools(id) on delete cascade,
+  code text not null,                       -- L, S1, S2, T…
+  name text not null,
+  unique (school_id, code)
+);
+
+create table public.subjects (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools(id) on delete cascade,
+  code text not null,
+  name text not null,
+  archived boolean not null default false,
+  unique (school_id, code)
+);
+
+create table public.classes (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools(id) on delete cascade,
+  academic_year_id uuid not null references public.academic_years(id),
+  level_id uuid not null references public.levels(id),
+  series_id uuid references public.series(id),
+  name text not null,                       -- ex : Terminale S2 A
+  room text,
+  capacity integer check (capacity is null or capacity > 0),
+  archived boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique (school_id, academic_year_id, name)
+);
+
+-- ---------------------------------------------------------------------
+-- Personnes
+-- ---------------------------------------------------------------------
+create table public.teachers (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools(id) on delete cascade,
+  user_id uuid references auth.users(id) on delete set null,
+  matricule text,
+  first_name text not null,
+  last_name text not null,
+  gender public.gender,
+  email text,
+  phone text,
+  specialty text,
+  hired_on date,
+  status public.person_status not null default 'actif',
+  created_at timestamptz not null default now(),
+  unique (school_id, matricule),
+  unique (school_id, user_id)
+);
+
+create table public.students (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools(id) on delete cascade,
+  user_id uuid references auth.users(id) on delete set null,
+  matricule text not null,
+  first_name text not null,
+  last_name text not null,
+  gender public.gender,
+  birth_date date,
+  birth_place text,
+  address text,
+  phone text,
+  email text,
+  previous_school text,
+  medical_notes text,
+  status public.person_status not null default 'actif',
+  created_at timestamptz not null default now(),
+  unique (school_id, matricule),
+  unique (school_id, user_id)
+);
+
+create table public.parents (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools(id) on delete cascade,
+  user_id uuid references auth.users(id) on delete set null,
+  first_name text not null,
+  last_name text not null,
+  phone text,
+  email text,
+  profession text,
+  created_at timestamptz not null default now(),
+  unique (school_id, user_id)
+);
+
+create table public.student_parents (
+  student_id uuid not null references public.students(id) on delete cascade,
+  parent_id uuid not null references public.parents(id) on delete cascade,
+  relationship text not null default 'parent', -- père, mère, tuteur…
+  primary key (student_id, parent_id)
+);
+
+-- Inscriptions / réinscriptions : une ligne par élève et par année (historique scolaire)
+create table public.enrollments (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools(id) on delete cascade,
+  student_id uuid not null references public.students(id) on delete cascade,
+  class_id uuid not null references public.classes(id),
+  academic_year_id uuid not null references public.academic_years(id),
+  kind text not null default 'inscription' check (kind in ('inscription','reinscription','transfert')),
+  enrolled_on date not null default current_date,
+  status text not null default 'actif' check (status in ('actif','termine','abandon')),
+  unique (student_id, academic_year_id)
+);
+create index on public.enrollments(class_id);
+
+-- Matières d'une classe : coefficient + enseignant affecté
+create table public.class_subjects (
+  id uuid primary key default gen_random_uuid(),
+  school_id uuid not null references public.schools(id) on delete cascade,
+  class_id uuid not null references public.classes(id) on delete cascade,
+  subject_id uuid not null references public.subjects(id),
+  teacher_id uuid references public.teachers(id) on delete set null,
+  coefficient numeric(4,2) not null default 1 check (coefficient > 0 and coefficient <= 20),
+  weekly_hours numeric(4,1),
+  unique (class_id, subject_id)
+);
+create index on public.class_subjects(teacher_id);
+
+-- ---------------------------------------------------------------------
+-- Journal d'activité (actions sensibles)
+-- ---------------------------------------------------------------------
+create table public.audit_logs (
+  id bigint generated always as identity primary key,
+  school_id uuid,                 -- pas de clé étrangère : le journal survit à la suppression
+  actor_id uuid,
+  action text not null,           -- INSERT / UPDATE / DELETE / SUPPORT_ACCESS…
+  entity text not null,
+  entity_id uuid,
+  details jsonb,
+  created_at timestamptz not null default now()
+);
+create index on public.audit_logs(school_id, created_at desc);
+
+-- =====================================================================
+-- Cohérence : les objets liés doivent appartenir au même établissement
+-- =====================================================================
+create or replace function public.check_same_school() returns trigger
+language plpgsql as $$
+declare v uuid;
+begin
+  if tg_table_name = 'classes' then
+    select school_id into v from public.academic_years where id = new.academic_year_id;
+    if v <> new.school_id then raise exception 'Année scolaire d''un autre établissement'; end if;
+    select school_id into v from public.levels where id = new.level_id;
+    if v <> new.school_id then raise exception 'Niveau d''un autre établissement'; end if;
+    if new.series_id is not null then
+      select school_id into v from public.series where id = new.series_id;
+      if v <> new.school_id then raise exception 'Série d''un autre établissement'; end if;
+    end if;
+  elsif tg_table_name = 'class_subjects' then
+    select school_id into v from public.classes where id = new.class_id;
+    if v <> new.school_id then raise exception 'Classe d''un autre établissement'; end if;
+    select school_id into v from public.subjects where id = new.subject_id;
+    if v <> new.school_id then raise exception 'Matière d''un autre établissement'; end if;
+    if new.teacher_id is not null then
+      select school_id into v from public.teachers where id = new.teacher_id;
+      if v <> new.school_id then raise exception 'Enseignant d''un autre établissement'; end if;
+    end if;
+  elsif tg_table_name = 'enrollments' then
+    select school_id into v from public.students where id = new.student_id;
+    if v <> new.school_id then raise exception 'Élève d''un autre établissement'; end if;
+    select school_id into v from public.classes where id = new.class_id;
+    if v <> new.school_id then raise exception 'Classe d''un autre établissement'; end if;
+    select academic_year_id into v from public.classes where id = new.class_id;
+    if v <> new.academic_year_id then raise exception 'La classe n''appartient pas à cette année scolaire'; end if;
+  elsif tg_table_name = 'student_parents' then
+    if (select school_id from public.students where id = new.student_id)
+       <> (select school_id from public.parents where id = new.parent_id) then
+      raise exception 'Parent et élève de deux établissements différents';
+    end if;
+  end if;
+  return new;
+end $$;
+
+create trigger same_school before insert or update on public.classes for each row execute function public.check_same_school();
+create trigger same_school before insert or update on public.class_subjects for each row execute function public.check_same_school();
+create trigger same_school before insert or update on public.enrollments for each row execute function public.check_same_school();
+create trigger same_school before insert or update on public.student_parents for each row execute function public.check_same_school();
+
+-- =====================================================================
+-- Fonctions d'autorisation (SECURITY DEFINER pour éviter la récursion RLS)
+-- =====================================================================
+create or replace function public.is_super_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select is_super_admin from public.profiles where id = auth.uid()), false)
+$$;
+
+create or replace function public.has_role(p_school uuid, p_roles public.app_role[]) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.memberships m join public.schools s on s.id = m.school_id
+    where m.user_id = auth.uid() and m.school_id = p_school and m.active
+      and m.role = any(p_roles) and s.status <> 'suspendu'
+  )
+$$;
+
+create or replace function public.is_member(p_school uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.has_role(p_school, array['admin','teacher','parent','student']::public.app_role[])
+$$;
+
+create or replace function public.is_school_admin(p_school uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.has_role(p_school, array['admin']::public.app_role[])
+$$;
+
+-- Accès support exceptionnel en cours (lecture seule)
+create or replace function public.has_support_access(p_school uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_super_admin() and exists (
+    select 1 from public.support_access_grants g
+    where g.school_id = p_school and g.support_user_id = auth.uid() and g.expires_at > now()
+  )
+$$;
+
+-- Fiche enseignant de l'utilisateur connecté
+create or replace function public.my_teacher_ids() returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select t.id from public.teachers t
+  where t.user_id = auth.uid() and t.status = 'actif'
+    and public.has_role(t.school_id, array['teacher']::public.app_role[])
+$$;
+
+-- Classes où l'utilisateur connecté enseigne
+create or replace function public.my_teaching_class_ids() returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select distinct cs.class_id from public.class_subjects cs
+  where cs.teacher_id in (select public.my_teacher_ids())
+$$;
+
+-- Élèves visibles en tant qu'élève (soi-même) ou parent (ses enfants)
+create or replace function public.my_family_student_ids() returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select s.id from public.students s
+  where s.user_id = auth.uid() and public.has_role(s.school_id, array['student']::public.app_role[])
+  union
+  select sp.student_id from public.student_parents sp
+  join public.parents p on p.id = sp.parent_id
+  where p.user_id = auth.uid() and public.has_role(p.school_id, array['parent']::public.app_role[])
+$$;
+
+-- Élèves des classes de l'enseignant (année en cours)
+create or replace function public.my_taught_student_ids() returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select e.student_id from public.enrollments e
+  where e.status = 'actif' and e.class_id in (select public.my_teaching_class_ids())
+$$;
+
+-- Classes visibles par la famille (classes des enfants / de l'élève)
+create or replace function public.my_family_class_ids() returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select e.class_id from public.enrollments e where e.student_id in (select public.my_family_student_ids())
+$$;
+
+-- =====================================================================
+-- Journalisation automatique
+-- =====================================================================
+create or replace function public.audit_trigger() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_school uuid;
+  v_id uuid;
+  v_row jsonb;
+begin
+  v_row := to_jsonb(coalesce(new, old));
+  v_id := (v_row->>'id')::uuid;
+  v_school := case when tg_table_name = 'schools' then v_id else (v_row->>'school_id')::uuid end;
+  insert into public.audit_logs(school_id, actor_id, action, entity, entity_id, details)
+  values (v_school, auth.uid(), tg_op, tg_table_name, v_id,
+    case tg_op
+      when 'UPDATE' then jsonb_build_object('avant', to_jsonb(old), 'apres', to_jsonb(new))
+      when 'DELETE' then jsonb_build_object('avant', to_jsonb(old))
+      else jsonb_build_object('apres', to_jsonb(new)) end);
+  return coalesce(new, old);
+end $$;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['schools','memberships','students','teachers','parents','classes','subjects',
+                           'class_subjects','enrollments','support_access_grants'] loop
+    execute format('create trigger audit after insert or update or delete on public.%I
+                    for each row execute function public.audit_trigger()', t);
+  end loop;
+end $$;
+
+-- Création automatique du profil à l'inscription d'un utilisateur
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles(id, full_name, username)
+  values (new.id, coalesce(new.raw_user_meta_data->>'full_name', ''),
+          nullif(lower(new.raw_user_meta_data->>'username'), ''));
+  return new;
+end $$;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Empêche un utilisateur de se donner lui-même le statut super admin
+create or replace function public.protect_profile() returns trigger
+language plpgsql as $$
+begin
+  if new.is_super_admin is distinct from old.is_super_admin
+     and coalesce(auth.role(), '') <> 'service_role' and current_user <> 'postgres' then
+    raise exception 'Modification non autorisée';
+  end if;
+  return new;
+end $$;
+create trigger protect_profile before update on public.profiles
+  for each row execute function public.protect_profile();
+
+-- =====================================================================
+-- Règles de sécurité (RLS)
+-- =====================================================================
+alter table public.plans enable row level security;
+alter table public.platform_settings enable row level security;
+alter table public.schools enable row level security;
+alter table public.profiles enable row level security;
+alter table public.memberships enable row level security;
+alter table public.support_access_grants enable row level security;
+alter table public.academic_years enable row level security;
+alter table public.levels enable row level security;
+alter table public.series enable row level security;
+alter table public.subjects enable row level security;
+alter table public.classes enable row level security;
+alter table public.teachers enable row level security;
+alter table public.students enable row level security;
+alter table public.parents enable row level security;
+alter table public.student_parents enable row level security;
+alter table public.enrollments enable row level security;
+alter table public.class_subjects enable row level security;
+alter table public.audit_logs enable row level security;
+
+-- Formules : lisibles par tout utilisateur connecté, modifiables par le super admin
+create policy plans_read on public.plans for select to authenticated using (true);
+create policy plans_write on public.plans for all to authenticated
+  using (public.is_super_admin()) with check (public.is_super_admin());
+create policy settings_read on public.platform_settings for select to authenticated using (true);
+create policy settings_write on public.platform_settings for update to authenticated
+  using (public.is_super_admin()) with check (public.is_super_admin());
+
+-- Établissements : métadonnées visibles par les membres ; gestion par le super admin ;
+-- l'administration peut modifier ses propres informations (pas le statut ni l'abonnement, cf. trigger)
+create policy schools_read on public.schools for select to authenticated
+  using (public.is_member(id) or public.is_super_admin());
+create policy schools_super on public.schools for all to authenticated
+  using (public.is_super_admin()) with check (public.is_super_admin());
+create policy schools_admin_update on public.schools for update to authenticated
+  using (public.is_school_admin(id)) with check (public.is_school_admin(id));
+
+create or replace function public.protect_school_billing() returns trigger
+language plpgsql as $$
+begin
+  if not public.is_super_admin() and coalesce(auth.role(), '') <> 'service_role' and current_user <> 'postgres'
+     and (new.status, new.plan_id, new.trial_ends_on, new.subscription_starts_on, new.subscription_ends_on, new.code, new.is_demo)
+         is distinct from
+         (old.status, old.plan_id, old.trial_ends_on, old.subscription_starts_on, old.subscription_ends_on, old.code, old.is_demo) then
+    raise exception 'Seul le Super Administrateur peut modifier le statut ou l''abonnement';
+  end if;
+  return new;
+end $$;
+create trigger protect_school_billing before update on public.schools
+  for each row execute function public.protect_school_billing();
+
+-- Profils : soi-même, l'administration des établissements communs, le super admin
+create policy profiles_read on public.profiles for select to authenticated using (
+  id = auth.uid() or public.is_super_admin()
+  or exists (select 1 from public.memberships m where m.user_id = profiles.id and public.is_school_admin(m.school_id))
+);
+create policy profiles_update_self on public.profiles for update to authenticated
+  using (id = auth.uid()) with check (id = auth.uid());
+
+-- Appartenances : chacun voit les siennes ; l'administration gère celles de son établissement
+create policy memberships_read on public.memberships for select to authenticated
+  using (user_id = auth.uid() or public.is_school_admin(school_id) or public.is_super_admin());
+create policy memberships_admin on public.memberships for all to authenticated
+  using (public.is_school_admin(school_id)) with check (public.is_school_admin(school_id));
+create policy memberships_super on public.memberships for all to authenticated
+  using (public.is_super_admin()) with check (public.is_super_admin());
+
+-- Accès support : seul le super admin crée/consulte ; l'administration de l'école voit les accès à son école
+create policy grants_super on public.support_access_grants for all to authenticated
+  using (public.is_super_admin()) with check (public.is_super_admin() and support_user_id = auth.uid() and granted_by = auth.uid());
+create policy grants_school on public.support_access_grants for select to authenticated
+  using (public.is_school_admin(school_id));
+
+-- Référentiels de l'établissement : lisibles par les membres, modifiables par l'administration
+do $$
+declare t text;
+begin
+  foreach t in array array['academic_years','levels','series','subjects','classes'] loop
+    execute format('create policy %1$s_read on public.%1$I for select to authenticated
+      using (public.is_member(school_id) or public.has_support_access(school_id))', t);
+    execute format('create policy %1$s_admin on public.%1$I for all to authenticated
+      using (public.is_school_admin(school_id)) with check (public.is_school_admin(school_id))', t);
+  end loop;
+end $$;
+
+-- Matières de classe : administration, enseignants concernés, familles concernées
+create policy class_subjects_read on public.class_subjects for select to authenticated using (
+  public.is_school_admin(school_id) or public.has_support_access(school_id)
+  or class_id in (select public.my_teaching_class_ids())
+  or class_id in (select public.my_family_class_ids())
+);
+create policy class_subjects_admin on public.class_subjects for all to authenticated
+  using (public.is_school_admin(school_id)) with check (public.is_school_admin(school_id));
+
+-- Enseignants : l'administration et les collègues ; l'enseignant lui-même
+create policy teachers_read on public.teachers for select to authenticated using (
+  public.is_school_admin(school_id) or public.has_support_access(school_id)
+  or public.has_role(school_id, array['teacher']::public.app_role[])
+  or id in (select cs.teacher_id from public.class_subjects cs where cs.class_id in (select public.my_family_class_ids()))
+);
+create policy teachers_admin on public.teachers for all to authenticated
+  using (public.is_school_admin(school_id)) with check (public.is_school_admin(school_id));
+
+-- Élèves : administration ; enseignants pour leurs classes ; parent pour ses enfants ; élève pour lui-même
+create policy students_read on public.students for select to authenticated using (
+  public.is_school_admin(school_id) or public.has_support_access(school_id)
+  or id in (select public.my_taught_student_ids())
+  or id in (select public.my_family_student_ids())
+);
+create policy students_admin on public.students for all to authenticated
+  using (public.is_school_admin(school_id)) with check (public.is_school_admin(school_id));
+
+-- Parents
+create policy parents_read on public.parents for select to authenticated using (
+  public.is_school_admin(school_id) or public.has_support_access(school_id) or user_id = auth.uid()
+);
+create policy parents_admin on public.parents for all to authenticated
+  using (public.is_school_admin(school_id)) with check (public.is_school_admin(school_id));
+
+create policy student_parents_read on public.student_parents for select to authenticated using (
+  student_id in (select public.my_family_student_ids())
+  or exists (select 1 from public.students s where s.id = student_id
+             and (public.is_school_admin(s.school_id) or public.has_support_access(s.school_id)))
+);
+create policy student_parents_admin on public.student_parents for all to authenticated using (
+  exists (select 1 from public.students s where s.id = student_id and public.is_school_admin(s.school_id))
+) with check (
+  exists (select 1 from public.students s where s.id = student_id and public.is_school_admin(s.school_id))
+);
+
+-- Inscriptions
+create policy enrollments_read on public.enrollments for select to authenticated using (
+  public.is_school_admin(school_id) or public.has_support_access(school_id)
+  or class_id in (select public.my_teaching_class_ids())
+  or student_id in (select public.my_family_student_ids())
+);
+create policy enrollments_admin on public.enrollments for all to authenticated
+  using (public.is_school_admin(school_id)) with check (public.is_school_admin(school_id));
+
+-- Journal : lecture par l'administration de l'établissement ; jamais modifiable via l'API
+create policy audit_read on public.audit_logs for select to authenticated
+  using (public.is_school_admin(school_id) or (school_id is null and public.is_super_admin()));
+
+-- =====================================================================
+-- Statistiques globales pour le Super Administrateur (agrégats, sans données nominatives)
+-- =====================================================================
+create or replace function public.platform_school_stats()
+returns table (school_id uuid, students bigint, teachers bigint, classes bigint, users bigint)
+language sql stable security definer set search_path = public as $$
+  select s.id,
+    (select count(*) from public.students x where x.school_id = s.id and x.status = 'actif'),
+    (select count(*) from public.teachers x where x.school_id = s.id and x.status = 'actif'),
+    (select count(*) from public.classes x where x.school_id = s.id and not x.archived),
+    (select count(distinct m.user_id) from public.memberships m where m.school_id = s.id and m.active)
+  from public.schools s
+  where public.is_super_admin()
+$$;
+
+-- Ouverture d'un accès support tracé (justification obligatoire, 2 h maximum)
+create or replace function public.open_support_access(p_school uuid, p_reason text, p_hours integer default 1)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  if not public.is_super_admin() then raise exception 'Non autorisé'; end if;
+  if length(trim(coalesce(p_reason,''))) < 10 then raise exception 'Justification trop courte (10 caractères minimum)'; end if;
+  insert into public.support_access_grants(school_id, support_user_id, granted_by, reason, expires_at)
+  values (p_school, auth.uid(), auth.uid(), p_reason, now() + make_interval(hours => least(greatest(p_hours,1),2)))
+  returning id into v_id;
+  return v_id;
+end $$;
+
+grant execute on all functions in schema public to authenticated;
+
+-- Établissements de l'utilisateur connecté (y compris suspendus, pour afficher un message clair)
+create or replace function public.my_schools()
+returns table (school_id uuid, school_name text, school_code text, status public.school_status,
+               logo_url text, role public.app_role, staff_title text)
+language sql stable security definer set search_path = public as $$
+  select s.id, s.name, s.code, s.status, s.logo_url, m.role, m.staff_title
+  from public.memberships m join public.schools s on s.id = m.school_id
+  where m.user_id = auth.uid() and m.active
+  order by s.name, m.role
+$$;
+grant execute on function public.my_schools() to authenticated;
+revoke execute on all functions in schema public from anon;

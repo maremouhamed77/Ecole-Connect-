@@ -1,0 +1,149 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { deleteStudent, enrollStudent, linkParent, saveParent, setStudentStatus, unlinkParent } from "@/app/admin/actions";
+import { AccountBox } from "@/components/account-box";
+import { ConfirmAction, Field, Form, Submit } from "@/components/form";
+import { History } from "@/components/history";
+import { StudentForm } from "@/components/student-form";
+import { Badge, PageHeader } from "@/components/ui";
+import { requireRole } from "@/lib/auth";
+import { fmtDate } from "@/lib/format";
+import { classOptions, currentYear } from "@/lib/school";
+
+export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ cree?: string }> }) {
+  const { id } = await params;
+  const { cree } = await searchParams;
+  const { supabase, schoolId } = await requireRole("admin");
+  const { data: s } = await supabase.from("students").select("*").eq("id", id).eq("school_id", schoolId).maybeSingle();
+  if (!s) notFound();
+  const year = await currentYear(supabase, schoolId);
+  const [classes, { data: enr }, { data: links }, { data: allParents }] = await Promise.all([
+    classOptions(supabase, schoolId, year?.id),
+    supabase.from("enrollments").select("*, classes(name), academic_years(label)").eq("student_id", id).order("enrolled_on", { ascending: false }),
+    supabase.from("student_parents").select("relationship, parents(*)").eq("student_id", id),
+    supabase.from("parents").select("id, first_name, last_name, phone").eq("school_id", schoolId).order("last_name").limit(1000),
+  ]);
+  const current = enr?.find((e) => e.academic_year_id === year?.id);
+  const linkedIds = new Set((links ?? []).map((l) => (l.parents as unknown as { id: string }).id));
+
+  return (
+    <>
+      <Link href="/admin/eleves" className="link text-sm">← Élèves</Link>
+      <PageHeader title={`${s.first_name} ${s.last_name.toUpperCase()}`}
+        subtitle={`Matricule ${s.matricule} · ${current ? (current.classes as unknown as { name: string }).name : "sans classe"} · ${year?.label ?? ""}`}
+        actions={<>
+          {s.status === "archive" ? <Badge tone="red">Archivé</Badge> : <Badge tone="green">Actif</Badge>}
+        </>} />
+      {cree && <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Élève créé avec succès.</p>}
+
+      <div className="grid gap-6 xl:grid-cols-3">
+        <div className="space-y-6 xl:col-span-2">
+          <section className="card">
+            <h2 className="mb-4 font-semibold text-navy">Informations personnelles</h2>
+            <StudentForm student={s} />
+          </section>
+
+          <section className="card">
+            <h2 className="font-semibold text-navy">Scolarité</h2>
+            <Form action={enrollStudent} className="mt-3 flex flex-wrap items-end gap-3">
+              <input type="hidden" name="student_id" value={id} />
+              <Field name="class_id" label={`Classe ${year?.label ?? ""}`}>
+                <select id="f-class_id" name="class_id" className="input" defaultValue={current?.class_id ?? ""}>
+                  <option value="">— Choisir —</option>
+                  {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </Field>
+              <Field name="kind" label="Type">
+                <select id="f-kind" name="kind" className="input" defaultValue={current?.kind ?? "inscription"}>
+                  <option value="inscription">Inscription</option><option value="reinscription">Réinscription</option><option value="transfert">Transfert</option>
+                </select>
+              </Field>
+              <Submit>{current ? "Changer de classe" : "Affecter"}</Submit>
+            </Form>
+            <h3 className="mt-6 text-sm font-semibold text-slate-700">Historique scolaire</h3>
+            <table className="table mt-2">
+              <thead><tr><th>Année</th><th>Classe</th><th>Type</th><th>Date</th><th>Statut</th></tr></thead>
+              <tbody>
+                {(enr ?? []).map((e) => (
+                  <tr key={e.id}>
+                    <td>{(e.academic_years as unknown as { label: string }).label}</td>
+                    <td>{(e.classes as unknown as { name: string }).name}</td>
+                    <td className="capitalize">{e.kind}</td><td>{fmtDate(e.enrolled_on)}</td><td>{e.status}</td>
+                  </tr>
+                ))}
+                {!enr?.length && <tr><td colSpan={5} className="text-slate-500">Aucune inscription.</td></tr>}
+              </tbody>
+            </table>
+          </section>
+
+          <section className="card">
+            <h2 className="font-semibold text-navy">Parents et tuteurs</h2>
+            <ul className="mt-3 divide-y divide-slate-100">
+              {(links ?? []).map((l) => {
+                const p = l.parents as unknown as { id: string; first_name: string; last_name: string; phone: string | null; user_id: string | null };
+                return (
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                    <span>
+                      <Link href={`/admin/parents/${p.id}`} className="link">{p.first_name} {p.last_name.toUpperCase()}</Link>
+                      <span className="text-slate-500"> · {l.relationship} · {p.phone ?? "pas de téléphone"}</span>{" "}
+                      {p.user_id ? <Badge tone="green">compte</Badge> : <Badge>sans compte</Badge>}
+                    </span>
+                    <ConfirmAction action={unlinkParent} label="Retirer" hidden={{ student_id: id, parent_id: p.id }} />
+                  </li>
+                );
+              })}
+              {!links?.length && <li className="py-2 text-sm text-slate-500">Aucun parent rattaché.</li>}
+            </ul>
+            <div className="mt-4 grid gap-6 lg:grid-cols-2">
+              <Form action={linkParent} className="space-y-3">
+                <h3 className="text-sm font-semibold text-slate-700">Rattacher un parent existant</h3>
+                <input type="hidden" name="student_id" value={id} />
+                <Field name="parent_id" label="Parent">
+                  <select id="f-parent_id" name="parent_id" className="input" defaultValue="">
+                    <option value="">— Choisir —</option>
+                    {(allParents ?? []).filter((p) => !linkedIds.has(p.id)).map((p) => (
+                      <option key={p.id} value={p.id}>{p.last_name.toUpperCase()} {p.first_name} {p.phone ? `(${p.phone})` : ""}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field name="relationship" label="Lien">
+                  <select id="f-relationship" name="relationship" className="input"><option>père</option><option>mère</option><option>tuteur</option><option>tutrice</option></select>
+                </Field>
+                <Submit className="btn-secondary">Rattacher</Submit>
+              </Form>
+              <Form action={saveParent} className="space-y-3" resetOnSuccess>
+                <h3 className="text-sm font-semibold text-slate-700">Ajouter un nouveau parent</h3>
+                <input type="hidden" name="student_id" value={id} />
+                <div className="grid grid-cols-2 gap-3">
+                  <Field name="first_name" label="Prénom" required /><Field name="last_name" label="Nom" required defaultValue={s.last_name} />
+                  <Field name="phone" label="Téléphone" placeholder="+221 …" /><Field name="email" label="E-mail" type="email" />
+                  <Field name="relationship" label="Lien">
+                    <select id="f-relationship2" name="relationship" className="input"><option>père</option><option>mère</option><option>tuteur</option><option>tutrice</option></select>
+                  </Field>
+                  <Field name="profession" label="Profession" />
+                </div>
+                <Submit className="btn-secondary">Ajouter le parent</Submit>
+              </Form>
+            </div>
+          </section>
+        </div>
+
+        <div className="space-y-6">
+          <AccountBox kind="student" id={id} userId={s.user_id} email={s.email} />
+          <section className="card space-y-3">
+            <h2 className="font-semibold text-navy">Dossier</h2>
+            <p className="text-sm text-slate-600">L&apos;archivage retire l&apos;élève des listes sans effacer son historique.</p>
+            {s.status === "actif"
+              ? <ConfirmAction action={setStudentStatus} label="Archiver l'élève" confirmLabel="Confirmer l'archivage" hidden={{ id, status: "archive" }} />
+              : <ConfirmAction action={setStudentStatus} label="Réactiver" className="btn-secondary btn-sm" hidden={{ id, status: "actif" }} />}
+            <div>
+              <ConfirmAction action={deleteStudent} label="Supprimer définitivement" confirmLabel="Oui, supprimer le dossier" hidden={{ id }} />
+              <p className="mt-1 text-xs text-slate-400">Réservé au chef d&apos;établissement.</p>
+            </div>
+          </section>
+          <History supabase={supabase} entityId={id} />
+        </div>
+      </div>
+    </>
+  );
+}

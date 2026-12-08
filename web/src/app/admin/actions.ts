@@ -1,0 +1,468 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireRole, type ActionState } from "@/lib/auth";
+import { humanError, str, tempPassword } from "@/lib/format";
+import { createServiceClient } from "@/lib/supabase/server";
+
+const admin = () => requireRole("admin");
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const PHONE_RE = /^\+?[0-9 ]{7,20}$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function validatePerson(f: FormData, extra: Record<string, string> = {}) {
+  const fields: Record<string, string> = { ...extra };
+  if (!str(f, "first_name")) fields.first_name = "Le prénom est obligatoire.";
+  if (!str(f, "last_name")) fields.last_name = "Le nom est obligatoire.";
+  const email = str(f, "email");
+  if (email && !EMAIL_RE.test(email)) fields.email = "Adresse e-mail invalide.";
+  const phone = str(f, "phone");
+  if (phone && !PHONE_RE.test(phone)) fields.phone = "Numéro invalide (ex. +221 77 123 45 67).";
+  return fields;
+}
+const fail = (fields: Record<string, string>): ActionState => ({ error: "Certains champs sont à corriger.", fields });
+
+// ------------------------------------------------------------------ Élèves
+export async function saveStudent(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const id = str(f, "id");
+  const fields = validatePerson(f);
+  const matricule = str(f, "matricule");
+  if (!matricule) fields.matricule = "Le matricule est obligatoire.";
+  const birth = str(f, "birth_date");
+  if (birth && (!DATE_RE.test(birth) || new Date(birth) > new Date())) fields.birth_date = "Date de naissance invalide.";
+  const gender = str(f, "gender");
+  if (gender && !["M", "F"].includes(gender)) fields.gender = "Valeur invalide.";
+  if (Object.keys(fields).length) return fail(fields);
+  const row = {
+    matricule: matricule!.toUpperCase(), first_name: str(f, "first_name")!, last_name: str(f, "last_name")!,
+    gender, birth_date: birth, birth_place: str(f, "birth_place"), address: str(f, "address"),
+    phone: str(f, "phone"), email: str(f, "email")?.toLowerCase() ?? null,
+    previous_school: str(f, "previous_school"), medical_notes: str(f, "medical_notes"),
+  };
+  if (id) {
+    const { error } = await supabase.from("students").update(row).eq("id", id).eq("school_id", schoolId);
+    if (error) return { error: humanError(error) };
+    revalidatePath(`/admin/eleves/${id}`);
+    return { ok: true, message: "Fiche élève enregistrée." };
+  }
+  const { data, error } = await supabase.from("students").insert({ ...row, school_id: schoolId }).select("id").single();
+  if (error) return error.code === "23505" ? fail({ matricule: "Ce matricule existe déjà." }) : { error: humanError(error) };
+  const classId = str(f, "class_id");
+  if (classId) {
+    const r = await enroll(supabase, schoolId, data.id, classId, str(f, "kind") ?? "inscription");
+    if (r) return { error: "Élève créé, mais l'affectation à la classe a échoué : " + r };
+  }
+  redirect(`/admin/eleves/${data.id}?cree=1`);
+}
+
+type Sb = Awaited<ReturnType<typeof admin>>["supabase"];
+async function enroll(supabase: Sb, schoolId: string, studentId: string, classId: string, kind: string) {
+  const { data: cls } = await supabase.from("classes").select("academic_year_id").eq("id", classId).single();
+  if (!cls) return "classe introuvable";
+  const { error } = await supabase.from("enrollments").upsert(
+    { school_id: schoolId, student_id: studentId, class_id: classId, academic_year_id: cls.academic_year_id, kind, status: "actif" },
+    { onConflict: "student_id,academic_year_id" },
+  );
+  return error ? humanError(error) : null;
+}
+
+export async function enrollStudent(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const studentId = str(f, "student_id")!;
+  const classId = str(f, "class_id");
+  if (!classId) return fail({ class_id: "Choisissez une classe." });
+  const err = await enroll(supabase, schoolId, studentId, classId, str(f, "kind") ?? "inscription");
+  if (err) return { error: err };
+  revalidatePath(`/admin/eleves/${studentId}`);
+  return { ok: true, message: "Affectation enregistrée." };
+}
+
+export async function setStudentStatus(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const id = str(f, "id")!;
+  const status = str(f, "status") === "archive" ? "archive" : "actif";
+  const { error } = await supabase.from("students").update({ status }).eq("id", id).eq("school_id", schoolId);
+  if (error) return { error: humanError(error) };
+  revalidatePath(`/admin/eleves/${id}`);
+  return { ok: true, message: status === "archive" ? "Élève archivé." : "Élève réactivé." };
+}
+
+export async function deleteStudent(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId, active } = await admin();
+  if (!["Proviseur", "Directeur", "Directrice"].includes(active.staff_title ?? ""))
+    return { error: "Seul le chef d'établissement peut supprimer définitivement un dossier. Archivez-le plutôt." };
+  const { error } = await supabase.from("students").delete().eq("id", str(f, "id")!).eq("school_id", schoolId);
+  if (error) return { error: humanError(error) };
+  redirect("/admin/eleves?supprime=1");
+}
+
+// ------------------------------------------------------------------ Parents
+export async function saveParent(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const id = str(f, "id");
+  const fields = validatePerson(f);
+  if (!str(f, "phone") && !str(f, "email")) fields.phone = "Indiquez au moins un téléphone ou un e-mail.";
+  if (Object.keys(fields).length) return fail(fields);
+  const row = {
+    first_name: str(f, "first_name")!, last_name: str(f, "last_name")!, phone: str(f, "phone"),
+    email: str(f, "email")?.toLowerCase() ?? null, profession: str(f, "profession"),
+  };
+  if (id) {
+    const { error } = await supabase.from("parents").update(row).eq("id", id).eq("school_id", schoolId);
+    if (error) return { error: humanError(error) };
+    revalidatePath(`/admin/parents/${id}`);
+    return { ok: true, message: "Parent enregistré." };
+  }
+  const { data, error } = await supabase.from("parents").insert({ ...row, school_id: schoolId }).select("id").single();
+  if (error) return { error: humanError(error) };
+  const studentId = str(f, "student_id");
+  if (studentId) {
+    const { error: e2 } = await supabase.from("student_parents").insert({
+      student_id: studentId, parent_id: data.id, relationship: str(f, "relationship") ?? "parent",
+    });
+    if (e2) return { error: humanError(e2) };
+    revalidatePath(`/admin/eleves/${studentId}`);
+    return { ok: true, message: "Parent ajouté et rattaché à l'élève." };
+  }
+  redirect(`/admin/parents/${data.id}`);
+}
+
+export async function linkParent(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase } = await admin();
+  const studentId = str(f, "student_id")!;
+  const parentId = str(f, "parent_id");
+  if (!parentId) return fail({ parent_id: "Choisissez un parent." });
+  const { error } = await supabase.from("student_parents").insert({
+    student_id: studentId, parent_id: parentId, relationship: str(f, "relationship") ?? "parent",
+  });
+  if (error) return { error: humanError(error) };
+  revalidatePath(`/admin/eleves/${studentId}`);
+  return { ok: true, message: "Parent rattaché." };
+}
+
+export async function unlinkParent(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase } = await admin();
+  const studentId = str(f, "student_id")!;
+  const { error } = await supabase.from("student_parents").delete().eq("student_id", studentId).eq("parent_id", str(f, "parent_id")!);
+  if (error) return { error: humanError(error) };
+  revalidatePath(`/admin/eleves/${studentId}`);
+  revalidatePath(`/admin/parents/${str(f, "parent_id")}`);
+  return { ok: true, message: "Lien supprimé." };
+}
+
+// ------------------------------------------------------------------ Enseignants
+export async function saveTeacher(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const id = str(f, "id");
+  const fields = validatePerson(f);
+  const hired = str(f, "hired_on");
+  if (hired && !DATE_RE.test(hired)) fields.hired_on = "Date invalide.";
+  if (Object.keys(fields).length) return fail(fields);
+  const row = {
+    matricule: str(f, "matricule")?.toUpperCase() ?? null, first_name: str(f, "first_name")!, last_name: str(f, "last_name")!,
+    gender: str(f, "gender"), email: str(f, "email")?.toLowerCase() ?? null, phone: str(f, "phone"),
+    specialty: str(f, "specialty"), hired_on: hired,
+  };
+  if (id) {
+    const { error } = await supabase.from("teachers").update(row).eq("id", id).eq("school_id", schoolId);
+    if (error) return { error: humanError(error) };
+    revalidatePath(`/admin/enseignants/${id}`);
+    return { ok: true, message: "Enseignant enregistré." };
+  }
+  const { data, error } = await supabase.from("teachers").insert({ ...row, school_id: schoolId }).select("id").single();
+  if (error) return error.code === "23505" ? fail({ matricule: "Ce matricule existe déjà." }) : { error: humanError(error) };
+  redirect(`/admin/enseignants/${data.id}`);
+}
+
+export async function setTeacherStatus(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const id = str(f, "id")!;
+  const status = str(f, "status") === "archive" ? "archive" : "actif";
+  const { data: t, error } = await supabase.from("teachers").update({ status }).eq("id", id).eq("school_id", schoolId).select("user_id").single();
+  if (error) return { error: humanError(error) };
+  if (t?.user_id) {
+    await supabase.from("memberships").update({ active: status === "actif" })
+      .eq("school_id", schoolId).eq("user_id", t.user_id).eq("role", "teacher");
+  }
+  revalidatePath(`/admin/enseignants/${id}`);
+  return { ok: true, message: status === "archive" ? "Enseignant archivé et accès désactivé." : "Enseignant réactivé." };
+}
+
+// ------------------------------------------------------------------ Comptes de connexion
+function slug(s: string) {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "");
+}
+
+/**
+ * Crée (ou rattache) le compte de connexion d'un élève, enseignant ou parent.
+ * Les droits sont vérifiés par RLS : la fiche doit être visible et modifiable par cet administrateur.
+ */
+export async function createAccount(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const kind = str(f, "kind") as "student" | "teacher" | "parent";
+  const table = { student: "students", teacher: "teachers", parent: "parents" }[kind];
+  if (!table) return { error: "Type de compte inconnu." };
+  const id = str(f, "id")!;
+  const { data: person } = await supabase.from(table).select("*").eq("id", id).eq("school_id", schoolId).single();
+  if (!person) return { error: "Fiche introuvable." };
+  if (person.user_id) return { error: "Cette personne a déjà un compte." };
+
+  const svc = createServiceClient();
+  const fullName = `${person.first_name} ${person.last_name}`;
+  let userId: string | null = null;
+  let secret: string | undefined;
+  let username: string | null = null;
+
+  if (person.email) {
+    const { data } = await svc.rpc("user_id_by_email", { p_email: person.email });
+    userId = data as string | null;
+  }
+  if (!userId) {
+    const base = kind === "student" ? slug(person.matricule) : slug(`${person.first_name}.${person.last_name}`);
+    username = base.slice(0, 34);
+    for (let i = 2; i < 50; i++) {
+      const { data: taken } = await svc.from("profiles").select("id").eq("username", username).maybeSingle();
+      if (!taken) break;
+      username = `${base.slice(0, 34)}${i}`;
+    }
+    secret = tempPassword();
+    const { data, error } = await svc.auth.admin.createUser({
+      email: person.email ?? `${username}@comptes.ecoleconnect.invalid`,
+      password: secret, email_confirm: true,
+      user_metadata: { full_name: fullName, username },
+    });
+    if (error) return { error: "Création du compte impossible : " + error.message };
+    userId = data.user.id;
+  }
+  const { error: mErr } = await supabase.from("memberships").upsert(
+    { school_id: schoolId, user_id: userId, role: kind, active: true }, { onConflict: "school_id,user_id,role" });
+  if (mErr) return { error: humanError(mErr) };
+  const { error: lErr } = await supabase.from(table).update({ user_id: userId }).eq("id", id);
+  if (lErr) return { error: humanError(lErr) };
+  // Pas de revalidation ici : le mot de passe provisoire doit rester affiché à l'écran.
+  return secret
+    ? { ok: true, message: `Compte créé. Identifiant de connexion : ${username}${person.email ? ` (ou ${person.email})` : ""}.`, secret }
+    : { ok: true, message: `Un compte ÉcoleConnect existait déjà pour ${person.email} : il a été rattaché à votre établissement.` };
+}
+
+/** Réinitialisation par l'administration (élèves sans e-mail, oubli…). */
+export async function resetAccountPassword(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const userId = str(f, "user_id")!;
+  // Vérifie que ce compte appartient bien à l'établissement (lecture soumise à RLS)
+  const { data: m } = await supabase.from("memberships").select("role").eq("school_id", schoolId).eq("user_id", userId);
+  if (!m?.length) return { error: "Compte introuvable dans votre établissement." };
+  const svc = createServiceClient();
+  const { data: others } = await svc.from("memberships").select("school_id").eq("user_id", userId).neq("school_id", schoolId);
+  if (others?.length) return { error: "Ce compte est partagé avec un autre établissement : la personne doit utiliser « Mot de passe oublié »." };
+  const secret = tempPassword();
+  const { error } = await svc.auth.admin.updateUserById(userId, { password: secret });
+  if (error) return { error: error.message };
+  return { ok: true, message: "Nouveau mot de passe provisoire généré.", secret };
+}
+
+// ------------------------------------------------------------------ Classes & matières
+export async function saveClass(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const id = str(f, "id");
+  const fields: Record<string, string> = {};
+  if (!str(f, "name")) fields.name = "Le nom de la classe est obligatoire.";
+  if (!str(f, "level_id")) fields.level_id = "Choisissez un niveau.";
+  if (!id && !str(f, "academic_year_id")) fields.academic_year_id = "Choisissez l'année scolaire.";
+  const cap = str(f, "capacity");
+  if (cap && !(Number(cap) > 0)) fields.capacity = "Effectif maximum invalide.";
+  if (Object.keys(fields).length) return fail(fields);
+  const row = {
+    name: str(f, "name")!, level_id: str(f, "level_id")!, series_id: str(f, "series_id"),
+    room: str(f, "room"), capacity: cap ? Number(cap) : null,
+  };
+  if (id) {
+    const { error } = await supabase.from("classes").update(row).eq("id", id).eq("school_id", schoolId);
+    if (error) return { error: humanError(error) };
+    revalidatePath(`/admin/classes/${id}`);
+    return { ok: true, message: "Classe enregistrée." };
+  }
+  const { data, error } = await supabase.from("classes")
+    .insert({ ...row, school_id: schoolId, academic_year_id: str(f, "academic_year_id")! }).select("id").single();
+  if (error) return error.code === "23505" ? fail({ name: "Une classe porte déjà ce nom cette année." }) : { error: humanError(error) };
+  redirect(`/admin/classes/${data.id}`);
+}
+
+export async function setClassArchived(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const id = str(f, "id")!;
+  const archived = str(f, "archived") === "true";
+  const { error } = await supabase.from("classes").update({ archived }).eq("id", id).eq("school_id", schoolId);
+  if (error) return { error: humanError(error) };
+  revalidatePath(`/admin/classes/${id}`);
+  return { ok: true, message: archived ? "Classe archivée." : "Classe réactivée." };
+}
+
+export async function saveClassSubject(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const classId = str(f, "class_id")!;
+  const coef = Number(str(f, "coefficient")?.replace(",", "."));
+  const fields: Record<string, string> = {};
+  if (!str(f, "subject_id")) fields.subject_id = "Choisissez une matière.";
+  if (!(coef > 0 && coef <= 20)) fields.coefficient = "Coefficient entre 0,5 et 20.";
+  if (Object.keys(fields).length) return { error: Object.values(fields).join(" "), fields };
+  const hours = str(f, "weekly_hours");
+  const { error } = await supabase.from("class_subjects").upsert({
+    school_id: schoolId, class_id: classId, subject_id: str(f, "subject_id")!, teacher_id: str(f, "teacher_id"),
+    coefficient: coef, weekly_hours: hours ? Number(hours.replace(",", ".")) : null,
+  }, { onConflict: "class_id,subject_id" });
+  if (error) return { error: humanError(error) };
+  revalidatePath(`/admin/classes/${classId}`);
+  return { ok: true, message: "Matière enregistrée pour la classe." };
+}
+
+export async function removeClassSubject(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const { error } = await supabase.from("class_subjects").delete().eq("id", str(f, "id")!).eq("school_id", schoolId);
+  if (error) return { error: humanError(error) };
+  revalidatePath(`/admin/classes/${str(f, "class_id")}`);
+  return { ok: true, message: "Matière retirée." };
+}
+
+export async function saveSubject(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const id = str(f, "id");
+  const fields: Record<string, string> = {};
+  const code = str(f, "code")?.toUpperCase();
+  if (!code || !/^[A-Z0-9-]{1,12}$/.test(code)) fields.code = "Code court en majuscules (ex. MATH).";
+  if (!str(f, "name")) fields.name = "Le nom est obligatoire.";
+  if (Object.keys(fields).length) return fail(fields);
+  const row = { code: code!, name: str(f, "name")! };
+  const { error } = id
+    ? await supabase.from("subjects").update(row).eq("id", id).eq("school_id", schoolId)
+    : await supabase.from("subjects").insert({ ...row, school_id: schoolId });
+  if (error) return error.code === "23505" ? fail({ code: "Ce code existe déjà." }) : { error: humanError(error) };
+  revalidatePath("/admin/matieres");
+  return { ok: true, message: id ? "Matière modifiée." : "Matière ajoutée." };
+}
+
+export async function setSubjectArchived(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const archived = str(f, "archived") === "true";
+  const { error } = await supabase.from("subjects").update({ archived }).eq("id", str(f, "id")!).eq("school_id", schoolId);
+  if (error) return { error: humanError(error) };
+  revalidatePath("/admin/matieres");
+  return { ok: true, message: archived ? "Archivée." : "Réactivée." };
+}
+
+// ------------------------------------------------------------------ Paramètres de l'établissement
+export async function updateSchool(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const fields: Record<string, string> = {};
+  if (!str(f, "name") || str(f, "name")!.length < 2) fields.name = "Nom obligatoire.";
+  const email = str(f, "email");
+  if (email && !EMAIL_RE.test(email)) fields.email = "Adresse e-mail invalide.";
+  const logo = str(f, "logo_url");
+  if (logo && !/^https:\/\//.test(logo)) fields.logo_url = "Adresse https:// d'une image.";
+  const scale = Number(str(f, "grading_scale"));
+  if (![10, 20, 100].includes(scale)) fields.grading_scale = "Barème 10, 20 ou 100.";
+  if (Object.keys(fields).length) return fail(fields);
+  const { error } = await supabase.from("schools").update({
+    name: str(f, "name")!, address: str(f, "address"), city: str(f, "city"), phone: str(f, "phone"), email,
+    logo_url: logo, school_type: str(f, "school_type") ?? "lycee", grading_scale: scale,
+    period_type: str(f, "period_type") === "trimestre" ? "trimestre" : "semestre",
+    use_ranking: f.get("use_ranking") === "on",
+  }).eq("id", schoolId);
+  if (error) return { error: humanError(error) };
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: "Paramètres enregistrés." };
+}
+
+export async function addYear(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const label = str(f, "label");
+  const s = str(f, "starts_on"), e = str(f, "ends_on");
+  const fields: Record<string, string> = {};
+  if (!label || !/^\d{4}-\d{4}$/.test(label)) fields.label = "Format AAAA-AAAA (ex. 2027-2028).";
+  if (!s) fields.starts_on = "Date de début obligatoire.";
+  if (!e || (s && e <= s)) fields.ends_on = "La fin doit être après le début.";
+  if (Object.keys(fields).length) return fail(fields);
+  const { error } = await supabase.from("academic_years").insert({ school_id: schoolId, label: label!, starts_on: s!, ends_on: e! });
+  if (error) return { error: humanError(error) };
+  revalidatePath("/admin/parametres");
+  return { ok: true, message: "Année scolaire ajoutée." };
+}
+
+export async function setCurrentYear(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  await supabase.from("academic_years").update({ is_current: false }).eq("school_id", schoolId).eq("is_current", true);
+  const { error } = await supabase.from("academic_years").update({ is_current: true }).eq("id", str(f, "id")!).eq("school_id", schoolId);
+  if (error) return { error: humanError(error) };
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: "Année en cours modifiée." };
+}
+
+export async function addRef(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const kind = str(f, "kind");
+  const name = str(f, "name");
+  if (!name) return fail({ name: "Champ obligatoire." });
+  let error;
+  if (kind === "level") {
+    ({ error } = await supabase.from("levels").insert({ school_id: schoolId, name, sort_order: Number(str(f, "sort_order") ?? 0) }));
+  } else {
+    const code = str(f, "code")?.toUpperCase();
+    if (!code) return fail({ code: "Code obligatoire (ex. S1)." });
+    ({ error } = await supabase.from("series").insert({ school_id: schoolId, code, name }));
+  }
+  if (error) return { error: humanError(error) };
+  revalidatePath("/admin/parametres");
+  return { ok: true, message: "Ajouté." };
+}
+
+export async function deleteRef(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const table = str(f, "kind") === "level" ? "levels" : "series";
+  const { error } = await supabase.from(table).delete().eq("id", str(f, "id")!).eq("school_id", schoolId);
+  if (error) return { error: humanError(error) };
+  revalidatePath("/admin/parametres");
+  return { ok: true, message: "Supprimé." };
+}
+
+// ------------------------------------------------------------------ Équipe administrative
+export async function addStaff(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const email = str(f, "email")?.toLowerCase();
+  const name = str(f, "full_name");
+  const title = str(f, "staff_title");
+  const fields: Record<string, string> = {};
+  if (!name) fields.full_name = "Nom complet obligatoire.";
+  if (!email || !EMAIL_RE.test(email)) fields.email = "Adresse e-mail valide obligatoire.";
+  if (!title) fields.staff_title = "Choisissez une fonction.";
+  if (Object.keys(fields).length) return fail(fields);
+  const svc = createServiceClient();
+  const { data: existing } = await svc.rpc("user_id_by_email", { p_email: email });
+  let userId = existing as string | null;
+  let secret: string | undefined;
+  if (!userId) {
+    secret = tempPassword();
+    const { data, error } = await svc.auth.admin.createUser({ email: email!, password: secret, email_confirm: true, user_metadata: { full_name: name } });
+    if (error) return { error: "Création du compte impossible : " + error.message };
+    userId = data.user.id;
+  }
+  const { error } = await supabase.from("memberships").upsert(
+    { school_id: schoolId, user_id: userId, role: "admin", staff_title: title, active: true }, { onConflict: "school_id,user_id,role" });
+  if (error) return { error: humanError(error) };
+  revalidatePath("/admin/utilisateurs");
+  return secret
+    ? { ok: true, message: `Compte créé pour ${email}.`, secret }
+    : { ok: true, message: `Compte existant ${email} ajouté à l'équipe.` };
+}
+
+export async function setMembershipActive(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId, user } = await admin();
+  const id = str(f, "id")!;
+  const active = str(f, "active") === "true";
+  const { data: m } = await supabase.from("memberships").select("user_id").eq("id", id).single();
+  if (m?.user_id === user.id && !active) return { error: "Vous ne pouvez pas désactiver votre propre accès." };
+  const { error } = await supabase.from("memberships").update({ active }).eq("id", id).eq("school_id", schoolId);
+  if (error) return { error: humanError(error) };
+  revalidatePath("/admin/utilisateurs");
+  return { ok: true, message: active ? "Accès réactivé." : "Accès désactivé." };
+}
