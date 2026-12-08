@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CountUp } from "./motion";
 
 export function Logo({ size = 36, light = false }: { size?: number; light?: boolean }) {
   return (
@@ -31,11 +32,11 @@ export function Stat({ label, value, hint, href, tone = "navy" }: {
   const body = (
     <div className="card h-full">
       <p className="text-sm text-slate-500">{label}</p>
-      <p className={"mt-1 text-3xl font-bold " + colors[tone]}>{value}</p>
+      <p className={"mt-1 text-3xl font-bold tabular-nums " + colors[tone]}>{typeof value === "number" ? <CountUp value={value} /> : value}</p>
       {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
     </div>
   );
-  return href ? <Link href={href} className="block transition hover:-translate-y-0.5">{body}</Link> : body;
+  return href ? <Link href={href} className="block transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">{body}</Link> : body;
 }
 
 export function Badge({ children, tone = "slate" }: { children: React.ReactNode; tone?: "slate" | "green" | "amber" | "red" | "sky" }) {

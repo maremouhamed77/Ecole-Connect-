@@ -30,6 +30,8 @@ Demande : nouvelle → en attente de validation → démonstration programmée �
 
 ## Design
 
+**Animations (Motion, motion.dev)** : `web/src/components/motion.tsx` (LazyMotion + domAnimation, environ 30 Ko gzip). Révélations au défilement, cascades, onglets animés, transitions de pages et compteurs. `MotionConfig reducedMotion="user"` respecte « réduire les animations » ; sans JavaScript, le contenu reste visible (`noscript`) ; les chiffres sont rendus côté serveur. Vérification : `tests/e2e/motion-check.mjs`.
+
 Système visuel inspiré des règles UI UX Pro Max pour un SaaS : police Plus Jakarta Sans, icônes Lucide (pas d'emojis),
 bleu de confiance (#2563EB) sur bleu nuit, accent orange discret, cartes douces et grille « bento », transitions de 200 ms,
 focus visible, `prefers-reduced-motion` respecté, aucun faux chiffre ni faux témoignage.

@@ -1,3 +1,4 @@
+import { MotionProvider } from "@/components/motion";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { createClient } from "@/lib/supabase/server";
 
@@ -5,10 +6,14 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   return (
-    <div className="bg-white">
-      <SiteHeader loggedIn={!!data?.claims} />
-      <main>{children}</main>
-      <SiteFooter />
-    </div>
+    <MotionProvider>
+      {/* Sans JavaScript, le contenu reste visible (aucune animation). */}
+      <noscript><style>{`[style*="opacity:0"],[style*="opacity: 0"]{opacity:1!important;transform:none!important}`}</style></noscript>
+      <div className="bg-white">
+        <SiteHeader loggedIn={!!data?.claims} />
+        <main>{children}</main>
+        <SiteFooter />
+      </div>
+    </MotionProvider>
   );
 }

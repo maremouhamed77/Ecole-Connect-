@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Reveal } from "./motion";
 import { Logo } from "./ui";
 
 const YEAR = new Date().getFullYear();
@@ -81,11 +82,11 @@ export function ProductFrame({ src, alt, className = "" }: { src: string; alt: s
 
 export function SectionTitle({ eyebrow, title, subtitle, dark = false, center = true }: { eyebrow?: string; title: React.ReactNode; subtitle?: string; dark?: boolean; center?: boolean }) {
   return (
-    <div className={(center ? "mx-auto text-center " : "") + "max-w-3xl"}>
+    <Reveal className={(center ? "mx-auto text-center " : "") + "max-w-3xl"}>
       {eyebrow && <p className={"text-xs font-semibold tracking-[.2em] uppercase " + (dark ? "text-turquoise" : "text-electric")}>{eyebrow}</p>}
       <h2 className={"mt-3 text-3xl font-bold tracking-tight sm:text-4xl " + (dark ? "text-white" : "text-night")}>{title}</h2>
       {subtitle && <p className={"mt-4 text-lg " + (dark ? "text-white/70" : "text-slate-600")}>{subtitle}</p>}
-    </div>
+    </Reveal>
   );
 }
 
@@ -93,10 +94,10 @@ export function PageHero({ eyebrow, title, subtitle }: { eyebrow: string; title:
   return (
     <section className="relative overflow-hidden bg-night pt-20 pb-24 text-white">
       <Glow />
-      <div className="relative mx-auto max-w-4xl animate-fade-up px-5 text-center">
-        <p className="text-xs font-semibold tracking-[.2em] text-turquoise uppercase">{eyebrow}</p>
-        <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{title}</h1>
-        <p className="mx-auto mt-5 max-w-2xl text-lg text-white/70">{subtitle}</p>
+      <div className="relative mx-auto max-w-4xl px-5 text-center">
+        <Reveal><p className="text-xs font-semibold tracking-[.2em] text-turquoise uppercase">{eyebrow}</p></Reveal>
+        <Reveal delay={0.08}><h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{title}</h1></Reveal>
+        <Reveal delay={0.16}><p className="mx-auto mt-5 max-w-2xl text-lg text-white/70">{subtitle}</p></Reveal>
       </div>
     </section>
   );
@@ -117,14 +118,14 @@ export function CtaBand() {
   return (
     <section className="relative overflow-hidden bg-night py-20 text-white">
       <Glow />
-      <div className="relative mx-auto max-w-3xl px-5 text-center">
+      <Reveal className="relative mx-auto max-w-3xl px-5 text-center">
         <h2 className="text-3xl font-bold sm:text-4xl">Prêt à connecter votre établissement ?</h2>
         <p className="mt-4 text-white/70">Une démonstration de 30 minutes, avec vos questions et vos contraintes. Sans engagement.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link href="/contact?type=demo" className="rounded-full bg-electric hover:bg-[#1D4ED8] px-7 py-3.5 font-semibold shadow-lg shadow-electric/30 hover:brightness-110">Demander une démonstration</Link>
           <Link href="/tarifs" className="rounded-full bg-white/10 px-7 py-3.5 font-semibold ring-1 ring-white/20 hover:bg-white/15">Voir les tarifs</Link>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

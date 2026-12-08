@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { AnimatePresence, m } from "./motion";
 
 const TABS = [
   { key: "admin", label: "Administration", src: "/site/admin.jpg", text: "Effectifs, classes, alertes et dernières activités de l'établissement." },
@@ -22,13 +23,15 @@ export function ProductTabs() {
         ))}
       </div>
       <p className="mt-5 text-center text-white/70">{t.text}</p>
-      <div key={t.key} className="mt-8 animate-fade-up">
+      <AnimatePresence mode="wait" initial={false}>
+      <m.div key={t.key} className="mt-8" initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.99 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
         <div className={"mx-auto overflow-hidden rounded-2xl shadow-2xl shadow-black/50 ring-1 ring-white/15 " + (t.mobile ? "max-w-xs" : "max-w-5xl")}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={t.src} alt={`Espace ${t.label} (données de démonstration)`} className="block w-full" />
         </div>
         <p className="mt-3 text-center text-xs text-white/40">Captures réelles de la plateforme, avec des données de démonstration fictives.</p>
-      </div>
+      </m.div>
+      </AnimatePresence>
     </div>
   );
 }

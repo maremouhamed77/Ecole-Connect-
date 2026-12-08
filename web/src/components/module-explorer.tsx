@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { MODULES } from "@/lib/site-content";
 import { StatusPill } from "./site";
+import { AnimatePresence, m as M } from "./motion";
 
 export function ModuleExplorer({ modules }: { modules: typeof MODULES }) {
   const [i, setI] = useState(0);
@@ -21,7 +22,8 @@ export function ModuleExplorer({ modules }: { modules: typeof MODULES }) {
           </li>
         ))}
       </ul>
-      <div key={m.slug} className="animate-fade-up rounded-3xl bg-white p-6 ring-1 ring-slate-200 sm:p-8">
+      <AnimatePresence mode="wait" initial={false}>
+      <M.div key={m.slug} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="rounded-3xl bg-white p-6 ring-1 ring-slate-200 sm:p-8">
         <StatusPill status={m.status} />
         <h3 className="mt-3 text-2xl font-bold text-night">{m.title}</h3>
         <p className="mt-2 text-slate-600">{m.short}</p>
@@ -44,7 +46,8 @@ export function ModuleExplorer({ modules }: { modules: typeof MODULES }) {
             </div>
           )}
         </div>
-      </div>
+      </M.div>
+      </AnimatePresence>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { demoLogin } from "@/app/(site)/actions";
 import { CtaBand, PageHero } from "@/components/site";
+import { Stagger, StaggerItem } from "@/components/motion";
 
 export const metadata = { title: "Démonstration" };
 
@@ -24,9 +25,9 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ i
               La démonstration en libre accès n&apos;est pas ouverte sur cet environnement. <a href="/contact?type=demo" className="font-semibold underline">Demandez une démonstration guidée</a>.
             </p>
           )}
-          <div className="grid gap-6 md:grid-cols-2">
+          <Stagger className="grid gap-6 md:grid-cols-2">
             {SPACES.map((s) => (
-              <form key={s.role} action={demoLogin} className="group flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-1 hover:shadow-xl">
+              <StaggerItem key={s.role} className="flex"><form key={s.role} action={demoLogin} className="group flex w-full flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-1 hover:shadow-xl">
                 <input type="hidden" name="role" value={s.role} />
                 <div className="h-56 overflow-hidden bg-night">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -40,9 +41,9 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ i
                     Entrer dans l&apos;espace {s.title.toLowerCase()} →
                   </button>
                 </div>
-              </form>
+              </form></StaggerItem>
             ))}
-          </div>
+          </Stagger>
           <p className="mt-8 text-center text-sm text-slate-500">Badge « DÉMONSTRATION » affiché en permanence dans les espaces de démo.</p>
         </div>
       </section>

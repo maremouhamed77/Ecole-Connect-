@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CtaBand, PageHero } from "@/components/site";
+import { Reveal } from "@/components/motion";
 import { AUDIENCES } from "@/lib/site-content";
 
 export const metadata = { title: "Pour qui ?" };
@@ -11,7 +12,7 @@ export default function ForWho() {
         subtitle="Administration, enseignants, parents et élèves : des avantages concrets pour chaque profil, avec des droits adaptés." />
       {AUDIENCES.map((a, i) => (
         <section key={a.key} id={a.key} className={i % 2 ? "bg-slate-50 py-20" : "py-20"}>
-          <div className={"mx-auto grid max-w-7xl items-center gap-12 px-5 lg:grid-cols-2 " + (i % 2 ? "lg:[&>*:first-child]:order-2" : "")}>
+          <Reveal className={"mx-auto grid max-w-7xl items-center gap-12 px-5 lg:grid-cols-2 " + (i % 2 ? "lg:[&>*:first-child]:order-2" : "")}>
             <div>
               <span className={"inline-block rounded-full bg-gradient-to-r px-3 py-1 text-xs font-semibold text-white " + a.color}>{a.title}</span>
               <ul className="mt-6 space-y-4">
@@ -25,7 +26,7 @@ export default function ForWho() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={a.image} alt={`${a.title} (données de démonstration)`} className={"block rounded-[1.2rem] " + (a.key === "parents" || a.key === "eleves" ? "mx-auto max-h-[560px]" : "w-full")} />
             </div>
-          </div>
+          </Reveal>
         </section>
       ))}
       <CtaBand />

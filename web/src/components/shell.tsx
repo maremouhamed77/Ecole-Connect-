@@ -7,6 +7,7 @@ import {
 import { logout } from "@/app/actions/auth";
 import { getSession, ROLE_LABEL, type Role } from "@/lib/auth";
 import { DemoBanner, Logo } from "./ui";
+import { MotionProvider } from "./motion";
 
 type Item = { href: string; label: string; soon?: boolean };
 
@@ -132,7 +133,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
           <div className="flex-1">{nav}</div>
           {footer}
         </aside>
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"><MotionProvider>{children}</MotionProvider></main>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Stagger, StaggerItem } from "@/components/motion";
 import { PageHero } from "@/components/site";
 import { fmtXof } from "@/lib/format";
 import { publicPlans } from "@/lib/plans";
@@ -14,9 +15,9 @@ export default async function Pricing() {
       <PageHero eyebrow="Tarifs" title={<>Un prix clair, <span className="text-gradient">adapté à votre taille</span></>}
         subtitle="Abonnement mensuel par établissement. Accès parents et élèves inclus. Aucun paiement en ligne n'est demandé sur ce site : nous établissons ensemble votre abonnement." />
       <section className="-mt-12 pb-20">
-        <div className="relative mx-auto grid max-w-7xl gap-5 px-5 sm:grid-cols-2 lg:grid-cols-4">
+        <Stagger className="relative mx-auto grid max-w-7xl gap-5 px-5 sm:grid-cols-2 lg:grid-cols-4">
           {plans.map((p) => (
-            <div key={p.id} className={"flex flex-col rounded-3xl p-7 shadow-xl " + (p.highlighted ? "bg-night text-white ring-2 ring-electric" : "bg-white ring-1 ring-slate-200")}>
+            <StaggerItem key={p.id} hover className={"flex flex-col rounded-3xl p-7 shadow-xl " + (p.highlighted ? "bg-night text-white ring-2 ring-electric" : "bg-white ring-1 ring-slate-200")}>
               {p.highlighted && <span className="mb-3 w-fit rounded-full bg-electric hover:bg-[#1D4ED8] px-3 py-1 text-xs font-semibold">Le plus adapté aux lycées</span>}
               <p className={"text-lg font-semibold " + (p.highlighted ? "text-turquoise" : "text-electric")}>{p.name}</p>
               <p className="mt-4 text-4xl font-bold">{p.monthly_price_xof == null ? "Sur devis" : fmtXof(p.monthly_price_xof)}</p>
@@ -31,9 +32,9 @@ export default async function Pricing() {
                 className={"mt-7 rounded-full px-5 py-3 text-center font-semibold " + (p.highlighted ? "bg-electric hover:bg-[#1D4ED8] hover:brightness-110" : "bg-night text-white hover:bg-navy-700")}>
                 {p.monthly_price_xof == null ? "Demander un devis" : "Choisir cette formule"}
               </Link>
-            </div>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       </section>
 
       <section className="bg-slate-50 py-20">
