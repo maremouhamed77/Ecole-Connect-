@@ -1,3 +1,4 @@
+import { adapt } from "@/lib/terms";
 import Link from "next/link";
 import { Badge, Empty, PageHeader } from "@/components/ui";
 import { ImportStudents } from "@/components/import-students";
@@ -11,7 +12,8 @@ const PAGE = 50;
 type SP = { q?: string; classe?: string; statut?: string; sexe?: string; page?: string; supprime?: string };
 export default async function Students({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const { supabase, schoolId } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin");
+  const t = (x: string) => adapt(x, active?.school_type);
   const year = await currentYear(supabase, schoolId);
   const classes = await classOptions(supabase, schoolId, year?.id);
   const { data: enr } = year
@@ -42,15 +44,15 @@ export default async function Students({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader title="Élèves" subtitle={`${count ?? 0} élève(s) · année ${year?.label ?? "—"}`}
+      <PageHeader title={t("Élèves")} subtitle={t(`${count ?? 0} élève(s) · année ${year?.label ?? "—"}`)}
         actions={<>
           <a href={`/admin/eleves/export?${exportQs}`} className="btn-secondary">Exporter (Excel)</a>
-          <Link href="/admin/eleves/nouveau" className="btn-primary">+ Ajouter un élève</Link>
+          <Link href="/admin/eleves/nouveau" className="btn-primary">{t("+ Ajouter un élève")}</Link>
         </>} />
       {sp.supprime && <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Dossier supprimé.</p>}
 
       <details className="card mb-4">
-        <summary className="cursor-pointer font-semibold text-navy">Importer une liste d&apos;élèves depuis Excel</summary>
+        <summary className="cursor-pointer font-semibold text-navy">{t("Importer une liste d'élèves depuis Excel")}</summary>
         <ImportStudents />
       </details>
 
@@ -72,7 +74,7 @@ export default async function Students({ searchParams }: { searchParams: Promise
         </div>
       </form>
 
-      {!rows?.length ? <Empty>Aucun élève ne correspond à ces critères.</Empty> : (
+      {!rows?.length ? <Empty>{t("Aucun élève ne correspond à ces critères.")}</Empty> : (
         <div className="card overflow-x-auto p-0">
           <table className="table">
             <thead><tr><th>Matricule</th><th>Nom</th><th>Prénom</th><th className="hidden sm:table-cell">Sexe</th><th className="hidden md:table-cell">Naissance</th><th>Classe</th><th className="hidden md:table-cell">Compte</th></tr></thead>

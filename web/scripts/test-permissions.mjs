@@ -66,7 +66,7 @@ t("ne voit aucun enseignant du Lycée", (await count(adm2, "teachers", (q) => q.
 
 console.log("\nEnseignant (prof.maths)");
 const prof = await as("prof.maths");
-const { data: profT } = await svc.from("teachers").select("id, user_id").not("user_id", "is", null).single();
+const { data: profT } = await svc.from("teachers").select("id, user_id").eq("school_id", LYC).not("user_id", "is", null).single();
 const { data: myCs } = await svc.from("class_subjects").select("class_id").eq("teacher_id", profT.id);
 const myClassIds = [...new Set(myCs.map((x) => x.class_id))];
 const expected = await count(svc, "enrollments", (q) => q.in("class_id", myClassIds));

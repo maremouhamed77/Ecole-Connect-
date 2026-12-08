@@ -30,6 +30,8 @@ Demande : nouvelle → en attente de validation → démonstration programmée �
 
 ## Design
 
+**Identité par établissement** : chaque école choisit son logo et ses couleurs (Paramètres > Identité visuelle, couleurs proposées automatiquement depuis le logo). Vocabulaire « étudiants » pour le supérieur. Démo UNIPRO : `node --env-file=.env.local scripts/seed-unipro.mjs [--logo=logo.png --primary=#RRGGBB --secondary=#RRGGBB]` (après seed-demo). Tests : `tests/e2e/brand.mjs`.
+
 **Animations (Motion, motion.dev)** : `web/src/components/motion.tsx` (LazyMotion + domAnimation, environ 30 Ko gzip). Révélations au défilement, cascades, onglets animés, transitions de pages et compteurs. `MotionConfig reducedMotion="user"` respecte « réduire les animations » ; sans JavaScript, le contenu reste visible (`noscript`) ; les chiffres sont rendus côté serveur. Vérification : `tests/e2e/motion-check.mjs`.
 
 Système visuel inspiré des règles UI UX Pro Max pour un SaaS : police Plus Jakarta Sans, icônes Lucide (pas d'emojis),

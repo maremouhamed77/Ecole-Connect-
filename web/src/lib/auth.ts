@@ -14,6 +14,10 @@ export type Membership = {
   logo_url: string | null;
   role: Role;
   staff_title: string | null;
+  brand_primary: string;
+  brand_secondary: string;
+  logo_version: number | null;
+  school_type: string | null;
 };
 
 export const ROLE_LABEL: Record<Role, string> = {

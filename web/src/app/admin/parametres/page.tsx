@@ -1,6 +1,7 @@
 import { addRef, addYear, deleteRef, setCurrentYear, updateSchool } from "@/app/admin/actions";
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { Badge, PageHeader } from "@/components/ui";
+import { BrandEditor } from "@/components/brand-editor";
 import { requireRole } from "@/lib/auth";
 import { fmtDate, fmtXof } from "@/lib/format";
 
@@ -14,6 +15,7 @@ export default async function Settings() {
     supabase.from("levels").select("*").eq("school_id", schoolId).order("sort_order"),
     supabase.from("series").select("*").eq("school_id", schoolId).order("code"),
   ]);
+  const { data: logo } = await supabase.from("school_logos").select("updated_at").eq("school_id", schoolId).maybeSingle();
   return (
     <>
       <PageHeader title="Paramètres de l'établissement" />
@@ -59,6 +61,13 @@ export default async function Settings() {
           <p className="mt-3 text-xs text-slate-400">Géré par ÉcoleConnect. Code établissement : {s.code}</p>
         </section>
       </div>
+
+      <section className="card mt-6" id="identite">
+        <h2 className="font-semibold text-navy">Identité visuelle</h2>
+        <p className="mb-4 text-sm text-slate-500">Logo et couleurs de votre établissement, appliqués aux espaces administration, enseignants, parents et élèves.</p>
+        <BrandEditor primary={s.brand_primary} secondary={s.brand_secondary} schoolName={s.name}
+          logoSrc={logo ? `/logo/${schoolId}?v=${Math.floor(new Date(logo.updated_at).getTime() / 1000)}` : null} />
+      </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <section className="card">

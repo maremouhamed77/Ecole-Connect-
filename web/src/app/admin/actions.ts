@@ -1,4 +1,5 @@
 "use server";
+import { HEX_RE } from "@/lib/brand";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole, type ActionState } from "@/lib/auth";
@@ -372,6 +373,26 @@ export async function updateSchool(_: ActionState, f: FormData): Promise<ActionS
   if (error) return { error: humanError(error) };
   revalidatePath("/admin", "layout");
   return { ok: true, message: "Paramètres enregistrés." };
+}
+
+export async function saveBranding(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const p = (str(f, "brand_primary") ?? "").toUpperCase(), s = (str(f, "brand_secondary") ?? "").toUpperCase();
+  const fields: Record<string, string> = {};
+  if (!HEX_RE.test(p)) fields.brand_primary = "Couleur au format #RRGGBB.";
+  if (!HEX_RE.test(s)) fields.brand_secondary = "Couleur au format #RRGGBB.";
+  const data = str(f, "logo_data"), mime = str(f, "logo_mime");
+  if (data && (!/^[A-Za-z0-9+/=]+$/.test(data) || data.length > 400000 || !["image/png", "image/jpeg", "image/webp"].includes(mime ?? "")))
+    fields.brand_primary = "Logo invalide ou trop lourd.";
+  if (Object.keys(fields).length) return { error: Object.values(fields).join(" "), fields };
+  const { error } = await supabase.from("schools").update({ brand_primary: p, brand_secondary: s }).eq("id", schoolId);
+  if (error) return { error: humanError(error) };
+  if (data) {
+    const { error: e2 } = await supabase.from("school_logos").upsert({ school_id: schoolId, data, mime, updated_at: new Date().toISOString() });
+    if (e2) return { error: humanError(e2) };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Identité visuelle enregistrée : elle s'applique à tous les espaces de l'établissement." };
 }
 
 export async function addYear(_: ActionState, f: FormData): Promise<ActionState> {

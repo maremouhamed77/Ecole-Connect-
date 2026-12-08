@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { PageHeader, Stat } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { adapt } from "@/lib/terms";
 import { describeLog } from "@/lib/audit";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 
@@ -9,6 +10,7 @@ export const metadata = { title: "Tableau de bord" };
 
 export default async function AdminDashboard() {
   const { supabase, schoolId, active } = await requireRole("admin");
+  const t = (x: string) => adapt(x, active?.school_type);
   const c = (t: string, f?: (q: any) => any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
     let q = supabase.from(t).select("*", { count: "exact", head: true }).eq("school_id", schoolId);
     if (f) q = f(q);
@@ -30,12 +32,12 @@ export default async function AdminDashboard() {
   if (school?.status === "expire") alerts.push({ tone: "red", text: "Votre abonnement est arrivé à échéance. Contactez ÉcoleConnect pour le renouveler.", href: "/admin/abonnement" });
   if (school?.status === "essai") alerts.push({ tone: "amber", text: `Période d'essai jusqu'au ${fmtDate(school.trial_ends_on)}.` });
   if (!year) alerts.push({ tone: "red", text: "Aucune année scolaire en cours n'est définie.", href: "/admin/parametres" });
-  if (unassigned > 0) alerts.push({ tone: "amber", text: `${unassigned} élève(s) actif(s) sans classe pour l'année en cours.`, href: "/admin/eleves?classe=aucune" });
+  if (unassigned > 0) alerts.push({ tone: "amber", text: t(`${unassigned} élève(s) actif(s) sans classe pour l'année en cours.`), href: "/admin/eleves?classe=aucune" });
 
   return (
     <>
       <PageHeader title="Bonjour" subtitle={`${active.school_name} · Année scolaire ${year?.label ?? "non définie"}`}
-        actions={<><Link href="/admin/eleves/nouveau" className="btn-primary">+ Ajouter un élève</Link></>} />
+        actions={<><Link href="/admin/eleves/nouveau" className="btn-primary">{t("+ Ajouter un élève")}</Link></>} />
       {school && !school.onboarding_done && (
         <Link href="/admin/configuration" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-navy to-navy-600 p-5 text-white shadow-lg">
           <span><strong>Bienvenue sur ÉcoleConnect !</strong> Terminez la configuration de votre établissement (étape {school.onboarding_step} sur 10).</span>
@@ -43,7 +45,7 @@ export default async function AdminDashboard() {
         </Link>
       )}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Élèves actifs" value={students} href="/admin/eleves" />
+        <Stat label={t("Élèves actifs")} value={students} href="/admin/eleves" />
         <Stat label="Enseignants" value={teachers} href="/admin/enseignants" tone="sky" />
         <Stat label="Classes" value={classes} href="/admin/classes" />
         <Stat label="Parents enregistrés" value={parents} href="/admin/parents" tone="sky" />
