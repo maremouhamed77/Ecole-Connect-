@@ -45,6 +45,12 @@ Pages séparées pour chaque espace : **Cours en ligne** et **Travail à distanc
 - Ressources et devoirs : l'enseignant publie, l'élève rend en ligne (texte ou lien), l'enseignant donne une appréciation ; le parent suit les rendus et retards.
 - Sécurité : migration `20261209000007_cours_distance.sql` (RLS + déclencheur de cohérence). Tests : `web/scripts/test-permissions.mjs` (65) et `tests/e2e/distance.mjs`.
 
+## Production
+
+- Hébergement : Vercel (projet `ecoleconnect`, dossier racine `web`), déployé à chaque envoi sur `main`.
+- Base : Supabase `ecoleconnect`. L'adresse et la clé publique sont intégrées par défaut (`web/src/lib/supabase/env.ts`) ; seule `SUPABASE_SERVICE_ROLE_KEY` (secrète, création de comptes) se règle dans Vercel > Settings > Environment Variables.
+- Guide complet : `deploy/MISE-EN-LIGNE.md`.
+
 ## Démarrer en local
 
 Prérequis : Node 20+, Docker.
