@@ -38,6 +38,13 @@ Système visuel inspiré des règles UI UX Pro Max pour un SaaS : police Plus Ja
 bleu de confiance (#2563EB) sur bleu nuit, accent orange discret, cartes douces et grille « bento », transitions de 200 ms,
 focus visible, `prefers-reduced-motion` respecté, aucun faux chiffre ni faux témoignage.
 
+## Enseignement à distance
+
+Pages séparées pour chaque espace : **Cours en ligne** et **Travail à distance** (administration, enseignant, élève, parent).
+- Classes virtuelles : salle Jitsi Meet créée automatiquement (gratuite, sans compte) ou lien Zoom/Meet/Teams collé. Bouton « Rejoindre » actif 15 min avant ; la présence est enregistrée au clic (`/eleve/cours-en-ligne/rejoindre/[id]`).
+- Ressources et devoirs : l'enseignant publie, l'élève rend en ligne (texte ou lien), l'enseignant donne une appréciation ; le parent suit les rendus et retards.
+- Sécurité : migration `20261209000007_cours_distance.sql` (RLS + déclencheur de cohérence). Tests : `web/scripts/test-permissions.mjs` (65) et `tests/e2e/distance.mjs`.
+
 ## Démarrer en local
 
 Prérequis : Node 20+, Docker.

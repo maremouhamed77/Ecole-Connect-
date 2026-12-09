@@ -2,7 +2,7 @@ import Link from "next/link";
 import {
   BarChart3, BookOpen, CalendarDays, ClipboardCheck, CreditCard, FileText, GraduationCap, HeartHandshake, Home, Inbox, KeyRound,
   LayoutDashboard, LifeBuoy, ListChecks, LogOut, Megaphone, NotebookPen, Receipt, ScrollText, Settings, ShieldCheck, Tags, UserCog,
-  Users, Wand2, School, type LucideIcon,
+  Users, Wand2, School, Video, ClipboardList, type LucideIcon,
 } from "lucide-react";
 import { logout } from "@/app/actions/auth";
 import { getSession, ROLE_LABEL, type Role } from "@/lib/auth";
@@ -19,7 +19,9 @@ const ICON: Record<string, LucideIcon> = {
   "/admin/classes": School, "/admin/matieres": BookOpen, "/admin/bientot/notes": NotebookPen, "/admin/bientot/absences": ClipboardCheck,
   "/admin/bientot/emplois-du-temps": CalendarDays, "/admin/bientot/finances": CreditCard, "/admin/bientot/notifications": Megaphone,
   "/admin/configuration": Wand2, "/admin/acces": KeyRound, "/admin/utilisateurs": UserCog, "/admin/parametres": Settings,
-  "/admin/journal": ScrollText, "/admin/abonnement": Receipt, "/admin/assistance": LifeBuoy,
+  "/admin/journal": ScrollText, "/admin/cours-en-ligne": Video, "/admin/travail-a-distance": ClipboardList,
+  "/enseignant/cours-en-ligne": Video, "/enseignant/travail-a-distance": ClipboardList, "/eleve/cours-en-ligne": Video,
+  "/eleve/travail-a-distance": ClipboardList, "/parent/cours-en-ligne": Video, "/parent/travail-a-distance": ClipboardList, "/admin/abonnement": Receipt, "/admin/assistance": LifeBuoy,
   "/enseignant": LayoutDashboard, "/enseignant/bientot/absences": ClipboardCheck, "/enseignant/bientot/notes": NotebookPen,
   "/enseignant/bientot/devoirs": FileText, "/enseignant/bientot/emplois-du-temps": CalendarDays,
   "/parent": Home, "/parent/bientot/notes": NotebookPen, "/parent/bientot/absences": ClipboardCheck, "/parent/bientot/finances": CreditCard,
@@ -36,6 +38,8 @@ const NAV: Record<Role | "super", Item[]> = {
     { href: "/admin/parents", label: "Parents" },
     { href: "/admin/classes", label: "Classes" },
     { href: "/admin/matieres", label: "Matières" },
+    { href: "/admin/cours-en-ligne", label: "Cours en ligne" },
+    { href: "/admin/travail-a-distance", label: "Travail à distance" },
     { href: "/admin/bientot/notes", label: "Notes et bulletins", soon: true },
     { href: "/admin/bientot/absences", label: "Absences et retards", soon: true },
     { href: "/admin/bientot/emplois-du-temps", label: "Emplois du temps", soon: true },
@@ -53,11 +57,14 @@ const NAV: Record<Role | "super", Item[]> = {
     { href: "/enseignant", label: "Tableau de bord" },
     { href: "/enseignant/bientot/absences", label: "Faire l'appel", soon: true },
     { href: "/enseignant/bientot/notes", label: "Saisie des notes", soon: true },
-    { href: "/enseignant/bientot/devoirs", label: "Devoirs", soon: true },
+    { href: "/enseignant/cours-en-ligne", label: "Cours en ligne" },
+    { href: "/enseignant/travail-a-distance", label: "Travail à distance" },
     { href: "/enseignant/bientot/emplois-du-temps", label: "Emploi du temps", soon: true },
   ],
   parent: [
     { href: "/parent", label: "Mes enfants" },
+    { href: "/parent/cours-en-ligne", label: "Cours en ligne" },
+    { href: "/parent/travail-a-distance", label: "Travail à distance" },
     { href: "/parent/bientot/notes", label: "Notes et bulletins", soon: true },
     { href: "/parent/bientot/absences", label: "Absences", soon: true },
     { href: "/parent/bientot/finances", label: "Frais de scolarité", soon: true },
@@ -67,7 +74,8 @@ const NAV: Record<Role | "super", Item[]> = {
     { href: "/eleve", label: "Mon espace" },
     { href: "/eleve/bientot/notes", label: "Mes notes", soon: true },
     { href: "/eleve/bientot/emplois-du-temps", label: "Emploi du temps", soon: true },
-    { href: "/eleve/bientot/devoirs", label: "Devoirs", soon: true },
+    { href: "/eleve/cours-en-ligne", label: "Cours en ligne" },
+    { href: "/eleve/travail-a-distance", label: "Travail à distance" },
   ],
   super: [
     { href: "/super-admin", label: "Tableau de bord" },

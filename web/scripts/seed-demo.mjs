@@ -246,9 +246,39 @@ async function main() {
     school_id: lyc.id, number: "DEMO-2026-0001", label: "Abonnement Établissement moyen · décembre 2026 (exemple fictif)",
     period_start: "2026-12-01", period_end: "2026-12-31", amount_xof: 30000, due_on: "2026-12-15",
   }), "facture");
+  await seedDistance(lyc.id);
   await db.from("schools").update({ onboarding_done: true, onboarding_step: 10 }).eq("is_demo", true);
 
   console.log("Données de démonstration créées. Mot de passe de tous les comptes :", PASSWORD);
+}
+
+// Enseignement à distance (données fictives) : cours de M. Ndiaye en Tle S2, devoir rendu par Awa
+async function seedDistance(S) {
+  const { data: t } = await db.from("teachers").select("id, user_id").eq("school_id", S).not("user_id", "is", null).single();
+  const { data: cl } = await db.from("classes").select("id").eq("school_id", S).eq("name", "Tle S2").single();
+  const { data: su } = await db.from("subjects").select("id").eq("school_id", S).eq("code", "MATH").single();
+  const { data: awa } = await db.from("students").select("id").eq("school_id", S).eq("email", `eleve.awa@${DOMAIN}`).single();
+  const { data: enr } = await db.from("enrollments").select("student_id").eq("class_id", cl.id);
+  const base = { school_id: S, class_id: cl.id, subject_id: su.id, teacher_id: t.id, created_by: t.user_id };
+  const now = Date.now(), h = 3600e3;
+  const room = (k) => `https://meet.jit.si/EcoleConnect-DEMOLYC-demo${k}`;
+  const sessions = check(await db.from("online_sessions").insert([
+    { ...base, title: "Révisions : suites numériques", starts_at: new Date(now - 10 * 60e3).toISOString(), duration_min: 60, meeting_url: room("live"), notes: "Préparez les exercices 12 à 15." },
+    { ...base, title: "Chapitre 4 : fonctions logarithmes", starts_at: new Date(now + 26 * h).toISOString(), duration_min: 90, meeting_url: room("demain") },
+    { ...base, title: "Correction du devoir surveillé", starts_at: new Date(now - 50 * h).toISOString(), duration_min: 60, meeting_url: room("passe") },
+  ]).select(), "cours en ligne");
+  const past = sessions[2];
+  const present = (enr ?? []).slice(0, Math.max(1, Math.floor((enr ?? []).length * 0.75))).map((e) => e.student_id);
+  if (!present.includes(awa.id)) present.push(awa.id);
+  check(await db.from("session_joins").insert(present.map((student_id) => ({ session_id: past.id, student_id, school_id: S, joined_at: new Date(now - 50 * h + 3 * 60e3).toISOString() }))), "présences");
+  const works = check(await db.from("assignments").insert([
+    { ...base, kind: "devoir", title: "Exercices sur les suites (série 3)", body: "Faites les exercices 1 à 5. Rédigez proprement chaque étape.", due_at: new Date(now + 3 * 24 * h).toISOString() },
+    { ...base, kind: "devoir", title: "Problème : étude de fonction", body: "Étudiez la fonction f(x) = x·ln(x) sur ]0 ; +∞[.", due_at: new Date(now - 24 * h).toISOString() },
+    { ...base, kind: "ressource", title: "Fiche de cours : limites et continuité", body: "Fiche de synthèse à relire avant le prochain cours.", link_url: "https://fr.wikipedia.org/wiki/Limite_(math%C3%A9matiques)" },
+  ]).select(), "devoirs");
+  check(await db.from("submissions").insert({ assignment_id: works[1].id, school_id: S, student_id: awa.id,
+    body: "f'(x) = ln(x) + 1, qui s'annule en x = 1/e. La fonction est décroissante puis croissante, minimum -1/e.",
+    feedback: "Très bien, la rédaction est claire. Pensez à donner les limites aux bornes.", submitted_at: new Date(now - 30 * h).toISOString() }), "travail rendu");
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

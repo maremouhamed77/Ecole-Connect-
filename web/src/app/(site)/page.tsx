@@ -5,7 +5,7 @@ import { ProductTabs } from "@/components/product-tabs";
 import { CtaBand, Glow, ProductFrame, SectionTitle } from "@/components/site";
 import { fmtXof } from "@/lib/format";
 import { publicPlans } from "@/lib/plans";
-import { PROBLEMS } from "@/lib/site-content";
+import { MODULES, PROBLEMS } from "@/lib/site-content";
 
 export const metadata = { title: { absolute: "ÉcoleConnect · L'école de demain commence aujourd'hui" } };
 
@@ -54,7 +54,7 @@ export default async function Home() {
       {/* FAITS PRODUIT (aucun chiffre inventé) */}
       <section className="border-y border-slate-200 bg-white">
         <Stagger as="dl" className="mx-auto grid max-w-7xl grid-cols-2 divide-slate-200 px-5 md:grid-cols-4 md:divide-x">
-          {[["5", "espaces dédiés", Users], ["10", "modules de gestion", ScrollText], ["100 %", "en français", Fingerprint], ["Loi 2008-12", "données protégées", Scale]].map(([n, l, I]) => {
+          {[["5", "espaces dédiés", Users], [String(MODULES.length), "modules de gestion", ScrollText], ["100 %", "en français", Fingerprint], ["Loi 2008-12", "données protégées", Scale]].map(([n, l, I]) => {
             const Icon = I as typeof Users;
             return (
               <StaggerItem key={l as string} className="flex items-center gap-3 px-4 py-6">

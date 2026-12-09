@@ -152,5 +152,41 @@ t("le journal technique du super admin exclut les données élèves", (await cou
 await svc.from("leads").delete().eq("email", `visiteur.rls@${D}`);
 await svc.from("support_tickets").delete().eq("subject", "Test RLS");
 
+console.log("\nEnseignement à distance");
+{
+  const awaC = await as("eleve.awa");
+  const nSess = await count(svc, "online_sessions", (q) => q.eq("school_id", LYC));
+  t("l'élève voit les cours en ligne de sa classe", (await count(awaC, "online_sessions")) === nSess && nSess > 0);
+  t("le parent voit les cours de ses enfants", (await count(par, "online_sessions")) === nSess);
+  t("l'enseignant voit ses cours", (await count(prof, "online_sessions")) === nSess);
+  t("un autre établissement ne voit aucun cours ni devoir", (await count(adm2, "online_sessions")) === 0 && (await count(adm2, "assignments")) === 0 && (await count(adm2, "submissions")) === 0);
+  t("un visiteur anonyme ne voit rien", (await count(anon, "online_sessions")) === 0 && (await count(anon, "assignments")) === 0);
+  const { data: live } = await svc.from("online_sessions").select("id, class_id, subject_id").eq("school_id", LYC).ilike("title", "Révisions%").single();
+  const { data: awaRow } = await svc.from("students").select("id").eq("email", `eleve.awa@${D}`).single();
+  const { data: other } = await svc.from("enrollments").select("student_id").eq("class_id", live.class_id).neq("student_id", awaRow.id).limit(1).single();
+  let r2 = await awaC.from("session_joins").insert({ session_id: live.id, student_id: other.student_id, school_id: LYC });
+  t("un élève ne peut pas marquer un camarade présent", !!r2.error);
+  r2 = await awaC.from("session_joins").insert({ session_id: live.id, student_id: awaRow.id, school_id: LYC });
+  t("l'élève enregistre sa propre présence", !r2.error, r2.error?.message);
+  await svc.from("session_joins").delete().eq("session_id", live.id).eq("student_id", awaRow.id);
+  r2 = await awaC.from("assignments").insert({ school_id: LYC, class_id: live.class_id, kind: "devoir", title: "Faux devoir", body: "x", due_at: new Date().toISOString() });
+  t("un élève ne peut pas publier de devoir", !!r2.error);
+  const { data: dev } = await svc.from("assignments").select("id").eq("school_id", LYC).ilike("title", "Exercices sur les suites%").single();
+  r2 = await par.from("submissions").insert({ assignment_id: dev.id, school_id: LYC, student_id: awaRow.id, body: "fait par le parent" });
+  t("un parent ne peut pas rendre le travail à la place de l'élève", !!r2.error);
+  r2 = await awaC.from("submissions").insert({ assignment_id: dev.id, school_id: LYC, student_id: awaRow.id, body: "Ma réponse" }).select().single();
+  t("l'élève rend son travail", !r2.error, r2.error?.message);
+  const subId = r2.data?.id;
+  r2 = await awaC.from("submissions").update({ feedback: "Je me donne 20/20" }).eq("id", subId);
+  t("l'élève ne peut pas écrire l'appréciation", !!r2.error);
+  r2 = await prof.from("submissions").update({ body: "réponse modifiée par le prof" }).eq("id", subId);
+  t("l'enseignant ne peut pas modifier le travail de l'élève", !!r2.error);
+  r2 = await prof.from("submissions").update({ feedback: "Bien" }).eq("id", subId).select();
+  t("l'enseignant donne une appréciation", !r2.error && (r2.data ?? []).length === 1, r2.error?.message);
+  r2 = await awaC.from("submissions").update({ body: "trop tard" }).eq("id", subId).select();
+  t("un travail corrigé n'est plus modifiable par l'élève", !!r2.error || (r2.data ?? []).length === 0);
+  await svc.from("submissions").delete().eq("id", subId);
+}
+
 console.log(`\nRésultat : ${ok} réussis, ${ko} échoués`);
 process.exit(ko ? 1 : 0);

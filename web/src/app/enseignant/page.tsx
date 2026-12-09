@@ -41,8 +41,8 @@ export default async function TeacherHome() {
         </div>
       )}
       <div className="mt-8 card text-sm text-slate-600">
-        <strong className="text-navy">Prochainement :</strong> appel numérique, saisie des notes avec validation par l&apos;administration et
-        publication de devoirs (étapes 4 à 7). Vous ne pourrez agir que sur vos classes et matières.
+        <strong className="text-navy">Prochainement :</strong> appel numérique et saisie des notes avec validation par l&apos;administration.
+        Déjà disponibles : <Link href="/enseignant/cours-en-ligne" className="link">cours en ligne</Link> et <Link href="/enseignant/travail-a-distance" className="link">travail à distance</Link>.
       </div>
     </>
   );
