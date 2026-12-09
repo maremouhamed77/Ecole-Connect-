@@ -1,5 +1,6 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/env";
 import { createClient as createSbClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { REMEMBER_COOKIE, sessionCookieOptions } from "./cookies";
@@ -9,8 +10,8 @@ export async function createClient() {
   const store = await cookies();
   const remember = store.get(REMEMBER_COOKIE)?.value !== "0";
   return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY,
     {
       cookies: {
         getAll: () => store.getAll(),
@@ -33,7 +34,9 @@ export async function createClient() {
  * vérifié les droits de l'appelant (création de comptes, recherche d'identifiant).
  */
 export function createServiceClient() {
-  return createSbClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key) throw new Error("Clé de service Supabase absente : ajoutez SUPABASE_SERVICE_ROLE_KEY dans Vercel.");
+  return createSbClient(SUPABASE_URL, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
