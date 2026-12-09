@@ -851,3 +851,20 @@ insert into public.plans (code, name, monthly_price_xof, max_students, sort_orde
  ('grand','Grand établissement',50000,null,3,false,'Pour les grands lycées et instituts.','["Comptes parents et élèves inclus","Comptes administration illimités","Assistance par e-mail et WhatsApp","Formation de l''équipe à distance","Assistance prioritaire"]'),
  ('reseau','Réseau d''établissements',null,null,4,false,'Plusieurs établissements d''un même groupe ou réseau.','["Comptes parents et élèves inclus","Comptes administration illimités","Assistance par e-mail et WhatsApp","Formation de l''équipe à distance","Assistance prioritaire","Formation sur site"]')
 on conflict (code) do nothing;
+
+-- ===== 20261209000006_durcissement.sql =====
+-- Durcissement des droits (recommandations du conseiller de sécurité Supabase)
+-- Aucune fonction n'est appelable sans connexion, sauf l'envoi d'une demande du site.
+revoke execute on all functions in schema public from public, anon;
+grant execute on function public.submit_lead(text,text,text,text,text,text,integer,text,text,text,text) to anon;
+-- Fonctions internes : jamais via l'API
+revoke execute on function public.audit_trigger() from authenticated;
+revoke execute on function public.handle_new_user() from authenticated;
+revoke execute on function public.user_id_by_email(text) from authenticated;
+revoke execute on function public.refresh_school_statuses() from authenticated;
+revoke execute on function public.next_invoice_number() from authenticated;
+grant execute on function public.my_schools() to authenticated;
+
+alter function public.protect_profile() set search_path = public;
+alter function public.protect_school_billing() set search_path = public;
+alter function public.check_same_school() set search_path = public;
