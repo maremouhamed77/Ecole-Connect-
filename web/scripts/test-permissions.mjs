@@ -188,5 +188,63 @@ console.log("\nEnseignement à distance");
   await svc.from("submissions").delete().eq("id", subId);
 }
 
+console.log("\nVie scolaire : notes, absences, emplois du temps, informations");
+{
+  const awaC = await as("eleve.awa");
+  const { data: awaRow } = await svc.from("students").select("id").eq("email", `eleve.awa@${D}`).single();
+  const { data: awaEnr } = await svc.from("enrollments").select("class_id").eq("student_id", awaRow.id).limit(1).single();
+  const myGrades = await count(svc, "grades", (q) => q.eq("student_id", awaRow.id));
+  t("l'élève ne voit que ses propres notes", (await count(awaC, "grades")) === myGrades && myGrades > 0);
+  const kidsGrades = await count(par, "grades");
+  const { data: kidIds } = await svc.from("student_parents").select("student_id, parents!inner(user_id)").eq("parents.email", `parent.diop@${D}`);
+  const expected = await count(svc, "grades", (q) => q.in("student_id", (kidIds ?? []).map((k) => k.student_id)));
+  t("le parent ne voit que les notes de ses enfants", kidsGrades === expected && expected > 0);
+  t("un autre établissement ne voit aucune note ni absence", (await count(adm2, "grades")) === 0 && (await count(adm2, "attendance")) === 0 && (await count(adm2, "evaluations")) === 0);
+  t("un visiteur anonyme ne voit rien", (await count(anon, "grades")) === 0 && (await count(anon, "timetable_slots")) === 0 && (await count(anon, "announcements")) === 0);
+  const { data: ev } = await svc.from("evaluations").select("id, class_id, out_of").eq("class_id", awaEnr.class_id).limit(1).single();
+  let r2 = await awaC.from("grades").update({ value: 20 }).eq("evaluation_id", ev.id).eq("student_id", awaRow.id).select();
+  t("un élève ne peut pas modifier sa note", !!r2.error || (r2.data ?? []).length === 0);
+  r2 = await par.from("grades").update({ value: 20 }).eq("evaluation_id", ev.id).eq("student_id", awaRow.id).select();
+  t("un parent ne peut pas modifier une note", !!r2.error || (r2.data ?? []).length === 0);
+  const { data: stats } = await awaC.rpc("evaluation_stats", { p_ids: [ev.id] });
+  t("la famille voit la moyenne de la classe sans les notes des autres", (stats ?? []).length === 1 && stats[0].graded > 1);
+  const { data: stats2 } = await adm2.rpc("evaluation_stats", { p_ids: [ev.id] });
+  t("un autre établissement n'obtient pas les statistiques", (stats2 ?? []).length === 0);
+  // Enseignant : seulement ses évaluations
+  const { data: notMine } = await svc.from("evaluations").select("id").eq("school_id", LYC).neq("teacher_id", profT.id).limit(1).single();
+  const { data: oneStudent } = await svc.from("grades").select("student_id").eq("evaluation_id", notMine.id).limit(1).single();
+  r2 = await prof.from("grades").update({ value: 0 }).eq("evaluation_id", notMine.id).eq("student_id", oneStudent.student_id).select();
+  t("un enseignant ne peut pas modifier les notes d'un collègue", !!r2.error || (r2.data ?? []).length === 0);
+  const { data: mine } = await svc.from("evaluations").select("id").eq("teacher_id", profT.id).eq("class_id", awaEnr.class_id).limit(1).single();
+  r2 = await prof.from("grades").update({ value: 25 }).eq("evaluation_id", mine.id).eq("student_id", awaRow.id);
+  t("une note au-dessus du barème est refusée par la base", !!r2.error);
+  // Évaluation non publiée invisible pour la famille
+  const hidden = (await svc.from("evaluations").insert({ school_id: LYC, class_id: awaEnr.class_id, subject_id: (await svc.from("evaluations").select("subject_id").eq("id", mine.id).single()).data.subject_id,
+    teacher_id: profT.id, title: "Brouillon", eval_date: "2026-12-01", published: false }).select().single()).data;
+  t("une évaluation non publiée est invisible pour la famille", (await awaC.from("evaluations").select("id").eq("id", hidden.id)).data?.length === 0);
+  await svc.from("evaluations").delete().eq("id", hidden.id);
+  // Absences
+  const { data: abs } = await svc.from("attendance").insert({ school_id: LYC, student_id: awaRow.id, kind: "absence", day: "2026-11-02", starts: "07:00", ends: "08:00" }).select("id").single();
+  r2 = await par.from("attendance").update({ justified: true }).eq("id", abs.id).select();
+  t("un parent ne peut pas valider lui-même une absence", !!r2.error || (r2.data ?? []).length === 0);
+  r2 = await awaC.rpc("justify_attendance", { p_id: abs.id, p_reason: "Motif de test" });
+  t("la justification passe par le parent ou l'élève de la famille", !r2.error, r2.error?.message);
+  const { data: otherAbs } = await svc.from("attendance").select("id").eq("school_id", LYC).neq("student_id", awaRow.id).eq("justified", false).eq("kind", "absence").limit(1).single();
+  r2 = await par.rpc("justify_attendance", { p_id: otherAbs.id, p_reason: "pas mon enfant" });
+  t("un parent ne peut pas justifier l'absence d'un autre élève", !!r2.error);
+  await svc.from("attendance").delete().eq("id", abs.id);
+  r2 = await prof.from("attendance").insert({ school_id: INST, student_id: (await svc.from("students").select("id").eq("school_id", INST).limit(1).single()).data.id, kind: "absence", day: "2026-12-01", recorded_by: profT.user_id });
+  t("un enseignant ne peut pas signaler un élève hors de ses classes", !!r2.error);
+  // Emploi du temps et informations
+  r2 = await prof.from("timetable_slots").insert({ school_id: LYC, class_id: awaEnr.class_id, subject_id: lycSubj.id, weekday: 6, starts: "07:00", ends: "08:00" });
+  t("seule l'administration modifie l'emploi du temps", !!r2.error);
+  t("l'élève voit l'emploi du temps de sa classe", (await count(awaC, "timetable_slots")) === (await count(svc, "timetable_slots", (q) => q.eq("class_id", awaEnr.class_id))));
+  const teacherInfos = await count(svc, "announcements", (q) => q.eq("school_id", LYC).eq("audience", "enseignants"));
+  const { data: ann } = await svc.from("announcements").insert({ school_id: LYC, audience: "enseignants", title: "Réservé aux profs", body: "x" }).select().single();
+  t("une information réservée aux enseignants est invisible pour les familles", (await awaC.from("announcements").select("id").eq("id", ann.id)).data?.length === 0 && (await prof.from("announcements").select("id").eq("id", ann.id)).data?.length === 1);
+  await svc.from("announcements").delete().eq("id", ann.id);
+  void teacherInfos;
+}
+
 console.log(`\nRésultat : ${ok} réussis, ${ko} échoués`);
 process.exit(ko ? 1 : 0);

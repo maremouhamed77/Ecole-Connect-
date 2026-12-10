@@ -1,9 +1,9 @@
 import { chromium } from "playwright";
-import ExcelJS from "exceljs";
-const B = "http://127.0.0.1:3000", D = "demo.ecoleconnect.test", out = process.env.SHOTS_DIR ?? "./captures";
+import ExcelJS from "/home/user/ecoleconnect/web/node_modules/exceljs/excel.js";
+const B = "http://localhost:3000", D = "demo.ecoleconnect.test", out = "/home/user/e2e/shots2";
 let ok = 0, ko = 0; const errors = [];
 const t = (n, c, i = "") => { if (c) { ok++; console.log("  ✓", n); } else { ko++; console.log("  ✗", n, i); } };
-const b = await chromium.launch({ args: ["--no-sandbox"] });
+const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
 async function page(mobile) {
   const c = await b.newContext(mobile ? { viewport: { width: 390, height: 844 } } : { viewport: { width: 1366, height: 900 } });
   const p = await c.newPage();
@@ -43,7 +43,7 @@ await sa.selectOption("#f-status", "demo_programmee"); await sa.click("button:ha
 t("démo programmée sans date → refus", (await body(sa)).includes("Indiquez la date de la démonstration"));
 await sa.fill("#f-demo_at", "2026-12-15T10:00"); await sa.click("button:has-text('Enregistrer')"); await sa.waitForTimeout(1000);
 t("démonstration programmée", (await body(sa)).includes("Demande mise à jour"));
-await sa.fill("#f-code", "PARCOURS"); await sa.click("button:has-text(\"Créer l'établissement\")"); await sa.waitForTimeout(3000);
+await sa.fill("#f-code", "PARCOURS"); await sa.click("button:has-text(\"Créer l'établissement\")"); await sa.waitForSelector("code", { timeout: 20000 }).catch(() => {});
 const pwd = await sa.locator("code").first().textContent().catch(() => null);
 t("6. établissement créé + identifiants provisoires", !!pwd && (await body(sa)).includes("essai jusqu'au"), pwd);
 await shot(sa, "03-demande-convertie");

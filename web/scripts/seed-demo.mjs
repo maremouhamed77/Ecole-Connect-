@@ -247,6 +247,7 @@ async function main() {
     period_start: "2026-12-01", period_end: "2026-12-31", amount_xof: 30000, due_on: "2026-12-15",
   }), "facture");
   await seedDistance(lyc.id);
+  await seedVieScolaire(lyc.id);
   await db.from("schools").update({ onboarding_done: true, onboarding_step: 10 }).eq("is_demo", true);
 
   console.log("Données de démonstration créées. Mot de passe de tous les comptes :", PASSWORD);
@@ -279,6 +280,80 @@ async function seedDistance(S) {
   check(await db.from("submissions").insert({ assignment_id: works[1].id, school_id: S, student_id: awa.id,
     body: "f'(x) = ln(x) + 1, qui s'annule en x = 1/e. La fonction est décroissante puis croissante, minimum -1/e.",
     feedback: "Très bien, la rédaction est claire. Pensez à donner les limites aux bornes.", submitted_at: new Date(now - 30 * h).toISOString() }), "travail rendu");
+}
+
+// Vie scolaire (données fictives) : emplois du temps, notes, absences, informations et agenda
+async function seedVieScolaire(S) {
+  const { data: classes } = await db.from("classes").select("id, name").eq("school_id", S);
+  const { data: admin } = await db.from("memberships").select("user_id").eq("school_id", S).eq("role", "admin").limit(1).single();
+  const day = (offset) => new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10);
+  const CRENEAUX = [["08:00", "10:00"], ["10:00", "12:00"], ["15:00", "17:00"]];
+  const TITRES = ["Interrogation écrite", "Devoir surveillé n°1", "Devoir maison", "Exposé", "Devoir surveillé n°2"];
+  for (const c of classes) {
+    const { data: cs } = await db.from("class_subjects").select("subject_id, teacher_id, coefficient").eq("class_id", c.id);
+    // Emploi du temps : chaque matière revient selon son coefficient, sur 5 jours × 3 créneaux
+    const pool = [];
+    for (let k = 0; k < 3; k++) for (const x of cs) if (k < Math.min(3, Math.ceil(x.coefficient / 2))) pool.push(x);
+    const slots = [];
+    let i = 0;
+    for (let d = 1; d <= 5; d++) for (const [starts, ends] of CRENEAUX) {
+      if (d === 3 && starts === "15:00") continue; // mercredi après-midi libre
+      const x = pool[i++ % pool.length];
+      slots.push({ school_id: S, class_id: c.id, subject_id: x.subject_id, teacher_id: x.teacher_id, weekday: d, starts, ends, room: String(10 + (i % 12)) });
+    }
+    check(await db.from("timetable_slots").insert(slots), "emploi du temps");
+
+    // Notes : 2 à 3 évaluations par matière au semestre 1
+    const { data: enr } = await db.from("enrollments").select("student_id, students(email)").eq("class_id", c.id);
+    const level = new Map(enr.map((e) => [e.student_id, e.students?.email === `eleve.awa@${DOMAIN}` ? 3.5 : (rnd() - 0.5) * 7]));
+    for (const x of cs) {
+      const n = 2 + Math.floor(rnd() * 2);
+      const evs = check(await db.from("evaluations").insert(Array.from({ length: n }, (_, k) => ({
+        school_id: S, class_id: c.id, subject_id: x.subject_id, teacher_id: x.teacher_id, title: TITRES[k % TITRES.length],
+        eval_date: day(-60 + k * 20 + Math.floor(rnd() * 8)), period: 1, out_of: 20, coefficient: k === 1 ? 2 : 1,
+      }))).select("id"), "évaluations");
+      const grades = [];
+      for (const ev of evs) for (const e of enr) {
+        const r = rnd();
+        if (r < 0.04) { grades.push({ evaluation_id: ev.id, student_id: e.student_id, school_id: S, value: null, status: "absent" }); continue; }
+        const v = Math.max(0, Math.min(20, 11 + level.get(e.student_id) + (rnd() - 0.5) * 8));
+        grades.push({ evaluation_id: ev.id, student_id: e.student_id, school_id: S, value: Math.round(v * 2) / 2, status: "note" });
+      }
+      check(await db.from("grades").insert(grades), "notes");
+    }
+
+    // Absences et retards : quelques-uns par classe
+    const att = [];
+    for (const e of enr) {
+      if (e.students?.email === `eleve.awa@${DOMAIN}`) continue;
+      if (rnd() < 0.25) att.push({ school_id: S, student_id: e.student_id, class_id: c.id, kind: "absence", day: day(-Math.ceil(rnd() * 40)), starts: "08:00", ends: "12:00", justified: rnd() < 0.6, reason: null, recorded_by: admin.user_id });
+      if (rnd() < 0.2) att.push({ school_id: S, student_id: e.student_id, class_id: c.id, kind: "retard", day: day(-Math.ceil(rnd() * 40)), starts: "08:00", minutes: 5 + Math.floor(rnd() * 20), recorded_by: admin.user_id });
+    }
+    const awa = enr.find((e) => e.students?.email === `eleve.awa@${DOMAIN}`);
+    if (awa) att.push(
+      { school_id: S, student_id: awa.student_id, class_id: c.id, kind: "absence", day: day(-3), starts: "08:00", ends: "10:00", justified: false, recorded_by: admin.user_id },
+      { school_id: S, student_id: awa.student_id, class_id: c.id, kind: "absence", day: day(-17), starts: "15:00", ends: "17:00", justified: true, reason: "Rendez-vous médical (certificat remis)", recorded_by: admin.user_id },
+      { school_id: S, student_id: awa.student_id, class_id: c.id, kind: "retard", day: day(-8), starts: "08:00", minutes: 10, recorded_by: admin.user_id },
+    );
+    if (att.length) check(await db.from("attendance").insert(att.map((a) => ({ justified: false, reason: null, ends: null, minutes: null, ...a }))), "absences");
+  }
+
+  const tle = classes.find((c) => c.name === "Tle S2");
+  check(await db.from("announcements").insert([
+    { school_id: S, title: "Réunion parents-professeurs du premier semestre", audience: "familles", created_by: admin.user_id,
+      body: "Les parents sont invités à rencontrer l'équipe pédagogique le samedi 19 décembre de 9h à 13h. Merci de vous présenter au secrétariat à votre arrivée." },
+    { school_id: S, title: "Congés de fin d'année", audience: "tous", created_by: admin.user_id, published_at: new Date(Date.now() - 2 * 864e5).toISOString(),
+      body: "Les cours s'arrêtent le mercredi 23 décembre après les cours et reprennent le lundi 4 janvier." },
+    { school_id: S, title: "Bac blanc : convocations", audience: "familles", class_id: tle?.id ?? null, created_by: admin.user_id, published_at: new Date(Date.now() - 5 * 864e5).toISOString(),
+      body: "Le bac blanc des classes de Terminale aura lieu du 11 au 15 janvier. Les convocations seront remises en classe." },
+  ].map((a) => ({ class_id: null, published_at: new Date().toISOString(), ...a }))), "informations");
+  const at = (offset, h) => new Date(`${day(offset)}T${h}:00Z`).toISOString();
+  check(await db.from("school_events").insert([
+    { school_id: S, title: "Conseil de classe · Terminales", starts_at: at(6, "15:00"), ends_at: at(6, "18:00"), location: "Salle des professeurs", created_by: admin.user_id },
+    { school_id: S, title: "Réunion parents-professeurs", starts_at: at(9, "09:00"), ends_at: at(9, "13:00"), location: "Cour principale", created_by: admin.user_id },
+    { school_id: S, title: "Journée culturelle", description: "Spectacles, exposés et stands préparés par les élèves.", starts_at: at(12, "09:00"), location: "Préau", created_by: admin.user_id },
+    { school_id: S, title: "Bac blanc", class_id: tle?.id ?? null, starts_at: at(32, "08:00"), ends_at: at(36, "12:00"), created_by: admin.user_id },
+  ].map((e) => ({ description: null, ends_at: null, location: null, class_id: null, ...e }))), "agenda");
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

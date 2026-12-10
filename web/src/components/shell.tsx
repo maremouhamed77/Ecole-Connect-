@@ -11,7 +11,7 @@ import { MotionProvider } from "./motion";
 import { brandStyle } from "@/lib/brand";
 import { adapt } from "@/lib/terms";
 
-type Item = { href: string; label: string; soon?: boolean };
+type Item = { href: string; label: string; soon?: boolean; group?: string };
 
 // Icônes vectorielles (Lucide) associées aux entrées de menu
 const ICON: Record<string, LucideIcon> = {
@@ -19,7 +19,10 @@ const ICON: Record<string, LucideIcon> = {
   "/admin/classes": School, "/admin/matieres": BookOpen, "/admin/bientot/notes": NotebookPen, "/admin/bientot/absences": ClipboardCheck,
   "/admin/bientot/emplois-du-temps": CalendarDays, "/admin/bientot/finances": CreditCard, "/admin/bientot/notifications": Megaphone,
   "/admin/configuration": Wand2, "/admin/acces": KeyRound, "/admin/utilisateurs": UserCog, "/admin/parametres": Settings,
-  "/admin/journal": ScrollText, "/admin/cours-en-ligne": Video, "/admin/travail-a-distance": ClipboardList,
+  "/admin/journal": ScrollText, "/admin/emplois-du-temps": CalendarDays, "/admin/notes": NotebookPen, "/admin/absences": ClipboardCheck, "/admin/communication": Megaphone,
+  "/enseignant/emploi-du-temps": CalendarDays, "/enseignant/appel": ClipboardCheck, "/enseignant/notes": NotebookPen,
+  "/parent/notes": NotebookPen, "/parent/emploi-du-temps": CalendarDays, "/parent/vie-scolaire": ClipboardCheck, "/parent/informations": Megaphone,
+  "/eleve/notes": NotebookPen, "/eleve/emploi-du-temps": CalendarDays, "/eleve/vie-scolaire": ClipboardCheck, "/eleve/informations": Megaphone, "/admin/cours-en-ligne": Video, "/admin/travail-a-distance": ClipboardList,
   "/enseignant/cours-en-ligne": Video, "/enseignant/travail-a-distance": ClipboardList, "/eleve/cours-en-ligne": Video,
   "/eleve/travail-a-distance": ClipboardList, "/parent/cours-en-ligne": Video, "/parent/travail-a-distance": ClipboardList, "/admin/abonnement": Receipt, "/admin/assistance": LifeBuoy,
   "/enseignant": LayoutDashboard, "/enseignant/bientot/absences": ClipboardCheck, "/enseignant/bientot/notes": NotebookPen,
@@ -33,18 +36,18 @@ const ICON: Record<string, LucideIcon> = {
 const NAV: Record<Role | "super", Item[]> = {
   admin: [
     { href: "/admin", label: "Tableau de bord" },
-    { href: "/admin/eleves", label: "Élèves" },
+    { group: "Établissement", href: "/admin/eleves", label: "Élèves" },
     { href: "/admin/enseignants", label: "Enseignants" },
     { href: "/admin/parents", label: "Parents" },
     { href: "/admin/classes", label: "Classes" },
     { href: "/admin/matieres", label: "Matières" },
-    { href: "/admin/cours-en-ligne", label: "Cours en ligne" },
+    { group: "Vie scolaire", href: "/admin/emplois-du-temps", label: "Emplois du temps" },
+    { href: "/admin/notes", label: "Notes" },
+    { href: "/admin/absences", label: "Absences et retards" },
+    { href: "/admin/communication", label: "Informations et agenda" },
+    { group: "À distance", href: "/admin/cours-en-ligne", label: "Cours en ligne" },
     { href: "/admin/travail-a-distance", label: "Travail à distance" },
-    { href: "/admin/bientot/notes", label: "Notes et bulletins", soon: true },
-    { href: "/admin/bientot/absences", label: "Absences et retards", soon: true },
-    { href: "/admin/bientot/emplois-du-temps", label: "Emplois du temps", soon: true },
-    { href: "/admin/bientot/finances", label: "Finances", soon: true },
-    { href: "/admin/bientot/notifications", label: "Communication", soon: true },
+    { group: "Administration", href: "/admin/bientot/finances", label: "Finances", soon: true },
     { href: "/admin/configuration", label: "Assistant de configuration" },
     { href: "/admin/acces", label: "Accès élèves et parents" },
     { href: "/admin/utilisateurs", label: "Équipe administrative" },
@@ -55,27 +58,30 @@ const NAV: Record<Role | "super", Item[]> = {
   ],
   teacher: [
     { href: "/enseignant", label: "Tableau de bord" },
-    { href: "/enseignant/bientot/absences", label: "Faire l'appel", soon: true },
-    { href: "/enseignant/bientot/notes", label: "Saisie des notes", soon: true },
-    { href: "/enseignant/cours-en-ligne", label: "Cours en ligne" },
+    { group: "Mes cours", href: "/enseignant/emploi-du-temps", label: "Emploi du temps" },
+    { href: "/enseignant/appel", label: "Faire l'appel" },
+    { href: "/enseignant/notes", label: "Notes" },
+    { group: "À distance", href: "/enseignant/cours-en-ligne", label: "Cours en ligne" },
     { href: "/enseignant/travail-a-distance", label: "Travail à distance" },
-    { href: "/enseignant/bientot/emplois-du-temps", label: "Emploi du temps", soon: true },
   ],
   parent: [
-    { href: "/parent", label: "Mes enfants" },
+    { href: "/parent", label: "Accueil" },
+    { group: "Scolarité", href: "/parent/notes", label: "Notes" },
+    { href: "/parent/emploi-du-temps", label: "Emploi du temps" },
+    { href: "/parent/travail-a-distance", label: "Travail à faire" },
     { href: "/parent/cours-en-ligne", label: "Cours en ligne" },
-    { href: "/parent/travail-a-distance", label: "Travail à distance" },
-    { href: "/parent/bientot/notes", label: "Notes et bulletins", soon: true },
-    { href: "/parent/bientot/absences", label: "Absences", soon: true },
+    { group: "Vie scolaire", href: "/parent/vie-scolaire", label: "Absences et retards" },
+    { href: "/parent/informations", label: "Informations et agenda" },
     { href: "/parent/bientot/finances", label: "Frais de scolarité", soon: true },
-    { href: "/parent/bientot/notifications", label: "Annonces", soon: true },
   ],
   student: [
-    { href: "/eleve", label: "Mon espace" },
-    { href: "/eleve/bientot/notes", label: "Mes notes", soon: true },
-    { href: "/eleve/bientot/emplois-du-temps", label: "Emploi du temps", soon: true },
+    { href: "/eleve", label: "Accueil" },
+    { group: "Scolarité", href: "/eleve/notes", label: "Mes notes" },
+    { href: "/eleve/emploi-du-temps", label: "Emploi du temps" },
+    { href: "/eleve/travail-a-distance", label: "Travail à faire" },
     { href: "/eleve/cours-en-ligne", label: "Cours en ligne" },
-    { href: "/eleve/travail-a-distance", label: "Travail à distance" },
+    { group: "Vie scolaire", href: "/eleve/vie-scolaire", label: "Absences et retards" },
+    { href: "/eleve/informations", label: "Informations et agenda" },
   ],
   super: [
     { href: "/super-admin", label: "Tableau de bord" },
@@ -110,11 +116,14 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
       {items.map((i) => {
         const Icon = ICON[i.href] ?? LayoutDashboard;
         return (
-        <Link key={i.href} href={i.href}
+        <div key={i.href}>
+        {i.group && <p className="mt-4 mb-1 px-3 text-[11px] font-semibold tracking-wider text-white/45 uppercase">{i.group}</p>}
+        <Link href={i.href}
           className={"flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition duration-200 hover:bg-white/10 " + (i.soon ? "text-white/45" : "text-white/90")}>
           <span className="flex items-center gap-2.5"><Icon size={17} strokeWidth={1.8} aria-hidden />{i.label}</span>
           {i.soon && <span className="rounded bg-white/10 px-1.5 text-[10px] uppercase tracking-wide">bientôt</span>}
         </Link>
+        </div>
         );
       })}
     </nav>

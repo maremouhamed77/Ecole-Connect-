@@ -45,6 +45,13 @@ Pages séparées pour chaque espace : **Cours en ligne** et **Travail à distanc
 - Ressources et devoirs : l'enseignant publie, l'élève rend en ligne (texte ou lien), l'enseignant donne une appréciation ; le parent suit les rendus et retards.
 - Sécurité : migration `20261209000007_cours_distance.sql` (RLS + déclencheur de cohérence). Tests : `web/scripts/test-permissions.mjs` (65) et `tests/e2e/distance.mjs`.
 
+## Vie scolaire (inspirée des espaces parents des logiciels de vie scolaire)
+
+- Accueil parent et élève en tableau de bord : emploi du temps du jour, dernières notes et moyenne, travail à faire, absences, cours en ligne, agenda, informations. Choix de l'enfant pour les familles de plusieurs enfants.
+- Notes : l'enseignant crée une évaluation (barème, coefficient, période) et saisit les notes ; familles : détail par matière avec moyenne, plus basse et plus haute de la classe (`evaluation_stats`, sans exposer les notes des autres), moyennes par matière et générale.
+- Emplois du temps (semaine type) saisis par la direction ; appel par l'enseignant ; absences justifiées en ligne par les parents (`justify_attendance`) puis validées par la vie scolaire ; informations et agenda publiés par la direction.
+- Migration `20261210000008_vie_scolaire.sql`. Tests : `web/scripts/test-permissions.mjs` (83) et `tests/e2e/vie-scolaire.mjs` (19).
+
 ## Production
 
 - Hébergement : Vercel (projet `ecoleconnect`, dossier racine `web`), déployé à chaque envoi sur `main`.
