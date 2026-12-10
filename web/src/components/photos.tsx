@@ -13,7 +13,7 @@ export const PHOTOS = {
   eleves: U("photo-1632215863479-201029d93143"),
   ecole: U("photo-1622884004005-772c7dcf0742"),
   distance: U("photo-1594077810908-9ffd89d704ac"),
-  etudiante: U("photo-1765650114706-6f71e3cc904a"),
+  etudiante: U("photo-1765650114706-6f71e3cc904a") + "&crop=faces&h=1100",
 };
 
 function Photo({ src, alt, className = "", children }: { src: string; alt: string; className?: string; children?: React.ReactNode }) {
