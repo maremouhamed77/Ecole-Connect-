@@ -32,7 +32,7 @@ export default async function Home() {
             <StaggerItem><div className="mt-9 flex flex-wrap gap-3">
               <Link href="#decouvrir" className="rounded-full bg-white px-6 py-3.5 font-semibold text-night hover:bg-sky-100">Découvrir ÉcoleConnect</Link>
               <Link href="/contact?type=demo" className="rounded-full bg-electric hover:bg-[#1D4ED8] px-6 py-3.5 font-semibold shadow-lg shadow-electric/30 hover:brightness-110">Demander une démonstration</Link>
-              <Link href="/fonctionnalites" className="rounded-full px-6 py-3.5 font-semibold text-white ring-1 ring-white/25 hover:bg-white/10">Voir les fonctionnalités</Link>
+              <Link href="/inscription" className="rounded-full px-6 py-3.5 font-semibold text-white ring-1 ring-white/25 hover:bg-white/10">Créer un compte</Link>
             </div></StaggerItem>
             <StaggerItem><ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/60">
               <li className="flex items-center gap-1.5"><Check size={15} className="text-turquoise" aria-hidden />Données isolées par établissement</li><li className="flex items-center gap-1.5"><Check size={15} className="text-turquoise" aria-hidden />Pensé pour le téléphone</li><li className="flex items-center gap-1.5"><Check size={15} className="text-turquoise" aria-hidden />En français</li>

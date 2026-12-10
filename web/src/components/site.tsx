@@ -23,6 +23,7 @@ export function SiteHeader({ loggedIn }: { loggedIn: boolean }) {
         </nav>
         <div className="hidden items-center gap-3 lg:flex">
           <Link href={loggedIn ? "/espace" : "/connexion"} className="text-sm font-medium text-white/80 hover:text-white">{loggedIn ? "Mon espace" : "Se connecter"}</Link>
+          {!loggedIn && <Link href="/inscription" className="rounded-full px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/10">Créer un compte</Link>}
           <Link href="/contact?type=demo" className="rounded-full bg-electric hover:bg-[#1D4ED8] px-5 py-2.5 text-sm font-semibold shadow-lg shadow-electric/30 transition hover:brightness-110">Demander une démo</Link>
         </div>
         <details className="relative lg:hidden">
@@ -30,6 +31,7 @@ export function SiteHeader({ loggedIn }: { loggedIn: boolean }) {
           <div className="absolute right-0 mt-2 w-64 space-y-1 rounded-2xl bg-night p-3 shadow-2xl ring-1 ring-white/10">
             {NAV_SITE.map((n) => <Link key={n.href} href={n.href} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">{n.label}</Link>)}
             <Link href={loggedIn ? "/espace" : "/connexion"} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">{loggedIn ? "Mon espace" : "Se connecter"}</Link>
+            {!loggedIn && <Link href="/inscription" className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white/10">Créer un compte</Link>}
             <Link href="/contact?type=demo" className="mt-2 block rounded-full bg-electric hover:bg-[#1D4ED8] px-4 py-2.5 text-center text-sm font-semibold">Demander une démo</Link>
           </div>
         </details>

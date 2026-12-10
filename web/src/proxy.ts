@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/env";
 import { NextResponse, type NextRequest } from "next/server";
 import { REMEMBER_COOKIE, sessionCookieOptions } from "@/lib/supabase/cookies";
 
-const PUBLIC = ["/", "/connexion", "/mot-de-passe-oublie", "/auth", "/fonctionnalites", "/pour-qui", "/tarifs", "/demo", "/a-propos", "/contact"];
+const PUBLIC = ["/", "/connexion", "/mot-de-passe-oublie", "/auth", "/fonctionnalites", "/pour-qui", "/tarifs", "/demo", "/a-propos", "/contact", "/inscription"];
 
 // Rafraîchit la session Supabase à chaque requête et renvoie vers la connexion si besoin.
 // La vérification des droits se fait ensuite dans chaque page ET dans la base (RLS).

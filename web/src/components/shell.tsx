@@ -8,6 +8,7 @@ import { logout } from "@/app/actions/auth";
 import { getSession, ROLE_LABEL, type Role } from "@/lib/auth";
 import { DemoBanner, Logo } from "./ui";
 import { MotionProvider } from "./motion";
+import { BackButton } from "./back-button";
 import { brandStyle } from "@/lib/brand";
 import { adapt } from "@/lib/terms";
 
@@ -173,7 +174,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
           {footer}
           {ms && <p className="-mt-3 flex items-center gap-1.5 text-[11px] text-white/40">Propulsé par <span className="font-semibold text-white/60">ÉcoleConnect</span></p>}
         </aside>
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"><MotionProvider>{children}</MotionProvider></main>
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"><BackButton home={items0[0].href} className="mb-4" /><MotionProvider>{children}</MotionProvider></main>
       </div>
     </div>
   );

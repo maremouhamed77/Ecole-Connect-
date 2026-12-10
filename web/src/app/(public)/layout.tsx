@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/ui";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -16,6 +18,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       </section>
       <section className="flex items-center justify-center p-6">
         <div className="w-full max-w-sm">
+          <Link href="/" className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-navy hover:underline"><ArrowLeft size={16} aria-hidden /> Retour au site</Link>
           <div className="mb-8 lg:hidden"><Logo size={40} /></div>
           {children}
         </div>

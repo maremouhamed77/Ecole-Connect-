@@ -28,6 +28,17 @@ export default async function Connexion({ searchParams }: { searchParams: Promis
         </div>
         <Submit className="btn-primary w-full">Se connecter</Submit>
       </Form>
+      <div className="mt-8 rounded-2xl bg-sky-50 p-4 text-sm ring-1 ring-sky-100">
+        <p className="font-semibold text-navy">Pas encore de compte ?</p>
+        <p className="mt-1 text-slate-600">
+          <strong>Parents, élèves, enseignants :</strong> votre établissement crée votre compte et vous remet un identifiant et un mot de passe provisoire.
+        </p>
+        <p className="mt-1 text-slate-600"><strong>Établissements :</strong> inscrivez-vous en 2 minutes, nous activons votre espace.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link href="/contact?type=inscription" className="btn-primary btn-sm">Inscrire mon établissement</Link>
+          <Link href="/inscription" className="btn-secondary btn-sm">Comment obtenir un compte</Link>
+        </div>
+      </div>
     </>
   );
 }
