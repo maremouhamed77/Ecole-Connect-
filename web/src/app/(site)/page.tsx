@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Check, ClipboardCheck, FolderOpen, Fingerprint, LineChart, Lock, MessagesSquare, ScrollText, Scale, Users, Wallet } from "lucide-react";
 import { Float, Reveal, Stagger, StaggerItem } from "@/components/motion";
+import { DistanceBand, MobileSection, SenegalSchools } from "@/components/photos";
 import { ProductTabs } from "@/components/product-tabs";
 import { CtaBand, Glow, ProductFrame, SectionTitle } from "@/components/site";
 import { fmtXof } from "@/lib/format";
@@ -66,6 +67,8 @@ export default async function Home() {
         </Stagger>
       </section>
 
+      <SenegalSchools />
+
       {/* PROBLÈMES → RÉPONSES */}
       <section id="decouvrir" className="bg-slate-50 py-24">
         <div className="mx-auto max-w-7xl px-5">
@@ -95,6 +98,9 @@ export default async function Home() {
           <div className="mt-12"><ProductTabs /></div>
         </div>
       </section>
+
+      <MobileSection />
+      <DistanceBand />
 
       {/* COMMENT ÇA MARCHE */}
       <section className="py-24">
