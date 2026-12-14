@@ -20,7 +20,7 @@ export default async function Home() {
     <>
       {/* HERO plein écran : grand titre, une action, photos qui défilent */}
       <section className="relative isolate flex min-h-[calc(100dvh-58px)] overflow-hidden bg-ink text-white">
-        <div className="absolute inset-0 lg:left-[44%]">
+        <div className="absolute inset-0 lg:left-[47%]">
           <HeroCarousel slides={[
             { src: PHOTOS.etudiant, alt: "Un étudiant avec son ordinateur portable", tag: "Étudiants", caption: "Notes, cours en ligne et devoirs, depuis le téléphone ou l'ordinateur." },
             { src: PHOTOS.classe, alt: "Une enseignante lit avec ses élèves", tag: "Enseignants", caption: "L'appel et les notes en quelques clics, sans cahier." },
@@ -41,7 +41,7 @@ export default async function Home() {
             <StaggerItem><p className="flex items-center gap-2.5 text-xs font-bold tracking-[0.22em] text-white/80 uppercase">
               <Asterisk size={18} className="text-crimson" aria-hidden /> Gestion scolaire · Fait au Sénégal
             </p></StaggerItem>
-            <StaggerItem><h1 className="mt-6 text-[3.1rem] leading-[0.92] font-extrabold tracking-[-0.03em] uppercase sm:text-7xl lg:text-[6.2rem]">
+            <StaggerItem><h1 className="mt-6 text-[3.1rem] leading-[0.92] font-extrabold tracking-[-0.03em] uppercase sm:text-7xl lg:text-[5.1rem] xl:text-[5.6rem]">
               L&apos;école<br />de demain<br /><span className="text-white/90">commence ici</span><span className="text-crimson">.</span>
             </h1></StaggerItem>
             <StaggerItem><p className="mt-7 max-w-md text-lg leading-relaxed text-white/75">
