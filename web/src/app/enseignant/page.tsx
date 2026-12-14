@@ -41,8 +41,9 @@ export default async function TeacherHome() {
         </div>
       )}
       <div className="mt-8 card text-sm text-slate-600">
-        <strong className="text-navy">Prochainement :</strong> appel numérique et saisie des notes avec validation par l&apos;administration.
-        Déjà disponibles : <Link href="/enseignant/cours-en-ligne" className="link">cours en ligne</Link> et <Link href="/enseignant/travail-a-distance" className="link">travail à distance</Link>.
+        <strong className="text-navy">À faire aujourd&apos;hui :</strong> <Link href="/enseignant/appel" className="link">faire l&apos;appel</Link>,{" "}
+        <Link href="/enseignant/notes" className="link">saisir des notes</Link>, <Link href="/enseignant/cours-en-ligne" className="link">ouvrir un cours en ligne</Link> ou{" "}
+        <Link href="/enseignant/travail-a-distance" className="link">publier un travail</Link>.
       </div>
     </>
   );

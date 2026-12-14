@@ -58,3 +58,32 @@ body { background: #F6F8FC; color: #0F172A; font-family: var(--font-sans); }
 @media (prefers-reduced-motion: reduce) { .animate-fade-up, .animate-float, .animate-marquee, .animate-kenburns { animation: none !important; } }
 html { scroll-behavior: smooth; }
 section[id] { scroll-margin-top: 110px; }
+
+/* ===== Espaces connectés : thème sombre (bleu nuit / noir, accents rouges) =====
+   On redéfinit les couleurs de la palette à l'intérieur de .app-dark : les textes foncés
+   deviennent clairs et les fonds clairs deviennent des teintes de bleu nuit. */
+.app-dark {
+  color-scheme: dark;
+  color: #E6ECFA;
+  --color-navy: #E6ECFA; --color-night: #F5F7FF; --color-navy-600: #7AA5FF; --color-navy-700: #1B2B57;
+  --color-electric: var(--brand-primary, #4C7DFF); --color-sky-50: #13214A; --color-sky-100: #1A2B5C;
+  --color-slate-50: #0F1B3A; --color-slate-100: #1A2850; --color-slate-200: #24345F; --color-slate-300: #31436F;
+  --color-slate-400: #7385A3; --color-slate-500: #93A3BD; --color-slate-600: #AEBBD0; --color-slate-700: #C7D2E3;
+  --color-slate-800: #DCE4F0; --color-slate-900: #F1F5FB;
+  --color-emerald-50: #0D2B27; --color-emerald-100: #103A31; --color-emerald-200: #17594A; --color-emerald-300: #1F7A63;
+  --color-emerald-600: #34D399; --color-emerald-700: #5EE3B5; --color-emerald-800: #86EFC8; --color-emerald-900: #A7F3D0;
+  --color-red-50: #3A0F18; --color-red-100: #4E1520; --color-red-200: #6B1D2B; --color-red-600: #FF6B78; --color-red-700: #FF8792; --color-red-800: #FFA3AB;
+  --color-amber-50: #33240A; --color-amber-100: #44300E; --color-amber-200: #5C4313; --color-amber-600: #FBBF24; --color-amber-700: #FCD34D; --color-amber-800: #FDE68A; --color-amber-900: #FEF3C7;
+  --color-accent-50: #3A1E0C; --color-violet: #A08BFF;
+  background:
+    radial-gradient(60rem 30rem at 100% -10%, rgba(225, 29, 46, .10), transparent 60%),
+    radial-gradient(50rem 30rem at -10% 0%, rgba(37, 99, 235, .18), transparent 60%),
+    #070E24;
+}
+.app-dark :is(.bg-white, .card, .input, .btn-secondary, .btn-danger, [class*="bg-white/8"], [class*="bg-white/9"]) { background-color: #0E1A38; }
+.app-dark .card { box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 12px 32px -16px rgba(0,0,0,.6); }
+.app-dark :is(.bg-navy, .bg-night) { background-color: var(--color-crimson); color: #fff; }
+.app-dark .table th { background-color: #0B1530; }
+.app-dark .input { border-color: #2A3B66; color: #F1F5FB; }
+.app-dark option { background: #0E1A38; color: #F1F5FB; }
+.app-dark ::placeholder { color: #6B7A92; }

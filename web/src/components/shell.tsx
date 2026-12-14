@@ -121,11 +121,11 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
     : <span aria-hidden style={{ width: size, height: size }} className="grid shrink-0 place-items-center rounded-xl bg-electric text-sm font-bold text-white ring-1 ring-white/20">{initials}</span>;
   const shortcuts = items.slice(1).filter((i) => !i.soon).slice(0, 8).map((i) => {
     const I = ICON[i.href] ?? LayoutDashboard;
-    return { href: i.href, label: i.label, icon: <I size={20} strokeWidth={1.8} aria-hidden /> };
+    return { href: i.href, label: i.label, icon: <I size={24} strokeWidth={1.9} aria-hidden /> };
   });
   const tabs = TABS[space].map(([href, label]) => {
     const I = ICON[href] ?? LayoutDashboard;
-    return { href, label, icon: <I size={21} strokeWidth={1.8} aria-hidden /> };
+    return { href, label, icon: <I size={18} strokeWidth={1.9} aria-hidden /> };
   });
   const contexts = s.memberships.length + (s.profile?.is_super_admin ? 1 : 0);
 
@@ -156,10 +156,10 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
   );
 
   return (
-    <div className="min-h-dvh" style={brand}>
+    <div className="min-h-dvh bg-[#070E24]" style={brand}>
       {isDemo && <DemoBanner />}
       {/* Mobile */}
-      <header className="sticky top-0 z-20 bg-navy text-white lg:hidden">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#05070F] text-white lg:hidden">
         <details className="group">
           <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3">
             {ms ? (
@@ -175,7 +175,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
         </details>
       </header>
       <div className="lg:flex">
-        <aside className="hidden w-68 shrink-0 bg-gradient-to-b from-night to-navy flex-col gap-6 p-5 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto">
+        <aside className="hidden w-68 shrink-0 border-r border-white/10 bg-gradient-to-b from-[#05070F] via-night to-navy flex-col gap-6 p-5 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto">
           {ms ? (
             <div className="flex items-center gap-3">
               {schoolMark(44)}
@@ -191,7 +191,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
           {footer}
           {ms && <p className="-mt-3 flex items-center gap-1.5 text-[11px] text-white/40">Propulsé par <span className="font-semibold text-white/60">ÉcoleConnect</span></p>}
         </aside>
-        <main className="min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8"><BackButton home={items0[0].href} className="mb-4" />
+        <main className="app-dark min-h-dvh min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8"><BackButton home={items0[0].href} className="mb-4" />
           <HomeShortcuts home={items0[0].href} items={shortcuts} />
           <MotionProvider>{children}</MotionProvider></main>
       </div>

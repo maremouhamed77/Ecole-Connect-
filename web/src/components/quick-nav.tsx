@@ -47,7 +47,7 @@ export function ScrollTop({ className = "" }: { className?: string }) {
   }, []);
   return (
     <button type="button" aria-label="Revenir en haut de la page" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-      className={"fixed right-4 z-40 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-electric text-white shadow-lg shadow-electric/30 ring-4 ring-white transition duration-300 hover:brightness-110 " +
+      className={"fixed right-4 z-40 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-[#E11D2E] text-white shadow-lg shadow-[#E11D2E]/30 ring-4 ring-white/80 transition duration-300 hover:brightness-110 " +
         (show ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0") + " " + className}>
       <ArrowUp size={22} aria-hidden />
     </button>
@@ -56,18 +56,30 @@ export function ScrollTop({ className = "" }: { className?: string }) {
 
 type Shortcut = { href: string; label: string; icon: React.ReactNode };
 
-/** Raccourcis en tuiles, affichés seulement sur l'accueil de l'espace. */
+// Dégradés des cercles de raccourcis (un par entrée, dans l'ordre).
+const RINGS = [
+  "from-[#2563EB] to-[#7C5CFF]", "from-[#E11D2E] to-[#F97316]", "from-[#19C3B1] to-[#2563EB]", "from-[#F59E0B] to-[#E11D2E]",
+  "from-[#7C5CFF] to-[#EC4899]", "from-[#10B981] to-[#19C3B1]", "from-[#5FB0F5] to-[#2563EB]", "from-[#EC4899] to-[#E11D2E]",
+];
+
+/** Raccourcis en cercles colorés (style « stories »), affichés seulement sur l'accueil de l'espace. */
 export function HomeShortcuts({ home, items }: { home: string; items: Shortcut[] }) {
   const path = usePathname();
   if (path !== home) return null;
   return (
-    <nav aria-label="Raccourcis" className="mb-6">
-      <p className="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">Accès rapide</p>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0 lg:grid-cols-6 xl:grid-cols-8 [&::-webkit-scrollbar]:hidden">
-        {items.map((i) => (
-          <Link key={i.href} href={i.href} className="group flex w-24 shrink-0 flex-col items-center gap-1.5 rounded-2xl bg-white p-3 sm:w-auto text-center text-xs font-medium text-navy ring-1 ring-slate-200 transition duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-electric/40">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-electric/10 text-electric transition group-hover:bg-electric group-hover:text-white">{i.icon}</span>
-            <span className="leading-tight">{i.label}</span>
+    <nav aria-label="Raccourcis" className="relative mb-7 overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B1638] via-[#0A1230] to-[#16091A] p-4 ring-1 ring-white/10 sm:p-5">
+      <div aria-hidden className="pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full bg-[#E11D2E]/25 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-20 left-10 h-48 w-48 rounded-full bg-[#2563EB]/30 blur-3xl" />
+      <p className="relative flex items-center gap-2 text-[11px] font-bold tracking-[0.2em] text-white/70 uppercase"><span className="h-1.5 w-1.5 rounded-full bg-[#E11D2E]" />Accès rapide</p>
+      <div className="relative -mx-4 mt-3 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:gap-5 sm:px-0 [&::-webkit-scrollbar]:hidden">
+        {items.map((i, n) => (
+          <Link key={i.href} href={i.href} className="group flex w-[76px] shrink-0 flex-col items-center gap-2 text-center sm:w-[88px]">
+            <span className={"rounded-full bg-gradient-to-tr p-[3px] transition duration-300 group-hover:scale-105 group-hover:rotate-3 " + RINGS[n % RINGS.length]}>
+              <span className="block rounded-full bg-[#070E24] p-[3px]">
+                <span className={"flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br text-white shadow-lg sm:h-16 sm:w-16 " + RINGS[n % RINGS.length]}>{i.icon}</span>
+              </span>
+            </span>
+            <span className="text-[11.5px] leading-tight font-medium text-white/85 group-hover:text-white">{i.label}</span>
           </Link>
         ))}
       </div>
@@ -79,14 +91,16 @@ export function HomeShortcuts({ home, items }: { home: string; items: Shortcut[]
 export function MobileTabBar({ items }: { items: Shortcut[] }) {
   const path = usePathname();
   return (
-    <nav aria-label="Navigation rapide" className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden">
+    <nav aria-label="Navigation rapide" className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#05070F]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden">
       <div className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map((i) => {
           const on = path === i.href || (i.href.split("/").length > 2 && path.startsWith(i.href));
           return (
             <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined}
-              className={"flex flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium transition " + (on ? "text-electric" : "text-slate-500")}>
-              {i.icon}<span className="max-w-full truncate">{i.label}</span>
+              className={"relative flex flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium transition " + (on ? "text-white" : "text-white/55")}>
+              {on && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-[#E11D2E]" />}
+              <span className={"flex h-8 w-8 items-center justify-center rounded-full transition " + (on ? "bg-[#E11D2E] text-white shadow-lg shadow-[#E11D2E]/40" : "")}>{i.icon}</span>
+              <span className="max-w-full truncate">{i.label}</span>
             </Link>
           );
         })}

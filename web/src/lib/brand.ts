@@ -26,6 +26,7 @@ export function brandStyle(primary?: string | null, secondary?: string | null): 
   if (p.toUpperCase() === DEFAULT_BRAND.primary && s.toUpperCase() === DEFAULT_BRAND.secondary.toUpperCase()) return undefined;
   return {
     "--color-electric": p,
+    "--brand-primary": p,
     "--color-navy": s,
     "--color-night": `color-mix(in oklab, ${s}, black 45%)`,
     "--color-navy-700": `color-mix(in oklab, ${s}, white 12%)`,
