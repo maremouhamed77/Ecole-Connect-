@@ -37,24 +37,24 @@ export default async function Home() {
         <div aria-hidden className="absolute top-0 bottom-0 left-[47%] hidden w-1 bg-gradient-to-b from-transparent via-crimson to-transparent lg:block" />
 
         <div className="relative mx-auto flex w-full max-w-7xl flex-col justify-end px-5 pt-24 pb-24 lg:justify-center lg:pb-28">
-          <Stagger className="max-w-2xl">
-            <StaggerItem><p className="flex items-center gap-2.5 text-xs font-bold tracking-[0.22em] text-white/80 uppercase">
+          <div className="max-w-2xl">
+            <div className="animate-fade-up" style={{ animationDelay: "0ms" }}><p className="flex items-center gap-2.5 text-xs font-bold tracking-[0.22em] text-white/80 uppercase">
               <Asterisk size={18} className="text-crimson" aria-hidden /> Gestion scolaire · Fait au Sénégal
-            </p></StaggerItem>
-            <StaggerItem><h1 className="mt-6 text-[3.1rem] leading-[0.92] font-extrabold tracking-[-0.03em] uppercase sm:text-7xl lg:text-[5.1rem] xl:text-[5.6rem]">
+            </p></div>
+            <div className="animate-fade-up" style={{ animationDelay: "90ms" }}><h1 className="mt-6 text-[3.1rem] leading-[0.92] font-extrabold tracking-[-0.03em] uppercase sm:text-7xl lg:text-[5.1rem] xl:text-[5.6rem]">
               L&apos;école<br />de demain<br /><span className="text-white/90">commence ici</span><span className="text-crimson">.</span>
-            </h1></StaggerItem>
-            <StaggerItem><p className="mt-7 max-w-md text-lg leading-relaxed text-white/75">
+            </h1></div>
+            <div className="animate-fade-up" style={{ animationDelay: "180ms" }}><p className="mt-7 max-w-md text-lg leading-relaxed text-white/75">
               Notes, absences, emplois du temps, cours en ligne.<br />Toute l&apos;école connectée, dans la poche des parents.
-            </p></StaggerItem>
-            <StaggerItem><div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
+            </p></div>
+            <div className="animate-fade-up" style={{ animationDelay: "270ms" }}><div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
               <Link href="/contact?type=demo" className="group inline-flex items-center gap-3 rounded-full bg-crimson py-2 pr-2 pl-7 font-semibold text-white shadow-xl shadow-crimson/30 transition duration-200 hover:brightness-110">
                 Demander une démonstration
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink transition duration-300 group-hover:rotate-45"><ArrowUpRight size={18} aria-hidden /></span>
               </Link>
               <Link href="/inscription" className="font-semibold text-white/85 underline decoration-crimson decoration-2 underline-offset-8 transition hover:text-white">Créer un compte</Link>
-            </div></StaggerItem>
-          </Stagger>
+            </div></div>
+          </div>
           <a href="#ecoles" className="absolute bottom-7 left-5 flex items-center gap-2.5 text-xs font-bold tracking-[0.22em] text-white/70 uppercase transition hover:text-white">
             <ArrowDown size={16} className="animate-bounce text-crimson" aria-hidden /> Découvrez l&apos;école connectée
           </a>
