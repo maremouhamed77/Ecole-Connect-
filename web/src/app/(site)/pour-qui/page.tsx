@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CtaBand, PageHero } from "@/components/site";
 import { Reveal } from "@/components/motion";
+import { SectionNav } from "@/components/quick-nav";
 import { AUDIENCES } from "@/lib/site-content";
 
 export const metadata = { title: "Pour qui ?" };
@@ -10,6 +11,7 @@ export default function ForWho() {
     <>
       <PageHero eyebrow="Pour qui ?" title={<>Chacun son espace, <span className="text-gradient">tous connectés</span></>}
         subtitle="Administration, enseignants, parents et élèves : des avantages concrets pour chaque profil, avec des droits adaptés." />
+      <SectionNav links={AUDIENCES.map((a) => ({ id: a.key, label: a.title.replace("Pour les ", "").replace(/^./, (c) => c.toUpperCase()) }))} />
       {AUDIENCES.map((a, i) => (
         <section key={a.key} id={a.key} className={i % 2 ? "bg-slate-50 py-20" : "py-20"}>
           <Reveal className={"mx-auto grid max-w-7xl items-center gap-12 px-5 lg:grid-cols-2 " + (i % 2 ? "lg:[&>*:first-child]:order-2" : "")}>

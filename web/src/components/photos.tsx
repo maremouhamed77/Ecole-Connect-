@@ -30,7 +30,7 @@ const TYPES = ["Écoles élémentaires", "Collèges", "Lycées", "Instituts sup�
 /** Bandeau photo « écoles du Sénégal » : mosaïque + types d'établissements défilants. */
 export function SenegalSchools() {
   return (
-    <section className="overflow-hidden bg-white py-24">
+    <section id="ecoles" className="overflow-hidden bg-white py-24">
       <div className="mx-auto max-w-7xl px-5">
         <SectionTitle eyebrow="Fait pour le Sénégal" title={<>Pensé pour les écoles <span className="text-electric">de Dakar</span> et des régions</>}
           subtitle="Classes chargées, parents souvent joignables seulement par téléphone, périodes en trimestres ou semestres : ÉcoleConnect part de la réalité des établissements sénégalais." />
@@ -74,7 +74,7 @@ export function MobileSection() {
     [MonitorPlay, "Cours en ligne", "Rejoindre une classe virtuelle depuis le téléphone."],
   ];
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-sky-50 via-white to-accent-50 py-24">
+    <section id="mobile" className="relative overflow-hidden bg-gradient-to-br from-sky-50 via-white to-accent-50 py-24">
       <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 lg:grid-cols-2">
         <div>
           <SectionTitle center={false} eyebrow="Sur téléphone" title="L'école dans la poche des parents"
@@ -110,7 +110,7 @@ export function MobileSection() {
 /** Bandeau « à distance » avec photo. */
 export function DistanceBand() {
   return (
-    <section className="py-24">
+    <section id="distance" className="py-24">
       <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 lg:grid-cols-[1fr_1.1fr]">
         <Reveal><Photo src={PHOTOS.distance} alt="Un étudiant suit un cours sur son ordinateur portable" className="aspect-[4/3] shadow-xl" /></Reveal>
         <div>

@@ -9,6 +9,7 @@ import { getSession, ROLE_LABEL, type Role } from "@/lib/auth";
 import { DemoBanner, Logo } from "./ui";
 import { MotionProvider } from "./motion";
 import { BackButton } from "./back-button";
+import { HomeShortcuts, MobileTabBar, ScrollTop } from "./quick-nav";
 import { brandStyle } from "@/lib/brand";
 import { adapt } from "@/lib/terms";
 
@@ -33,6 +34,14 @@ const ICON: Record<string, LucideIcon> = {
   "/eleve/bientot/devoirs": FileText, "/super-admin": BarChart3, "/super-admin/demandes": Inbox, "/super-admin/etablissements": School,
   "/super-admin/factures": Receipt, "/super-admin/abonnements": Tags, "/super-admin/assistance": LifeBuoy,
   "/super-admin/acces-support": ShieldCheck, "/super-admin/journal": ListChecks,
+};
+// Barre d'onglets mobile : les 5 pages les plus utilisées par profil (libellés courts).
+const TABS: Record<Role | "super", [string, string][]> = {
+  admin: [["/admin", "Accueil"], ["/admin/eleves", "Élèves"], ["/admin/absences", "Absences"], ["/admin/notes", "Notes"], ["/admin/communication", "Infos"]],
+  teacher: [["/enseignant", "Accueil"], ["/enseignant/emploi-du-temps", "Emploi du t."], ["/enseignant/appel", "Appel"], ["/enseignant/notes", "Notes"], ["/enseignant/cours-en-ligne", "En ligne"]],
+  parent: [["/parent", "Accueil"], ["/parent/notes", "Notes"], ["/parent/emploi-du-temps", "Emploi du t."], ["/parent/vie-scolaire", "Absences"], ["/parent/informations", "Infos"]],
+  student: [["/eleve", "Accueil"], ["/eleve/notes", "Notes"], ["/eleve/emploi-du-temps", "Emploi du t."], ["/eleve/travail-a-distance", "Devoirs"], ["/eleve/informations", "Infos"]],
+  super: [["/super-admin", "Accueil"], ["/super-admin/demandes", "Demandes"], ["/super-admin/etablissements", "Écoles"], ["/super-admin/factures", "Factures"], ["/super-admin/assistance", "Assistance"]],
 };
 const NAV: Record<Role | "super", Item[]> = {
   admin: [
@@ -110,6 +119,14 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
     // eslint-disable-next-line @next/next/no-img-element
     ? <img src={schoolLogo} alt="" width={size} height={size} style={{ width: size, height: size }} className="shrink-0 rounded-xl bg-white object-contain p-1" />
     : <span aria-hidden style={{ width: size, height: size }} className="grid shrink-0 place-items-center rounded-xl bg-electric text-sm font-bold text-white ring-1 ring-white/20">{initials}</span>;
+  const shortcuts = items.slice(1).filter((i) => !i.soon).slice(0, 8).map((i) => {
+    const I = ICON[i.href] ?? LayoutDashboard;
+    return { href: i.href, label: i.label, icon: <I size={20} strokeWidth={1.8} aria-hidden /> };
+  });
+  const tabs = TABS[space].map(([href, label]) => {
+    const I = ICON[href] ?? LayoutDashboard;
+    return { href, label, icon: <I size={21} strokeWidth={1.8} aria-hidden /> };
+  });
   const contexts = s.memberships.length + (s.profile?.is_super_admin ? 1 : 0);
 
   const nav = (
@@ -174,8 +191,12 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
           {footer}
           {ms && <p className="-mt-3 flex items-center gap-1.5 text-[11px] text-white/40">Propulsé par <span className="font-semibold text-white/60">ÉcoleConnect</span></p>}
         </aside>
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"><BackButton home={items0[0].href} className="mb-4" /><MotionProvider>{children}</MotionProvider></main>
+        <main className="min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8"><BackButton home={items0[0].href} className="mb-4" />
+          <HomeShortcuts home={items0[0].href} items={shortcuts} />
+          <MotionProvider>{children}</MotionProvider></main>
       </div>
+      <MobileTabBar items={tabs} />
+      <ScrollTop className="bottom-20 lg:bottom-6" />
     </div>
   );
 }

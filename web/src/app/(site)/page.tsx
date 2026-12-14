@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Check, ClipboardCheck, FolderOpen, Fingerprint, LineChart, Lock, MessagesSquare, ScrollText, Scale, Users, Wallet } from "lucide-react";
 import { Float, Reveal, Stagger, StaggerItem } from "@/components/motion";
 import { DistanceBand, MobileSection, SenegalSchools } from "@/components/photos";
+import { SectionNav } from "@/components/quick-nav";
 import { ProductTabs } from "@/components/product-tabs";
 import { CtaBand, Glow, ProductFrame, SectionTitle } from "@/components/site";
 import { fmtXof } from "@/lib/format";
@@ -67,6 +68,11 @@ export default async function Home() {
         </Stagger>
       </section>
 
+      <SectionNav links={[
+        { id: "ecoles", label: "Écoles du Sénégal" }, { id: "decouvrir", label: "Le constat" }, { id: "plateforme", label: "La plateforme" },
+        { id: "mobile", label: "Sur téléphone" }, { id: "distance", label: "À distance" }, { id: "demarrer", label: "Démarrer" },
+        { id: "securite", label: "Sécurité" }, { id: "tarifs", label: "Tarifs" },
+      ]} />
       <SenegalSchools />
 
       {/* PROBLÈMES → RÉPONSES */}
@@ -91,7 +97,7 @@ export default async function Home() {
       </section>
 
       {/* APERÇU PRODUIT */}
-      <section className="relative overflow-hidden bg-night py-24 text-white">
+      <section id="plateforme" className="relative overflow-hidden bg-night py-24 text-white">
         <Glow />
         <div className="relative mx-auto max-w-7xl px-5">
           <SectionTitle dark eyebrow="La plateforme" title="Un espace pensé pour chacun" subtitle="Chaque profil a son tableau de bord, ses menus et ses autorisations." />
@@ -103,7 +109,7 @@ export default async function Home() {
       <DistanceBand />
 
       {/* COMMENT ÇA MARCHE */}
-      <section className="py-24">
+      <section id="demarrer" className="py-24">
         <div className="mx-auto max-w-7xl px-5">
           <SectionTitle eyebrow="Démarrer" title="De la démonstration à la rentrée" />
           <Stagger as="ol" className="mt-14 grid gap-6 md:grid-cols-4">
@@ -124,7 +130,7 @@ export default async function Home() {
       </section>
 
       {/* SÉCURITÉ */}
-      <section className="bg-slate-50 py-24">
+      <section id="securite" className="bg-slate-50 py-24">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 lg:grid-cols-2">
           <SectionTitle center={false} eyebrow="Confiance" title="Les données de vos élèves restent les vôtres"
             subtitle="La plateforme traite des données de mineurs. La sécurité est appliquée directement dans la base de données, pas seulement dans l'interface." />
@@ -145,7 +151,7 @@ export default async function Home() {
       </section>
 
       {/* TARIFS (aperçu dynamique) */}
-      <section className="py-24">
+      <section id="tarifs" className="py-24">
         <div className="mx-auto max-w-7xl px-5">
           <SectionTitle eyebrow="Tarifs" title="Un abonnement par établissement" subtitle="L'accès des parents et des élèves est toujours inclus, sans frais individuels." />
           <Stagger className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

@@ -53,3 +53,4 @@ body { background: #F6F8FC; color: #0F172A; font-family: var(--font-sans); }
 @utility glass { @apply bg-white/5 ring-1 ring-white/10 backdrop-blur-md; }
 @media (prefers-reduced-motion: reduce) { .animate-fade-up, .animate-float, .animate-marquee { animation: none !important; } }
 html { scroll-behavior: smooth; }
+section[id] { scroll-margin-top: 110px; }

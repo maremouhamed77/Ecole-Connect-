@@ -1,5 +1,6 @@
 import { MotionProvider } from "@/components/motion";
 import { SiteFooter, SiteHeader } from "@/components/site";
+import { ScrollTop } from "@/components/quick-nav";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -13,6 +14,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <SiteHeader loggedIn={!!data?.claims} />
         <main>{children}</main>
         <SiteFooter />
+        <ScrollTop className="bottom-5" />
       </div>
     </MotionProvider>
   );
