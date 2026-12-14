@@ -43,16 +43,22 @@ const DEMO: Record<string, string> = {
   student: "eleve.awa@demo.ecoleconnect.test",
 };
 
-/** Connexion en un clic aux espaces de démonstration (activée seulement sur l'environnement de démo). */
+/**
+ * Mot de passe PUBLIC des comptes de la démonstration (lycée fictif « DEMO-LYC », remis à zéro chaque nuit
+ * par la fonction reset_demo_school). Il n'ouvre que des données fictives et peut être désactivé avec DEMO_LOGIN_ENABLED=false.
+ */
+const DEMO_PUBLIC_PASSWORD = "Demo2026!";
+
+/** Connexion en un clic aux espaces de démonstration. */
 export async function demoLogin(f: FormData) {
-  if (process.env.DEMO_LOGIN_ENABLED !== "true") redirect("/demo?indisponible=1");
+  if (process.env.DEMO_LOGIN_ENABLED === "false") redirect("/demo?indisponible=1");
   const email = DEMO[String(f.get("role"))];
   if (!email) redirect("/demo");
   const store = await cookies();
   store.set(REMEMBER_COOKIE, "0", { httpOnly: true, sameSite: "lax", path: "/" });
   store.delete(CONTEXT_COOKIE);
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password: process.env.DEMO_PASSWORD ?? "" });
+  const { error } = await supabase.auth.signInWithPassword({ email, password: process.env.DEMO_PASSWORD || DEMO_PUBLIC_PASSWORD });
   if (error) redirect("/demo?indisponible=1");
   redirect("/espace");
 }

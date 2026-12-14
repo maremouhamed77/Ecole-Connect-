@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { CONTEXT_COOKIE, REMEMBER_COOKIE } from "@/lib/supabase/cookies";
-import { homeFor, type ActionState } from "@/lib/auth";
+import { DEMO_BLOCKED, homeFor, isDemoUser, type ActionState } from "@/lib/auth";
 import { str } from "@/lib/format";
 
 const GENERIC = "Identifiant ou mot de passe incorrect.";
@@ -70,6 +70,7 @@ export async function updatePassword(_: ActionState, form: FormData): Promise<Ac
   if (pwd.length < 8 || !/[0-9]/.test(pwd) || !/[A-Za-z]/.test(pwd))
     return { error: "Mot de passe trop faible.", fields: { password: "8 caractères minimum, avec au moins une lettre et un chiffre." } };
   if (pwd !== confirm) return { error: "Les deux mots de passe ne correspondent pas.", fields: { confirm: "Ressaisissez le même mot de passe." } };
+  if (await isDemoUser()) return { error: DEMO_BLOCKED };
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: pwd });
   if (error) return { error: "Impossible de modifier le mot de passe : " + error.message };

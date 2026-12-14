@@ -94,3 +94,11 @@ export type ActionState = {
   // valeur sensible à afficher une seule fois (mot de passe provisoire)
   secret?: string;
 };
+
+/** Comptes de la démonstration publique : partagés par tous les visiteurs, donc rien de personnel ni de durable. */
+export const DEMO_DOMAIN = "@demo.ecoleconnect.test";
+export const DEMO_BLOCKED = "Action désactivée dans la démonstration publique (comptes partagés). Elle fonctionne normalement dans votre établissement.";
+export async function isDemoUser(): Promise<boolean> {
+  const s = await getSession();
+  return !!s?.user.email?.endsWith(DEMO_DOMAIN);
+}

@@ -2,7 +2,7 @@
 import { HEX_RE } from "@/lib/brand";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole, type ActionState } from "@/lib/auth";
+import { DEMO_BLOCKED, isDemoUser, requireRole, type ActionState } from "@/lib/auth";
 import { humanError, str, tempPassword } from "@/lib/format";
 import { createServiceClient } from "@/lib/supabase/server";
 
@@ -201,6 +201,7 @@ function slug(s: string) {
  */
 export async function createAccount(_: ActionState, f: FormData): Promise<ActionState> {
   const { supabase, schoolId } = await admin();
+  if (await isDemoUser()) return { error: DEMO_BLOCKED };
   const kind = str(f, "kind") as "student" | "teacher" | "parent";
   const table = { student: "students", teacher: "teachers", parent: "parents" }[kind];
   if (!table) return { error: "Type de compte inconnu." };
@@ -250,6 +251,7 @@ export async function createAccount(_: ActionState, f: FormData): Promise<Action
 /** Réinitialisation par l'administration (élèves sans e-mail, oubli…). */
 export async function resetAccountPassword(_: ActionState, f: FormData): Promise<ActionState> {
   const { supabase, schoolId } = await admin();
+  if (await isDemoUser()) return { error: DEMO_BLOCKED };
   const userId = str(f, "user_id")!;
   // Vérifie que ce compte appartient bien à l'établissement (lecture soumise à RLS)
   const { data: m } = await supabase.from("memberships").select("role").eq("school_id", schoolId).eq("user_id", userId);
@@ -449,6 +451,7 @@ export async function deleteRef(_: ActionState, f: FormData): Promise<ActionStat
 // ------------------------------------------------------------------ Équipe administrative
 export async function addStaff(_: ActionState, f: FormData): Promise<ActionState> {
   const { supabase, schoolId } = await admin();
+  if (await isDemoUser()) return { error: DEMO_BLOCKED };
   const email = str(f, "email")?.toLowerCase();
   const name = str(f, "full_name");
   const title = str(f, "staff_title");

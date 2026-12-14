@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireRole, type ActionState } from "@/lib/auth";
+import { DEMO_BLOCKED, isDemoUser, requireRole, type ActionState } from "@/lib/auth";
 import { humanError, str, tempPassword } from "@/lib/format";
 import { classOptions, currentYear } from "@/lib/school";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -126,6 +126,7 @@ function slug(s: string) {
  */
 export async function generateClassAccounts(_: CredState, f: FormData): Promise<CredState> {
   const { supabase, schoolId } = await admin();
+  if (await isDemoUser()) return { error: DEMO_BLOCKED };
   const classId = str(f, "class_id");
   if (!classId) return { error: "Choisissez une classe." };
   const withParents = f.get("parents") === "on";
