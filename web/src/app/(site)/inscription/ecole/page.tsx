@@ -46,7 +46,7 @@ export default async function InscriptionEcole({ searchParams }: { searchParams:
               <p className="mt-2 text-xs font-bold tracking-widest text-white/50 uppercase sm:col-span-2">Vous, le responsable</p>
               <Field name="full_name" label="Prénom et nom" required autoComplete="name" />
               <Field name="title" label="Fonction" placeholder="Proviseur, directeur…" />
-              <Field name="phone" label="Téléphone" required placeholder="+221 77 123 45 67" autoComplete="tel" />
+              <Field name="phone" label="Téléphone" type="tel" required placeholder="77 123 45 67" autoComplete="tel" />
               <Field name="email" label="Adresse e-mail" type="email" required autoComplete="email" hint="Un lien de confirmation y sera envoyé." />
               <Field name="password" label="Mot de passe" type="password" required autoComplete="new-password" hint="8 caractères minimum, avec une lettre et un chiffre." className="sm:col-span-2" />
               <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />

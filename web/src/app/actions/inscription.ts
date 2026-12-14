@@ -18,7 +18,7 @@ export async function signUpSchool(_: ActionState, f: FormData): Promise<ActionS
   const type = str(f, "school_type") ?? "lycee", plan = str(f, "plan") ?? "petit";
   if (!name || name.length < 2) fields.school_name = "Indiquez le nom de l'établissement.";
   if (!fullName) fields.full_name = "Indiquez votre nom.";
-  if (!phone || !/^\+?[0-9 ]{7,20}$/.test(phone)) fields.phone = "Numéro invalide (ex. +221 77 123 45 67).";
+  if (!phone || !/^\+?[0-9 .\-()]{7,24}$/.test(phone)) fields.phone = "Numéro invalide (ex. 77 123 45 67).";
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fields.email = "Adresse e-mail invalide.";
   else if (email.endsWith("@demo.ecoleconnect.test")) fields.email = "Utilisez votre propre adresse e-mail.";
   if (pwd.length < 8 || !/[0-9]/.test(pwd) || !/[A-Za-z]/.test(pwd)) fields.password = "8 caractères minimum, avec au moins une lettre et un chiffre.";

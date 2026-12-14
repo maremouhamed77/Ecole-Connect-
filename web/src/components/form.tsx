@@ -1,23 +1,36 @@
 "use client";
-import { createContext, useActionState, useContext, useEffect, useRef, useState } from "react";
+import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import type { ActionState } from "@/lib/auth";
 
 type Action = (prev: ActionState, data: FormData) => Promise<ActionState>;
 const Ctx = createContext<ActionState>({});
+const PendingCtx = createContext(false);
 
 /** Formulaire relié à une action serveur, avec messages d'erreur compréhensibles. */
 export function Form({
   action, children, className, resetOnSuccess = false,
 }: { action: Action; children: React.ReactNode; className?: string; resetOnSuccess?: boolean }) {
-  const [state, formAction] = useActionState(action, {});
+  const [state, formAction, pending] = useActionState(action, {});
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok && resetOnSuccess) ref.current?.reset();
+    // En cas d'erreur, on montre tout de suite le champ à corriger (utile sur téléphone)
+    if (state.error && ref.current) {
+      const el = ref.current.querySelector<HTMLElement>("[aria-invalid=true]") ?? ref.current.querySelector<HTMLElement>("[id$=-err]") ?? ref.current.querySelector<HTMLElement>("[role=alert]");
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (el && "focus" in el && el.tagName !== "DIV") el.focus({ preventScroll: true });
+    }
   }, [state, resetOnSuccess]);
+  // Envoi manuel : React ne vide pas le formulaire, les valeurs saisies restent en cas d'erreur.
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startTransition(() => formAction(data));
+  };
   return (
-    <Ctx.Provider value={state}>
-      <form ref={ref} action={formAction} className={className} noValidate>
+    <Ctx.Provider value={state}><PendingCtx.Provider value={pending}>
+      <form ref={ref} action={formAction} onSubmit={onSubmit} className={className} noValidate>
         {state.error && (
           <div role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">
             {state.error}
@@ -38,7 +51,7 @@ export function Form({
         )}
         {children}
       </form>
-    </Ctx.Provider>
+    </PendingCtx.Provider></Ctx.Provider>
   );
 }
 
@@ -74,10 +87,11 @@ export function Field({
 }
 
 export function Submit({ children, className = "btn-primary" }: { children: React.ReactNode; className?: string }) {
-  const { pending } = useFormStatus();
+  const { pending: native } = useFormStatus();
+  const pending = useContext(PendingCtx) || native;
   return (
     <button type="submit" className={className} disabled={pending}>
-      {pending ? "Enregistrement…" : children}
+      {pending ? "Envoi en cours…" : children}
     </button>
   );
 }
