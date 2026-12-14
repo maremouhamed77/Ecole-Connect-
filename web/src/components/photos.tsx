@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import { ArrowRight, BellRing, CalendarDays, Check, GraduationCap, MapPin, MonitorPlay, NotebookPen, Smartphone, UserCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BellRing, Building2, HeartHandshake, LayoutGrid, Presentation, ShieldCheck, Tag, UserPlus, Users, CalendarDays, Check, GraduationCap, MapPin, MonitorPlay, NotebookPen, Smartphone, UserCheck } from "lucide-react";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion";
 import { SectionTitle } from "@/components/site";
 
@@ -124,6 +124,42 @@ export function DistanceBand() {
           </ul>
           <Link href="/fonctionnalites" className="mt-8 inline-flex items-center gap-1.5 font-semibold text-electric hover:underline">Voir toutes les fonctionnalités <ArrowRight size={16} aria-hidden /></Link>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** Grille de raccourcis vers les pages détaillées du site. */
+export function ExploreGrid() {
+  const tiles: [string, string, string, React.ElementType, string?][] = [
+    ["/fonctionnalites", "Fonctionnalités", "Les 12 modules, un par un", LayoutGrid, "lg:col-span-2 bg-electric text-white"],
+    ["/pour-qui/parents", "Parents", "Suivre ses enfants", HeartHandshake],
+    ["/pour-qui/enseignants", "Enseignants", "Appel, notes, devoirs", NotebookPen],
+    ["/pour-qui/administration", "Administration", "Piloter l'établissement", Building2],
+    ["/pour-qui/eleves", "Élèves", "Son parcours au clair", GraduationCap],
+    ["/securite", "Sécurité", "Avec les preuves", ShieldCheck, "bg-ink text-white"],
+    ["/tarifs", "Tarifs", "De 50 000 à 250 000 FCFA", Tag],
+    ["/demo", "Démonstration", "Essayer en un clic", Presentation, "bg-crimson text-white"],
+    ["/inscription", "Créer un compte", "Établissement ou famille", UserPlus],
+    ["/a-propos", "À propos", "Le projet ÉcoleConnect", Users],
+  ];
+  return (
+    <section id="explorer" className="bg-white py-16">
+      <div className="mx-auto max-w-7xl px-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div><p className="text-xs font-semibold tracking-[.2em] text-crimson uppercase">Accès rapide</p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-night">Allez droit à ce qui vous intéresse</h2></div>
+        </div>
+        <Stagger className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {tiles.map(([href, t, d, I, tone]) => (
+            <StaggerItem hover key={href} className={tone?.includes("col-span") ? "col-span-2 lg:col-span-2" : ""}>
+              <Link href={href} className={"group flex h-full min-h-32 flex-col justify-between rounded-2xl p-4 ring-1 transition duration-200 hover:shadow-lg " + (tone ? tone.replace("lg:col-span-2 ", "") + " ring-transparent" : "bg-slate-50 text-night ring-slate-200 hover:ring-electric/40")}>
+                <span className="flex items-start justify-between"><I size={24} aria-hidden className={tone ? "" : "text-electric"} /><ArrowUpRight size={18} aria-hidden className="opacity-50 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" /></span>
+                <span><span className="block font-semibold">{t}</span><span className={"block text-xs " + (tone ? "text-white/75" : "text-slate-500")}>{d}</span></span>
+              </Link>
+            </StaggerItem>
+          ))}
+        </Stagger>
       </div>
     </section>
   );

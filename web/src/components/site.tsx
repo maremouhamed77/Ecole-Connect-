@@ -43,7 +43,7 @@ export function SiteHeader({ loggedIn }: { loggedIn: boolean }) {
 export function SiteFooter() {
   return (
     <footer className="bg-night text-white/60">
-      <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-4">
+      <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-5">
         <div className="md:col-span-2">
           <Logo light />
           <p className="mt-4 max-w-sm text-sm">La solution numérique qui simplifie la gestion scolaire et rapproche les écoles des familles.</p>
@@ -55,6 +55,13 @@ export function SiteFooter() {
         <div className="space-y-2 text-sm">
           <p className="font-semibold text-white">Produit</p>
           {NAV_SITE.slice(0, 4).map((n) => <Link key={n.href} href={n.href} className="block hover:text-white">{n.label}</Link>)}
+        </div>
+        <div className="space-y-2 text-sm">
+          <p className="font-semibold text-white">Pour qui ?</p>
+          <Link href="/pour-qui/administration" className="block hover:text-white">Administrations</Link>
+          <Link href="/pour-qui/enseignants" className="block hover:text-white">Enseignants</Link>
+          <Link href="/pour-qui/parents" className="block hover:text-white">Parents</Link>
+          <Link href="/pour-qui/eleves" className="block hover:text-white">Élèves</Link>
         </div>
         <div className="space-y-2 text-sm">
           <p className="font-semibold text-white">Entreprise</p>

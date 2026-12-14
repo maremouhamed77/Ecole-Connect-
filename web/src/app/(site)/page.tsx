@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, ClipboardCheck, FolderOpen, Fingerprint, LineChart, Lock, MessagesSquare, ScrollText, Scale, Users, Wallet } from "lucide-react";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { HeroCarousel } from "@/components/hero-carousel";
-import { DistanceBand, MobileSection, PHOTOS, SenegalSchools } from "@/components/photos";
+import { DistanceBand, ExploreGrid, MobileSection, PHOTOS, SenegalSchools } from "@/components/photos";
 import { SectionNav } from "@/components/quick-nav";
 import { ProductTabs } from "@/components/product-tabs";
 import { CtaBand, Glow, SectionTitle } from "@/components/site";
@@ -12,6 +12,7 @@ import { MODULES, PROBLEMS } from "@/lib/site-content";
 
 export const metadata = { title: { absolute: "ÉcoleConnect · L'école de demain commence aujourd'hui" } };
 
+const PROBLEM_MODULE = ["eleves", "communication", "notes", "absences", "finances"];
 const ICONS = [FolderOpen, MessagesSquare, LineChart, ClipboardCheck, Wallet];
 
 export default async function Home() {
@@ -55,7 +56,7 @@ export default async function Home() {
               <Link href="/inscription" className="font-semibold text-white/85 underline decoration-crimson decoration-2 underline-offset-8 transition hover:text-white">Créer un compte</Link>
             </div></div>
           </div>
-          <a href="#ecoles" className="absolute bottom-7 left-5 flex items-center gap-2.5 text-xs font-bold tracking-[0.22em] text-white/70 uppercase transition hover:text-white">
+          <a href="#explorer" className="absolute bottom-7 left-5 flex items-center gap-2.5 text-xs font-bold tracking-[0.22em] text-white/70 uppercase transition hover:text-white">
             <ArrowDown size={16} className="animate-bounce text-crimson" aria-hidden /> Découvrez l&apos;école connectée
           </a>
         </div>
@@ -76,8 +77,9 @@ export default async function Home() {
         </Stagger>
       </section>
 
+      <ExploreGrid />
       <SectionNav links={[
-        { id: "ecoles", label: "Écoles du Sénégal" }, { id: "decouvrir", label: "Le constat" }, { id: "plateforme", label: "La plateforme" },
+        { id: "explorer", label: "Accès rapide" }, { id: "ecoles", label: "Écoles du Sénégal" }, { id: "decouvrir", label: "Le constat" }, { id: "plateforme", label: "La plateforme" },
         { id: "mobile", label: "Sur téléphone" }, { id: "distance", label: "À distance" }, { id: "demarrer", label: "Démarrer" },
         { id: "securite", label: "Sécurité" }, { id: "tarifs", label: "Tarifs" },
       ]} />
@@ -89,10 +91,13 @@ export default async function Home() {
           <SectionTitle eyebrow="Le constat" title="Ce qui complique la vie des établissements" subtitle="Et la réponse qu'apporte ÉcoleConnect à chacun de ces problèmes." />
           <Stagger className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-6">
             {PROBLEMS.map((p, i) => (
-              <StaggerItem hover key={p.pb} className={(i < 2 ? "lg:col-span-3 " : "lg:col-span-2 ") + "group rounded-3xl bg-white/80 p-7 shadow-sm ring-1 ring-slate-200 backdrop-blur transition-shadow duration-200 hover:shadow-xl"}>
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-electric/10 to-turquoise/10 text-electric">{(() => { const I = ICONS[i]; return <I size={22} aria-hidden />; })()}</div>
-                <p className="mt-5 text-sm font-medium text-slate-500">{p.pb}</p>
-                <p className="mt-2 text-lg font-semibold text-night">{p.sol}</p>
+              <StaggerItem hover key={p.pb} className={i < 2 ? "lg:col-span-3" : "lg:col-span-2"}>
+                <Link href={`/fonctionnalites/${PROBLEM_MODULE[i]}`} className="group flex h-full flex-col rounded-3xl bg-white/80 p-7 shadow-sm ring-1 ring-slate-200 backdrop-blur transition duration-200 hover:shadow-xl hover:ring-electric/40">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-electric/10 to-turquoise/10 text-electric">{(() => { const I = ICONS[i]; return <I size={22} aria-hidden />; })()}</div>
+                  <p className="mt-5 text-sm font-medium text-slate-500">{p.pb}</p>
+                  <p className="mt-2 flex-1 text-lg font-semibold text-night">{p.sol}</p>
+                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-crimson">Voir la fonctionnalité <ArrowRight size={15} className="transition group-hover:translate-x-1" aria-hidden /></span>
+                </Link>
               </StaggerItem>
             ))}
             <StaggerItem className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-gradient-to-br from-navy-600 to-electric p-7 text-white shadow-xl md:col-span-2 lg:col-span-6">

@@ -22,7 +22,10 @@ export default function ForWho() {
                   <li key={p} className="flex gap-3 text-lg text-slate-700"><span className="mt-1 text-turquoise">✓</span>{p}</li>
                 ))}
               </ul>
-              <Link href="/demo" className="mt-8 inline-block font-semibold text-electric hover:underline">Essayer cet espace en démonstration →</Link>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link href={`/pour-qui/${a.key}`} className="btn-primary rounded-full px-5 py-2.5">Voir le détail</Link>
+                <Link href="/demo" className="btn-secondary rounded-full px-5 py-2.5">Essayer en démonstration</Link>
+              </div>
             </div>
             <div className={"overflow-hidden rounded-3xl bg-gradient-to-br p-1.5 shadow-2xl " + a.color}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
