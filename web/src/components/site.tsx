@@ -18,15 +18,15 @@ export function SiteHeader({ loggedIn }: { loggedIn: boolean }) {
     <header className="sticky top-0 z-40 border-b border-white/10 bg-night/80 text-white backdrop-blur-lg">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3">
         <Link href="/" aria-label="Accueil ÉcoleConnect"><Logo light size={34} /></Link>
-        <nav className="hidden items-center gap-7 text-sm text-white/75 lg:flex">
+        <nav className="hidden items-center gap-7 whitespace-nowrap text-sm text-white/75 xl:flex">
           {NAV_SITE.map((n) => <Link key={n.href} href={n.href} className="transition hover:text-white">{n.label}</Link>)}
         </nav>
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-3 whitespace-nowrap xl:flex">
           <Link href={loggedIn ? "/espace" : "/connexion"} className="text-sm font-medium text-white/80 hover:text-white">{loggedIn ? "Mon espace" : "Se connecter"}</Link>
           {!loggedIn && <Link href="/inscription" className="rounded-full px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/10">Créer un compte</Link>}
           <Link href="/contact?type=demo" className="rounded-full bg-electric hover:bg-[#1D4ED8] px-5 py-2.5 text-sm font-semibold shadow-lg shadow-electric/30 transition hover:brightness-110">Demander une démo</Link>
         </div>
-        <details className="relative lg:hidden">
+        <details className="relative xl:hidden">
           <summary className="cursor-pointer list-none rounded-lg bg-white/10 px-3 py-2 text-sm">Menu</summary>
           <div className="absolute right-0 mt-2 w-64 space-y-1 rounded-2xl bg-night p-3 shadow-2xl ring-1 ring-white/10">
             {NAV_SITE.map((n) => <Link key={n.href} href={n.href} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">{n.label}</Link>)}

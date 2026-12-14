@@ -9,9 +9,9 @@ export default function Inscription() {
     <>
       <PageHero eyebrow="Créer un compte" title={<>Comment obtenir <span className="text-gradient">un compte ÉcoleConnect</span></>}
         subtitle="Choisissez votre situation : c'est l'établissement qui s'inscrit, puis il crée les comptes de son équipe, des parents et des élèves." />
-      <section className="-mt-12 pb-24">
-        <div className="relative mx-auto grid max-w-6xl gap-6 px-5 lg:grid-cols-2">
-          <div className="flex flex-col rounded-3xl bg-white p-7 shadow-xl ring-1 ring-slate-200">
+      <section className="-mt-12 overflow-x-clip pb-24">
+        <div className="relative mx-auto grid max-w-6xl grid-cols-1 gap-6 px-5 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col rounded-3xl bg-white p-7 shadow-xl ring-1 ring-slate-200">
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-electric/10 text-electric"><Building2 aria-hidden /></span>
             <h2 className="mt-4 text-xl font-bold text-navy">Je dirige un établissement</h2>
             <p className="mt-2 text-sm text-slate-600">Direction, proviseur, secrétariat : inscrivez votre école, lycée ou université. L&apos;équipe ÉcoleConnect active votre espace et vous envoie vos identifiants d&apos;administrateur.</p>
@@ -25,7 +25,7 @@ export default function Inscription() {
             </div>
           </div>
 
-          <div className="flex flex-col rounded-3xl bg-white p-7 shadow-xl ring-1 ring-slate-200">
+          <div className="flex min-w-0 flex-col rounded-3xl bg-white p-7 shadow-xl ring-1 ring-slate-200">
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-100 text-amber-700"><Users aria-hidden /></span>
             <h2 className="mt-4 text-xl font-bold text-navy">Je suis parent, élève ou enseignant</h2>
             <p className="mt-2 text-sm text-slate-600">Votre compte est créé par votre établissement : il n&apos;y a rien à remplir ici. C&apos;est ce qui garantit que seuls les vrais parents voient les notes de leurs enfants.</p>

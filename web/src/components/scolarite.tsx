@@ -11,7 +11,7 @@ import { TZ } from "@/lib/distance";
 /** Bloc du tableau de bord, avec lien « Tout voir ». */
 export function Widget({ title, href, children, className = "" }: { title: string; href?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={"card flex flex-col " + className}>
+    <section className={"card flex min-w-0 flex-col " + className}>
       <header className="mb-3 flex items-center justify-between gap-2">
         <h2 className="font-semibold text-navy">{title}</h2>
         {href && <Link href={href} className="inline-flex items-center gap-1 text-xs font-medium text-electric hover:underline">Tout voir <ArrowUpRight size={14} aria-hidden /></Link>}
