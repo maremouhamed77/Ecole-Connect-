@@ -34,7 +34,7 @@ export default async function Home() {
         </div>
         {/* Halo bleu nuit + trait rouge */}
         <div aria-hidden className="pointer-events-none absolute -top-40 -left-40 h-[36rem] w-[36rem] rounded-full bg-electric/25 blur-[140px]" />
-        <div aria-hidden className="absolute top-0 bottom-0 left-[44%] hidden w-1 bg-gradient-to-b from-transparent via-crimson to-transparent lg:block" />
+        <div aria-hidden className="absolute top-0 bottom-0 left-[47%] hidden w-1 bg-gradient-to-b from-transparent via-crimson to-transparent lg:block" />
 
         <div className="relative mx-auto flex w-full max-w-7xl flex-col justify-end px-5 pt-24 pb-24 lg:justify-center lg:pb-28">
           <Stagger className="max-w-2xl">
