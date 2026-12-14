@@ -29,7 +29,7 @@ export default async function Home() {
             { src: PHOTOS.ecole, alt: "Mur peint d'une école au Sénégal", tag: "Établissements", caption: "Public ou privé, du primaire au supérieur, partout au Sénégal." },
           ]} />
           {/* Fondus vers le noir : lisibilité du texte */}
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink via-ink/70 to-ink/30 lg:bg-gradient-to-r lg:from-ink lg:via-ink/30 lg:to-transparent" />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink via-ink/75 to-ink/10 lg:bg-gradient-to-r lg:from-ink lg:via-ink/30 lg:to-transparent" />
           <div aria-hidden className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-ink/80 to-transparent" />
         </div>
         {/* Halo bleu nuit + trait rouge */}

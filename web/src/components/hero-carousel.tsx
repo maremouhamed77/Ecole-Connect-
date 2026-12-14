@@ -23,7 +23,7 @@ export function HeroCarousel({ slides, interval = 5500 }: { slides: Slide[]; int
         </div>
       ))}
       {/* Légende + pagination */}
-      <div className="absolute right-5 bottom-6 left-5 z-10 flex items-end justify-between gap-4 lg:right-8 lg:left-auto lg:w-80 lg:flex-col lg:items-end">
+      <div className="absolute top-5 right-5 z-10 flex flex-col items-end gap-4 lg:top-auto lg:right-8 lg:bottom-6 lg:w-80">
         <div key={i} className="hidden animate-fade-up rounded-2xl bg-ink/70 p-4 text-white ring-1 ring-white/10 backdrop-blur-md lg:block">
           <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] text-crimson uppercase"><span className="h-px w-6 bg-crimson" />{slides[i].tag}</p>
           <p className="mt-1.5 text-sm font-medium">{slides[i].caption}</p>
