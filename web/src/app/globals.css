@@ -42,8 +42,12 @@ body { background: #F6F8FC; color: #0F172A; font-family: var(--font-sans); }
   --color-electric: #2563EB;
   --color-violet: #7C5CFF;
   --color-turquoise: #19C3B1;
+  --color-crimson: #E11D2E;   /* rouge d'accent (accueil) */
+  --color-ink: #05070F;       /* noir profond */
   --animate-fade-up: fade-up .7s cubic-bezier(.2,.7,.2,1) both;
   --animate-float: float 6s ease-in-out infinite;
+  --animate-kenburns: kenburns 9s ease-out both;
+  @keyframes kenburns { from { transform: scale(1.12); } to { transform: scale(1); } }
   --animate-marquee: marquee 40s linear infinite;
   @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
   @keyframes fade-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
@@ -51,6 +55,6 @@ body { background: #F6F8FC; color: #0F172A; font-family: var(--font-sans); }
 }
 @utility text-gradient { @apply bg-gradient-to-r from-sky to-turquoise bg-clip-text text-transparent; }
 @utility glass { @apply bg-white/5 ring-1 ring-white/10 backdrop-blur-md; }
-@media (prefers-reduced-motion: reduce) { .animate-fade-up, .animate-float, .animate-marquee { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .animate-fade-up, .animate-float, .animate-marquee, .animate-kenburns { animation: none !important; } }
 html { scroll-behavior: smooth; }
 section[id] { scroll-margin-top: 110px; }

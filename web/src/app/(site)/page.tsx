@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, Check, ClipboardCheck, FolderOpen, Fingerprint, LineChart, Lock, MessagesSquare, ScrollText, Scale, Users, Wallet } from "lucide-react";
-import { Float, Reveal, Stagger, StaggerItem } from "@/components/motion";
-import { DistanceBand, MobileSection, SenegalSchools } from "@/components/photos";
+import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, ClipboardCheck, FolderOpen, Fingerprint, LineChart, Lock, MessagesSquare, ScrollText, Scale, Users, Wallet } from "lucide-react";
+import { Stagger, StaggerItem } from "@/components/motion";
+import { HeroCarousel } from "@/components/hero-carousel";
+import { DistanceBand, MobileSection, PHOTOS, SenegalSchools } from "@/components/photos";
 import { SectionNav } from "@/components/quick-nav";
 import { ProductTabs } from "@/components/product-tabs";
-import { CtaBand, Glow, ProductFrame, SectionTitle } from "@/components/site";
+import { CtaBand, Glow, SectionTitle } from "@/components/site";
 import { fmtXof } from "@/lib/format";
 import { publicPlans } from "@/lib/plans";
 import { MODULES, PROBLEMS } from "@/lib/site-content";
@@ -17,39 +18,46 @@ export default async function Home() {
   const plans = await publicPlans();
   return (
     <>
-      {/* HERO */}
-      <section className="relative overflow-hidden bg-night text-white">
-        <Glow />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pt-16 pb-24 lg:grid-cols-[1.05fr_1fr] lg:pt-24">
-          <Stagger>
-            <StaggerItem><p className="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1 text-xs text-white/80 ring-1 ring-white/15">
-              <span className="h-1.5 w-1.5 rounded-full bg-turquoise" /> Plateforme de gestion scolaire · Sénégal
+      {/* HERO plein écran : grand titre, une action, photos qui défilent */}
+      <section className="relative isolate flex min-h-[calc(100dvh-58px)] overflow-hidden bg-ink text-white">
+        <div className="absolute inset-0 lg:left-[44%]">
+          <HeroCarousel slides={[
+            { src: PHOTOS.etudiant, alt: "Un étudiant avec son ordinateur portable", tag: "Étudiants", caption: "Notes, cours en ligne et devoirs, depuis le téléphone ou l'ordinateur." },
+            { src: PHOTOS.classe, alt: "Une enseignante lit avec ses élèves", tag: "Enseignants", caption: "L'appel et les notes en quelques clics, sans cahier." },
+            { src: PHOTOS.lecture, alt: "Des élèves lisent ensemble leurs manuels", tag: "Élèves", caption: "L'emploi du temps et le travail à faire toujours à portée de main." },
+            { src: PHOTOS.eleves, alt: "Des lycéens en uniforme dans la cour", tag: "Parents", caption: "Absences, notes et informations de l'école en temps réel." },
+            { src: PHOTOS.ecole, alt: "Mur peint d'une école au Sénégal", tag: "Établissements", caption: "Public ou privé, du primaire au supérieur, partout au Sénégal." },
+          ]} />
+          {/* Fondus vers le noir : lisibilité du texte */}
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink via-ink/70 to-ink/30 lg:bg-gradient-to-r lg:from-ink lg:via-ink/30 lg:to-transparent" />
+          <div aria-hidden className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-ink/80 to-transparent" />
+        </div>
+        {/* Halo bleu nuit + trait rouge */}
+        <div aria-hidden className="pointer-events-none absolute -top-40 -left-40 h-[36rem] w-[36rem] rounded-full bg-electric/25 blur-[140px]" />
+        <div aria-hidden className="absolute top-0 bottom-0 left-[44%] hidden w-1 bg-gradient-to-b from-transparent via-crimson to-transparent lg:block" />
+
+        <div className="relative mx-auto flex w-full max-w-7xl flex-col justify-end px-5 pt-24 pb-24 lg:justify-center lg:pb-28">
+          <Stagger className="max-w-2xl">
+            <StaggerItem><p className="flex items-center gap-2.5 text-xs font-bold tracking-[0.22em] text-white/80 uppercase">
+              <Asterisk size={18} className="text-crimson" aria-hidden /> Gestion scolaire · Fait au Sénégal
             </p></StaggerItem>
-            <StaggerItem><h1 className="mt-6 text-4xl leading-[1.08] font-bold tracking-tight sm:text-6xl">
-              L&apos;école de demain <span className="text-gradient">commence aujourd&apos;hui.</span>
+            <StaggerItem><h1 className="mt-6 text-[3.1rem] leading-[0.92] font-extrabold tracking-[-0.03em] uppercase sm:text-7xl lg:text-[6.2rem]">
+              L&apos;école<br />de demain<br /><span className="text-white/90">commence ici</span><span className="text-crimson">.</span>
             </h1></StaggerItem>
-            <StaggerItem><p className="mt-6 max-w-xl text-lg text-white/70">
-              Gérez votre établissement, suivez les performances de vos élèves et connectez parents, enseignants et administration sur une seule plateforme.
+            <StaggerItem><p className="mt-7 max-w-md text-lg leading-relaxed text-white/75">
+              Notes, absences, emplois du temps, cours en ligne.<br />Toute l&apos;école connectée, dans la poche des parents.
             </p></StaggerItem>
-            <StaggerItem><div className="mt-9 flex flex-wrap gap-3">
-              <Link href="#decouvrir" className="rounded-full bg-white px-6 py-3.5 font-semibold text-night hover:bg-sky-100">Découvrir ÉcoleConnect</Link>
-              <Link href="/contact?type=demo" className="rounded-full bg-electric hover:bg-[#1D4ED8] px-6 py-3.5 font-semibold shadow-lg shadow-electric/30 hover:brightness-110">Demander une démonstration</Link>
-              <Link href="/inscription" className="rounded-full px-6 py-3.5 font-semibold text-white ring-1 ring-white/25 hover:bg-white/10">Créer un compte</Link>
+            <StaggerItem><div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <Link href="/contact?type=demo" className="group inline-flex items-center gap-3 rounded-full bg-crimson py-2 pr-2 pl-7 font-semibold text-white shadow-xl shadow-crimson/30 transition duration-200 hover:brightness-110">
+                Demander une démonstration
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink transition duration-300 group-hover:rotate-45"><ArrowUpRight size={18} aria-hidden /></span>
+              </Link>
+              <Link href="/inscription" className="font-semibold text-white/85 underline decoration-crimson decoration-2 underline-offset-8 transition hover:text-white">Créer un compte</Link>
             </div></StaggerItem>
-            <StaggerItem><ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/60">
-              <li className="flex items-center gap-1.5"><Check size={15} className="text-turquoise" aria-hidden />Données isolées par établissement</li><li className="flex items-center gap-1.5"><Check size={15} className="text-turquoise" aria-hidden />Pensé pour le téléphone</li><li className="flex items-center gap-1.5"><Check size={15} className="text-turquoise" aria-hidden />En français</li>
-            </ul></StaggerItem>
           </Stagger>
-          <div className="relative">
-            <Reveal delay={0.2} y={40}><ProductFrame src="/site/admin.jpg" alt="Tableau de bord de l'administration (données de démonstration)" /></Reveal>
-            <Float delay={0.5} className="absolute -bottom-10 -left-6 hidden w-40 overflow-hidden rounded-[1.4rem] shadow-2xl ring-4 ring-night sm:block">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/site/parent.jpg" alt="Espace parent sur téléphone" className="block w-full" />
-            </Float>
-            <Float delay={0.9} distance={8} className="glass absolute -top-5 -right-3 hidden rounded-2xl px-4 py-3 text-sm sm:block">
-              <p className="text-xs text-white/60">Espace parent</p><p className="font-semibold">2 enfants suivis</p>
-            </Float>
-          </div>
+          <a href="#ecoles" className="absolute bottom-7 left-5 flex items-center gap-2.5 text-xs font-bold tracking-[0.22em] text-white/70 uppercase transition hover:text-white">
+            <ArrowDown size={16} className="animate-bounce text-crimson" aria-hidden /> Découvrez l&apos;école connectée
+          </a>
         </div>
       </section>
 
