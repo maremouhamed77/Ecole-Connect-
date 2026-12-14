@@ -57,8 +57,7 @@ const NAV: Record<Role | "super", Item[]> = {
     { href: "/admin/communication", label: "Informations et agenda" },
     { group: "À distance", href: "/admin/cours-en-ligne", label: "Cours en ligne" },
     { href: "/admin/travail-a-distance", label: "Travail à distance" },
-    { group: "Administration", href: "/admin/bientot/finances", label: "Finances", soon: true },
-    { href: "/admin/configuration", label: "Assistant de configuration" },
+    { group: "Administration", href: "/admin/configuration", label: "Assistant de configuration" },
     { href: "/admin/acces", label: "Accès élèves et parents" },
     { href: "/admin/utilisateurs", label: "Équipe administrative" },
     { href: "/admin/parametres", label: "Paramètres" },
@@ -82,7 +81,6 @@ const NAV: Record<Role | "super", Item[]> = {
     { href: "/parent/cours-en-ligne", label: "Cours en ligne" },
     { group: "Vie scolaire", href: "/parent/vie-scolaire", label: "Absences et retards" },
     { href: "/parent/informations", label: "Informations et agenda" },
-    { href: "/parent/bientot/finances", label: "Frais de scolarité", soon: true },
   ],
   student: [
     { href: "/eleve", label: "Accueil" },

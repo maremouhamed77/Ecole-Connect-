@@ -14,18 +14,20 @@ export default async function TeacherHome() {
   const classIds = [...new Set((cs ?? []).map((c) => c.class_id))];
   const subjects = [...new Set((cs ?? []).map((c) => (c.subjects as unknown as { name: string }).name))];
   const totalStudents = classIds.reduce((a, id) => a + (n.get(id) ?? 0), 0);
-  const hours = (cs ?? []).reduce((a, c) => a + Number(c.weekly_hours ?? 0), 0);
+  const { data: slots } = await supabase.from("timetable_slots").select("starts, ends").eq("teacher_id", me.id);
+  const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const hours = Math.round((slots ?? []).reduce((a, x) => a + mins(x.ends) - mins(x.starts), 0) / 60) || (cs ?? []).reduce((a, c) => a + Number(c.weekly_hours ?? 0), 0);
 
   return (
     <>
       <PageHeader title={`Bonjour ${me.first_name}`} subtitle={me.specialty ?? undefined} />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Mes classes" value={classIds.length} />
-        <Stat label="Mes élèves" value={totalStudents} tone="sky" />
-        <Stat label="Matières enseignées" value={subjects.length} hint={subjects.join(", ")} />
-        <Stat label="Heures / semaine" value={hours || "—"} hint={hours ? undefined : "Emplois du temps : étape 6"} tone="muted" />
+        <Stat label="Mes classes" value={classIds.length} href="#mes-classes" />
+        <Stat label="Mes élèves" value={totalStudents} tone="sky" href="/enseignant/appel" hint="Faire l'appel" />
+        <Stat label="Matières enseignées" value={subjects.length} hint={subjects.join(", ")} href="/enseignant/notes" />
+        <Stat label="Heures / semaine" value={hours || "—"} href="/enseignant/emploi-du-temps" hint="Voir mon emploi du temps" />
       </div>
-      <h2 className="mt-8 mb-3 font-semibold text-navy">Mes classes et matières</h2>
+      <h2 id="mes-classes" className="mt-8 mb-3 scroll-mt-24 font-semibold text-navy">Mes classes et matières</h2>
       {!cs?.length ? <Empty>Aucune classe ne vous est encore attribuée.</Empty> : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {cs.map((c) => {

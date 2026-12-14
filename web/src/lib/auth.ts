@@ -62,6 +62,7 @@ export async function homeFor(): Promise<string> {
   if (s.active) return s.active.status === "suspendu" ? "/suspendu" : ROLE_HOME[s.active.role];
   if (s.memberships.length > 1) return "/choisir-espace";
   if (s.profile?.is_super_admin) return "/super-admin";
+  if (s.user.user_metadata?.pending_school) return "/bienvenue";
   return "/sans-acces";
 }
 

@@ -31,7 +31,7 @@ export function Stat({ label, value, hint, href, tone = "navy" }: {
   const colors = { navy: "text-navy", sky: "text-navy-600", accent: "text-amber-600", muted: "text-slate-400" };
   const body = (
     <div className="card h-full">
-      <p className="text-sm text-slate-500">{label}</p>
+      <p className="flex items-center justify-between gap-2 text-sm text-slate-500">{label}{href && <span aria-hidden className="grid size-6 place-items-center rounded-full bg-white/10 text-xs text-white/70">→</span>}</p>
       <p className={"mt-1 text-3xl font-bold tabular-nums " + colors[tone]}>{typeof value === "number" ? <CountUp value={value} /> : value}</p>
       {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
     </div>

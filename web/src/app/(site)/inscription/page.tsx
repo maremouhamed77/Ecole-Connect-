@@ -14,14 +14,14 @@ export default function Inscription() {
           <div className="flex min-w-0 flex-col rounded-3xl bg-white p-7 shadow-xl ring-1 ring-slate-200">
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-electric/10 text-electric"><Building2 aria-hidden /></span>
             <h2 className="mt-4 text-xl font-bold text-navy">Je dirige un établissement</h2>
-            <p className="mt-2 text-sm text-slate-600">Direction, proviseur, secrétariat : inscrivez votre école, lycée ou université. L&apos;équipe ÉcoleConnect active votre espace et vous envoie vos identifiants d&apos;administrateur.</p>
+            <p className="mt-2 text-sm text-slate-600">Direction, proviseur, secrétariat : inscrivez votre école, lycée ou université vous-même et commencez l&apos;essai gratuit tout de suite.</p>
             <ol className="mt-5 space-y-3 text-sm text-slate-700">
               <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-navy text-xs font-bold text-white">1</span>Vous remplissez le formulaire d&apos;inscription (2 minutes).</li>
-              <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-navy text-xs font-bold text-white">2</span>Nous vous appelons et activons votre établissement.</li>
-              <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-navy text-xs font-bold text-white">3</span>Vous recevez votre accès administrateur et l&apos;assistant vous guide pour tout configurer.</li>
+              <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-navy text-xs font-bold text-white">2</span>Vous confirmez votre adresse e-mail en un clic.</li>
+              <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-navy text-xs font-bold text-white">3</span>Votre espace d&apos;essai s&apos;ouvre aussitôt et l&apos;assistant vous guide pour tout configurer.</li>
             </ol>
             <div className="mt-auto pt-6">
-              <Link href="/contact?type=inscription" className="btn-primary w-full sm:w-auto">Inscrire mon établissement <ArrowRight size={16} aria-hidden /></Link>
+              <Link href="/inscription/ecole" className="btn-primary w-full sm:w-auto">Inscrire mon établissement <ArrowRight size={16} aria-hidden /></Link>
             </div>
           </div>
 

@@ -9,14 +9,15 @@ import { fmtDate, fmtDateTime } from "@/lib/format";
 export const metadata = { title: "Tableau de bord" };
 
 export default async function AdminDashboard() {
-  const { supabase, schoolId, active } = await requireRole("admin");
+  const { supabase, schoolId, active, user } = await requireRole("admin");
   const t = (x: string) => adapt(x, active?.school_type);
   const c = (t: string, f?: (q: any) => any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
     let q = supabase.from(t).select("*", { count: "exact", head: true }).eq("school_id", schoolId);
     if (f) q = f(q);
     return q.then((r: { count: number | null }) => r.count ?? 0);
   };
-  const [students, teachers, classes, parents, school, year, classList, logs] = await Promise.all([
+  const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  const [students, teachers, classes, parents, school, year, classList, logs, absences, lates, toCheck, sessions] = await Promise.all([
     c("students", (q) => q.eq("status", "actif")),
     c("teachers", (q) => q.eq("status", "actif")),
     c("classes", (q) => q.eq("archived", false)),
@@ -25,6 +26,10 @@ export default async function AdminDashboard() {
     supabase.from("academic_years").select("label").eq("school_id", schoolId).eq("is_current", true).maybeSingle().then((r) => r.data),
     supabase.from("class_overview").select("id, name, student_count, capacity, sort_order").eq("school_id", schoolId).eq("archived", false).order("sort_order").order("name").then((r) => r.data ?? []),
     supabase.from("audit_logs").select("*").eq("school_id", schoolId).order("created_at", { ascending: false }).limit(8).then((r) => r.data ?? []),
+    c("attendance", (q) => q.eq("kind", "absence").gte("day", since)),
+    c("attendance", (q) => q.eq("kind", "retard").gte("day", since)),
+    c("attendance", (q) => q.eq("justified", false).not("family_reason", "is", null)),
+    c("online_sessions", (q) => q.gte("starts_at", new Date(Date.now() - 2 * 3600e3).toISOString())),
   ]);
   const unassigned = students - classList.reduce((a, x) => a + Number(x.student_count), 0);
   const maxCount = Math.max(1, ...classList.map((x) => Number(x.student_count)));
@@ -36,10 +41,10 @@ export default async function AdminDashboard() {
 
   return (
     <>
-      <PageHeader title="Bonjour" subtitle={`${active.school_name} · Année scolaire ${year?.label ?? "non définie"}`}
+      <PageHeader title={`Bonjour ${String(user.user_metadata?.full_name ?? "").split(" ")[0]}`.trim()} subtitle={`${active.school_name} · Année scolaire ${year?.label ?? "non définie"}`}
         actions={<><Link href="/admin/eleves/nouveau" className="btn-primary">{t("+ Ajouter un élève")}</Link></>} />
       {school && !school.onboarding_done && (
-        <Link href="/admin/configuration" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-navy to-navy-600 p-5 text-white shadow-lg">
+        <Link href="/admin/configuration" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#16244F] to-[#3B0A14] p-5 text-white shadow-lg ring-1 ring-white/10">
           <span><strong>Bienvenue sur ÉcoleConnect !</strong> Terminez la configuration de votre établissement (étape {school.onboarding_step} sur 10).</span>
           <span className="btn-accent">Continuer la configuration →</span>
         </Link>
@@ -51,9 +56,9 @@ export default async function AdminDashboard() {
         <Stat label="Parents enregistrés" value={parents} href="/admin/parents" tone="sky" />
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Stat label="Absences" value="—" hint="Disponible à l'étape 5 (aucune donnée simulée)" tone="muted" />
-        <Stat label="Retards" value="—" hint="Disponible à l'étape 5" tone="muted" />
-        <Stat label="Frais de scolarité" value="—" hint="Disponible à l'étape 8" tone="muted" />
+        <Stat label="Absences (30 jours)" value={absences} hint={toCheck ? `${toCheck} justificatif(s) à valider` : "Tout est à jour"} href="/admin/absences" tone="accent" />
+        <Stat label="Retards (30 jours)" value={lates} href="/admin/absences" />
+        <Stat label="Cours en ligne à venir" value={sessions} href="/admin/cours-en-ligne" tone="sky" />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
