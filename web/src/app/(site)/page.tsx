@@ -141,17 +141,22 @@ export default async function Home() {
       <section id="securite" className="bg-slate-50 py-24">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 lg:grid-cols-2">
           <SectionTitle center={false} eyebrow="Confiance" title="Les données de vos élèves restent les vôtres"
-            subtitle="La plateforme traite des données de mineurs. La sécurité est appliquée directement dans la base de données, pas seulement dans l'interface." />
+            subtitle="La plateforme traite des données de mineurs. La sécurité est appliquée directement dans la base de données, pas seulement dans l'interface." >
+            <Link href="/securite" className="mt-6 inline-flex items-center gap-2 rounded-full bg-night px-5 py-3 font-semibold text-white transition hover:bg-navy-700">Tout voir, avec les preuves <ArrowRight size={16} aria-hidden /></Link>
+          </SectionTitle>
           <Stagger as="ul" className="grid gap-4 sm:grid-cols-2">
             {[
-              ["Isolement strict", "Un établissement ne peut jamais consulter les données d'un autre."],
-              ["Rôles et permissions", "Un parent ne voit que ses enfants, un enseignant que ses classes."],
-              ["Traçabilité", "Les actions sensibles sont enregistrées dans un journal non modifiable."],
-              ["Cadre légal", "Conception compatible avec la loi n° 2008-12 et les formalités auprès de la CDP."],
-            ].map(([t, d]) => (
-              <StaggerItem as="li" key={t} className="rounded-2xl bg-white p-5 ring-1 ring-slate-200">
-                <Lock size={18} className="text-electric" aria-hidden />
-                <p className="mt-2 font-semibold text-night">{t}</p><p className="mt-1 text-sm text-slate-600">{d}</p>
+              ["isolement", "Isolement strict", "Un établissement ne peut jamais consulter les données d'un autre."],
+              ["roles", "Rôles et permissions", "Un parent ne voit que ses enfants, un enseignant que ses classes."],
+              ["tracabilite", "Traçabilité", "Les actions sensibles sont enregistrées dans un journal non modifiable."],
+              ["cadre-legal", "Cadre légal", "Conception compatible avec la loi n° 2008-12 et les formalités auprès de la CDP."],
+            ].map(([id, t, d]) => (
+              <StaggerItem as="li" hover key={t}>
+                <Link href={`/securite#${id}`} className="group flex h-full flex-col rounded-2xl bg-white p-5 ring-1 ring-slate-200 transition duration-200 hover:shadow-lg hover:ring-electric/40">
+                  <Lock size={18} className="text-electric" aria-hidden />
+                  <p className="mt-2 font-semibold text-night">{t}</p><p className="mt-1 flex-1 text-sm text-slate-600">{d}</p>
+                  <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-crimson">Voir les preuves <ArrowRight size={15} className="transition group-hover:translate-x-1" aria-hidden /></span>
+                </Link>
               </StaggerItem>
             ))}
           </Stagger>
@@ -161,13 +166,16 @@ export default async function Home() {
       {/* TARIFS (aperçu dynamique) */}
       <section id="tarifs" className="py-24">
         <div className="mx-auto max-w-7xl px-5">
-          <SectionTitle eyebrow="Tarifs" title="Un abonnement par établissement" subtitle="L'accès des parents et des élèves est toujours inclus, sans frais individuels." />
+          <SectionTitle eyebrow="Tarifs" title="Un abonnement par établissement" subtitle="De 50 000 à 250 000 FCFA par mois selon la taille. L'accès des parents et des élèves est toujours inclus, sans frais individuels." />
           <Stagger className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {plans.map((p) => (
-              <StaggerItem hover key={p.id} className={"rounded-3xl p-6 ring-1 " + (p.highlighted ? "bg-night text-white ring-night" : "ring-slate-200")}>
-                <p className={"font-semibold " + (p.highlighted ? "text-turquoise" : "text-electric")}>{p.name}</p>
-                <p className="mt-3 text-3xl font-bold">{p.monthly_price_xof == null ? "Sur devis" : fmtXof(p.monthly_price_xof)}</p>
-                {p.monthly_price_xof != null && <p className={"text-sm " + (p.highlighted ? "text-white/60" : "text-slate-500")}>par mois</p>}
+              <StaggerItem hover key={p.id}>
+                <Link href="/tarifs" className={"group block h-full rounded-3xl p-6 ring-1 transition hover:shadow-lg " + (p.highlighted ? "bg-night text-white ring-night" : "ring-slate-200 hover:ring-electric/40")}>
+                  <p className={"font-semibold " + (p.highlighted ? "text-turquoise" : "text-electric")}>{p.name}</p>
+                  <p className="mt-3 text-3xl font-bold">{p.monthly_price_xof == null ? "Sur devis" : fmtXof(p.monthly_price_xof)}</p>
+                  <p className={"text-sm " + (p.highlighted ? "text-white/60" : "text-slate-500")}>{p.monthly_price_xof != null ? "par mois · " : ""}{p.max_students ? `jusqu'à ${p.max_students} élèves` : "élèves illimités"}</p>
+                  <span className={"mt-4 inline-flex items-center gap-1 text-sm font-semibold " + (p.highlighted ? "text-white" : "text-crimson")}>Voir le détail <ArrowRight size={15} className="transition group-hover:translate-x-1" aria-hidden /></span>
+                </Link>
               </StaggerItem>
             ))}
           </Stagger>

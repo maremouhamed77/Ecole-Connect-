@@ -59,6 +59,7 @@ export function SiteFooter() {
         <div className="space-y-2 text-sm">
           <p className="font-semibold text-white">Entreprise</p>
           <Link href="/a-propos" className="block hover:text-white">À propos</Link>
+          <Link href="/securite" className="block hover:text-white">Sécurité des données</Link>
           <Link href="/contact" className="block hover:text-white">Contact</Link>
           <Link href="/connexion" className="block hover:text-white">Espace établissement</Link>
         </div>
@@ -82,12 +83,13 @@ export function ProductFrame({ src, alt, className = "" }: { src: string; alt: s
   );
 }
 
-export function SectionTitle({ eyebrow, title, subtitle, dark = false, center = true }: { eyebrow?: string; title: React.ReactNode; subtitle?: string; dark?: boolean; center?: boolean }) {
+export function SectionTitle({ eyebrow, title, subtitle, dark = false, center = true, children }: { eyebrow?: string; title: React.ReactNode; subtitle?: string; dark?: boolean; center?: boolean; children?: React.ReactNode }) {
   return (
     <Reveal className={(center ? "mx-auto text-center " : "") + "max-w-3xl"}>
       {eyebrow && <p className={"text-xs font-semibold tracking-[.2em] uppercase " + (dark ? "text-turquoise" : "text-electric")}>{eyebrow}</p>}
       <h2 className={"mt-3 text-3xl font-bold tracking-tight sm:text-4xl " + (dark ? "text-white" : "text-night")}>{title}</h2>
       {subtitle && <p className={"mt-4 text-lg " + (dark ? "text-white/70" : "text-slate-600")}>{subtitle}</p>}
+      {children}
     </Reveal>
   );
 }

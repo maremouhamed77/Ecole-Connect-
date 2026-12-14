@@ -13,7 +13,7 @@ export default async function Pricing() {
   return (
     <>
       <PageHero eyebrow="Tarifs" title={<>Un prix clair, <span className="text-gradient">adapté à votre taille</span></>}
-        subtitle="Abonnement mensuel par établissement. Accès parents et élèves inclus. Aucun paiement en ligne n'est demandé sur ce site : nous établissons ensemble votre abonnement." />
+        subtitle="De 50 000 à 250 000 FCFA par mois selon la taille de l'établissement. Accès parents et élèves inclus. Aucun paiement en ligne n'est demandé sur ce site : nous établissons ensemble votre abonnement." />
       <section className="-mt-12 pb-20">
         <Stagger className="relative mx-auto grid max-w-7xl gap-5 px-5 sm:grid-cols-2 lg:grid-cols-4">
           {plans.map((p) => (
