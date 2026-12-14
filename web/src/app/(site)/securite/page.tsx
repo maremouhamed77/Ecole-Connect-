@@ -44,7 +44,7 @@ const TESTS = [
 
 function Proof({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl bg-white p-5 ring-1 ring-slate-200">
+    <div className="min-w-0 rounded-2xl bg-white p-5 ring-1 ring-slate-200">
       <p className="flex items-center gap-2 text-xs font-bold tracking-wider text-crimson uppercase"><FileCheck2 size={15} aria-hidden /> Preuve · {title}</p>
       <div className="mt-3 text-sm text-slate-700">{children}</div>
     </div>
@@ -63,7 +63,7 @@ function Block({ id, icon: Icon, eyebrow, title, intro, children, alt }: { id: s
         </div>
         <h2 className="mt-4 text-3xl font-bold text-night sm:text-4xl">{title}</h2>
         <p className="mt-3 max-w-3xl text-lg text-slate-600">{intro}</p>
-        <div className="mt-10 grid gap-5 lg:grid-cols-2">{children}</div>
+        <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-2">{children}</div>
       </div>
     </section>
   );
@@ -115,7 +115,7 @@ export default function Security() {
           <Code>{SQL_JOURNAL}</Code>
         </Proof>
         <Proof title="l'écran réel de l'administration">
-          <img src="/site/journal.jpg" alt="Journal d'activité de l'espace administration (établissement de démonstration)" className="mt-1 rounded-xl ring-1 ring-slate-200" loading="lazy" />
+          <img src="/site/journal.jpg" alt="Journal d'activité de l'espace administration (établissement de démonstration)" className="mt-1 w-full rounded-xl ring-1 ring-slate-200" loading="lazy" />
           <p className="mt-2 text-xs text-slate-500">Capture de la plateforme, établissement de démonstration (données fictives).</p>
           <ul className="mt-3 space-y-1.5">{TESTS.slice(7, 9).map((t) => <li key={t} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-turquoise" aria-hidden />{t}</li>)}</ul>
         </Proof>
