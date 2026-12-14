@@ -157,7 +157,7 @@ export default function Security() {
             </div>
             <div className="flex flex-col gap-3">
               <Link href="/demo" className="inline-flex items-center justify-center gap-2 rounded-full bg-crimson px-6 py-3.5 font-semibold transition hover:brightness-110">Ouvrir la démonstration <ArrowRight size={18} aria-hidden /></Link>
-              <Link href="/contact?type=demo" className="inline-flex items-center justify-center rounded-full px-6 py-3.5 font-semibold ring-1 ring-white/25 transition hover:bg-white/10">Poser une question sur la sécurité</Link>
+              <Link href="/contact?type=securite" className="inline-flex items-center justify-center rounded-full px-6 py-3.5 font-semibold ring-1 ring-white/25 transition hover:bg-white/10">Poser une question sur la sécurité</Link>
             </div>
           </div>
         </div>

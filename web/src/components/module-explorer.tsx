@@ -43,7 +43,7 @@ export function ModuleExplorer({ modules }: { modules: typeof MODULES }) {
               <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
                 Nous ne montrons pas de fausse capture : l&apos;interface sera présentée ici dès sa mise en service.
               </p>
-              <Link href="/contact?type=demo" className="mt-4 inline-block text-sm font-semibold text-electric hover:underline">En parler lors d&apos;une démonstration →</Link>
+              <Link href="/demo" className="mt-4 inline-block text-sm font-semibold text-electric hover:underline">Le voir dans la démo →</Link>
             </div>
           )}
         </div>

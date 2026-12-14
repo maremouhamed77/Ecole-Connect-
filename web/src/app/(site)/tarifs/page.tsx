@@ -62,7 +62,7 @@ export default async function Pricing() {
             Paiement de l&apos;abonnement par virement, espèces ou mobile money sur facture. Le paiement en ligne Wave / Orange Money sera proposé après intégration avec un prestataire agréé.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/contact?type=demo" className="rounded-full bg-electric hover:bg-[#1D4ED8] px-6 py-3 font-semibold text-white">Demander une démonstration</Link>
+            <Link href="/demo" className="rounded-full bg-crimson px-6 py-3 font-semibold text-white">Essayer la démo</Link>
             <Link href="/contact?type=devis" className="rounded-full bg-white px-6 py-3 font-semibold text-night ring-1 ring-slate-300">Demander un devis</Link>
           </div>
         </div>

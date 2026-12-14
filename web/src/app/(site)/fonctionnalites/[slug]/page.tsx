@@ -57,7 +57,7 @@ export default async function ModulePage({ params }: { params: Promise<{ slug: s
                 <div className="rounded-2xl border-2 border-dashed border-violet/30 bg-gradient-to-br from-violet/5 to-electric/5 p-10 text-center">
                   <p className="font-semibold text-night">{m.status === "disponible" ? "Disponible dans la plateforme" : "Module en cours de développement"}</p>
                   <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">Nous ne montrons pas de fausse capture. Demandez une démonstration pour le voir en vrai ou connaître le calendrier.</p>
-                  <Link href="/contact?type=demo" className="mt-4 inline-block text-sm font-semibold text-electric hover:underline">Demander une démonstration →</Link>
+                  <Link href="/demo" className="mt-4 inline-block text-sm font-semibold text-electric hover:underline">Le voir dans la démo →</Link>
                 </div>
               )}
             </div>

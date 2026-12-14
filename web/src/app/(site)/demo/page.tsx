@@ -71,7 +71,7 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ i
         {indisponible && (
           <p className="mb-8 rounded-2xl bg-amber-400/10 px-5 py-4 text-center text-amber-200 ring-1 ring-amber-400/30">
             La démonstration est momentanément indisponible (remise à zéro en cours). Réessayez dans une minute, ou{" "}
-            <Link href="/contact?type=demo" className="font-semibold underline">demandez une démonstration guidée</Link>.
+            <Link href="/contact?type=demo" className="font-semibold underline">contactez l&apos;équipe</Link>.
           </p>
         )}
         <div className="space-y-8">
@@ -129,8 +129,8 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ i
           <p className="text-white/70">Convaincu ? Mettez ÉcoleConnect en place dans votre établissement.</p>
           <div className="flex flex-wrap justify-center gap-3">
             <Link href="/inscription" className="rounded-full bg-white px-6 py-3 font-bold text-ink transition hover:bg-white/90">Créer un compte</Link>
-            <Link href="/contact?type=demo" className="inline-flex items-center gap-2 rounded-full px-6 py-3 font-semibold ring-1 ring-white/25 transition hover:bg-white/10">
-              <CalendarDays className="size-4" /> Démonstration guidée
+            <Link href="/contact" className="inline-flex items-center gap-2 rounded-full px-6 py-3 font-semibold ring-1 ring-white/25 transition hover:bg-white/10">
+              <CalendarDays className="size-4" /> Parler à l&apos;équipe
             </Link>
             <Link href="/tarifs" className="inline-flex items-center gap-2 rounded-full px-6 py-3 font-semibold ring-1 ring-white/25 transition hover:bg-white/10">
               <ClipboardCheck className="size-4" /> Voir les tarifs

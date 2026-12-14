@@ -24,7 +24,7 @@ export function SiteHeader({ loggedIn }: { loggedIn: boolean }) {
         <div className="hidden items-center gap-3 whitespace-nowrap xl:flex">
           <Link href={loggedIn ? "/espace" : "/connexion"} className="text-sm font-medium text-white/80 hover:text-white">{loggedIn ? "Mon espace" : "Se connecter"}</Link>
           {!loggedIn && <Link href="/inscription" className="rounded-full px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/10">Créer un compte</Link>}
-          <Link href="/contact?type=demo" className="rounded-full bg-electric hover:bg-[#1D4ED8] px-5 py-2.5 text-sm font-semibold shadow-lg shadow-electric/30 transition hover:brightness-110">Demander une démo</Link>
+          <Link href="/demo" className="rounded-full bg-crimson px-5 py-2.5 text-sm font-semibold shadow-lg shadow-crimson/30 transition hover:brightness-110">Essayer la démo</Link>
         </div>
         <details className="relative xl:hidden">
           <summary className="cursor-pointer list-none rounded-lg bg-white/10 px-3 py-2 text-sm">Menu</summary>
@@ -32,7 +32,7 @@ export function SiteHeader({ loggedIn }: { loggedIn: boolean }) {
             {NAV_SITE.map((n) => <Link key={n.href} href={n.href} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">{n.label}</Link>)}
             <Link href={loggedIn ? "/espace" : "/connexion"} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">{loggedIn ? "Mon espace" : "Se connecter"}</Link>
             {!loggedIn && <Link href="/inscription" className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white/10">Créer un compte</Link>}
-            <Link href="/contact?type=demo" className="mt-2 block rounded-full bg-electric hover:bg-[#1D4ED8] px-4 py-2.5 text-center text-sm font-semibold">Demander une démo</Link>
+            <Link href="/demo" className="mt-2 block rounded-full bg-crimson px-4 py-2.5 text-center text-sm font-semibold">Essayer la démo</Link>
           </div>
         </details>
       </div>
@@ -131,9 +131,10 @@ export function CtaBand() {
       <Glow />
       <Reveal className="relative mx-auto max-w-3xl px-5 text-center">
         <h2 className="text-3xl font-bold sm:text-4xl">Prêt à connecter votre établissement ?</h2>
-        <p className="mt-4 text-white/70">Une démonstration de 30 minutes, avec vos questions et vos contraintes. Sans engagement.</p>
+        <p className="mt-4 text-white/70">Entrez dans la démonstration en un clic, sans compte. Une question ? L&apos;équipe vous répond.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link href="/contact?type=demo" className="rounded-full bg-electric hover:bg-[#1D4ED8] px-7 py-3.5 font-semibold shadow-lg shadow-electric/30 hover:brightness-110">Demander une démonstration</Link>
+          <Link href="/demo" className="rounded-full bg-crimson px-7 py-3.5 font-semibold shadow-lg shadow-crimson/30 hover:brightness-110">Essayer la démo maintenant</Link>
+          <Link href="/contact" className="rounded-full bg-white/10 px-7 py-3.5 font-semibold ring-1 ring-white/20 hover:bg-white/15">Parler à l&apos;équipe</Link>
           <Link href="/tarifs" className="rounded-full bg-white/10 px-7 py-3.5 font-semibold ring-1 ring-white/20 hover:bg-white/15">Voir les tarifs</Link>
         </div>
       </Reveal>

@@ -49,8 +49,8 @@ export default async function Home() {
               Notes, absences, emplois du temps, cours en ligne.<br />Toute l&apos;école connectée, dans la poche des parents.
             </p></div>
             <div className="animate-fade-up" style={{ animationDelay: "270ms" }}><div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
-              <Link href="/contact?type=demo" className="group inline-flex items-center gap-3 rounded-full bg-crimson py-2 pr-2 pl-7 font-semibold text-white shadow-xl shadow-crimson/30 transition duration-200 hover:brightness-110">
-                Demander une démonstration
+              <Link href="/demo" className="group inline-flex items-center gap-3 rounded-full bg-crimson py-2 pr-2 pl-7 font-semibold text-white shadow-xl shadow-crimson/30 transition duration-200 hover:brightness-110">
+                Essayer la démo
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink transition duration-300 group-hover:rotate-45"><ArrowUpRight size={18} aria-hidden /></span>
               </Link>
               <Link href="/inscription" className="font-semibold text-white/85 underline decoration-crimson decoration-2 underline-offset-8 transition hover:text-white">Créer un compte</Link>
