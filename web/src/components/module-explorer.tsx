@@ -25,7 +25,7 @@ export function ModuleExplorer({ modules }: { modules: typeof MODULES }) {
       <AnimatePresence mode="wait" initial={false}>
       <M.div key={m.slug} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="rounded-3xl bg-white p-6 ring-1 ring-slate-200 sm:p-8">
         <StatusPill status={m.status} />
-        <h3 className="mt-3 text-2xl font-bold text-night">{m.title}</h3>
+        <h3 className="mt-3 text-xl font-semibold text-night sm:text-2xl">{m.title}</h3>
         <p className="mt-2 text-slate-600">{m.short}</p>
         <ul className="mt-5 grid gap-2 sm:grid-cols-2">
           {m.bullets.map((b) => <li key={b} className="flex gap-2 text-sm text-slate-700"><span className="text-turquoise">✓</span>{b}</li>)}

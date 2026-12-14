@@ -32,7 +32,7 @@ export default async function ModulePage({ params }: { params: Promise<{ slug: s
           </div>
           <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_1.4fr]">
             <div>
-              <h2 className="text-2xl font-bold text-night">Ce que vous pouvez faire</h2>
+              <h2 className="text-xl font-semibold text-night sm:text-2xl">Ce que vous pouvez faire</h2>
               <ul className="mt-5 space-y-3">
                 {m.bullets.map((b) => <li key={b} className="flex gap-3 text-slate-700"><Check size={20} className="mt-0.5 shrink-0 text-turquoise" aria-hidden />{b}</li>)}
               </ul>

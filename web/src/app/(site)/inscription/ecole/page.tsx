@@ -53,7 +53,7 @@ export default async function InscriptionEcole({ searchParams }: { searchParams:
               <Field name="consent" label="" className="sm:col-span-2">
                 <label className="flex items-start gap-2 text-sm text-white/70">
                   <input type="checkbox" name="consent" className="mt-1 accent-[#E11D2E]" />
-                  <span>J&apos;accepte que ces informations servent à créer et gérer l&apos;espace de mon établissement (loi n° 2008-12). Je confirme être habilité à inscrire cet établissement.</span>
+                  <span>J&apos;accepte que ces informations servent à créer et gérer l&apos;espace de mon établissement. Je confirme être habilité à inscrire cet établissement.</span>
                 </label>
               </Field>
               <div className="sm:col-span-2"><Submit className="btn w-full rounded-full bg-[#E11D2E] py-3.5 text-base font-bold text-white hover:brightness-110">Créer l&apos;espace de mon école</Submit></div>

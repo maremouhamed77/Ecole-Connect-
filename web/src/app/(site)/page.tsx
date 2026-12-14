@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, ClipboardCheck, FolderOpen, Fingerprint, LineChart, Lock, MessagesSquare, ScrollText, Scale, Users, Wallet } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, ClipboardCheck, FolderOpen, Fingerprint, LineChart, Lock, MessagesSquare, ScrollText, Smartphone, Users, Wallet } from "lucide-react";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { HeroCarousel } from "@/components/hero-carousel";
 import { DistanceBand, ExploreGrid, MobileSection, PHOTOS, SenegalSchools } from "@/components/photos";
@@ -65,7 +65,7 @@ export default async function Home() {
       {/* FAITS PRODUIT (aucun chiffre inventé) */}
       <section className="border-y border-slate-200 bg-white">
         <Stagger as="dl" className="mx-auto grid max-w-7xl grid-cols-2 divide-slate-200 px-5 md:grid-cols-4 md:divide-x">
-          {[["5", "espaces dédiés", Users], [String(MODULES.length), "modules de gestion", ScrollText], ["100 %", "en français", Fingerprint], ["Loi 2008-12", "données protégées", Scale]].map(([n, l, I]) => {
+          {[["5", "espaces dédiés", Users], [String(MODULES.length), "modules de gestion", ScrollText], ["100 %", "en français", Fingerprint], ["Mobile", "téléphone et ordinateur", Smartphone]].map(([n, l, I]) => {
             const Icon = I as typeof Users;
             return (
               <StaggerItem key={l as string} className="flex items-center gap-3 px-4 py-6">
@@ -154,7 +154,7 @@ export default async function Home() {
               ["isolement", "Isolement strict", "Un établissement ne peut jamais consulter les données d'un autre."],
               ["roles", "Rôles et permissions", "Un parent ne voit que ses enfants, un enseignant que ses classes."],
               ["tracabilite", "Traçabilité", "Les actions sensibles sont enregistrées dans un journal non modifiable."],
-              ["cadre-legal", "Cadre légal", "Conception compatible avec la loi n° 2008-12 et les formalités auprès de la CDP."],
+              ["cadre-legal", "Cadre légal", "Données des élèves protégées selon le droit sénégalais. Détails sur la page Sécurité."],
             ].map(([id, t, d]) => (
               <StaggerItem as="li" hover key={t}>
                 <Link href={`/securite#${id}`} className="group flex h-full flex-col rounded-2xl bg-white p-5 ring-1 ring-slate-200 transition duration-200 hover:shadow-lg hover:ring-electric/40">

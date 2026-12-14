@@ -94,8 +94,8 @@ export function SectionTitle({ eyebrow, title, subtitle, dark = false, center = 
   return (
     <Reveal className={(center ? "mx-auto text-center " : "") + "max-w-3xl"}>
       {eyebrow && <p className={"text-xs font-semibold tracking-[.2em] uppercase " + (dark ? "text-turquoise" : "text-electric")}>{eyebrow}</p>}
-      <h2 className={"mt-3 text-3xl font-bold tracking-tight sm:text-4xl " + (dark ? "text-white" : "text-night")}>{title}</h2>
-      {subtitle && <p className={"mt-4 text-lg " + (dark ? "text-white/70" : "text-slate-600")}>{subtitle}</p>}
+      <h2 className={"mt-3 text-2xl font-semibold tracking-tight sm:text-4xl sm:font-bold " + (dark ? "text-white" : "text-night")}>{title}</h2>
+      {subtitle && <p className={"mt-3 text-base sm:text-lg " + (dark ? "text-white/70" : "text-slate-600")}>{subtitle}</p>}
       {children}
     </Reveal>
   );
@@ -107,8 +107,8 @@ export function PageHero({ eyebrow, title, subtitle }: { eyebrow: string; title:
       <Glow />
       <div className="relative mx-auto max-w-4xl px-5 text-center">
         <Reveal><p className="text-xs font-semibold tracking-[.2em] text-turquoise uppercase">{eyebrow}</p></Reveal>
-        <Reveal delay={0.08}><h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{title}</h1></Reveal>
-        <Reveal delay={0.16}><p className="mx-auto mt-5 max-w-2xl text-lg text-white/70">{subtitle}</p></Reveal>
+        <Reveal delay={0.08}><h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl sm:font-bold">{title}</h1></Reveal>
+        <Reveal delay={0.16}><p className="mx-auto mt-4 max-w-2xl text-base text-white/65 sm:text-lg">{subtitle}</p></Reveal>
       </div>
     </section>
   );

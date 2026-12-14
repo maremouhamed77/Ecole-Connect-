@@ -20,7 +20,7 @@ export default function About() {
         <div className="mx-auto mt-16 max-w-4xl rounded-3xl bg-slate-50 p-8 ring-1 ring-slate-200">
           <h2 className="text-xl font-bold text-night">Nos engagements</h2>
           <ul className="mt-4 grid gap-3 text-slate-700 sm:grid-cols-2">
-            <li>✓ Protection des données des mineurs (loi n° 2008-12, CDP)</li>
+            <li>✓ Protection des données des élèves</li>
             <li>✓ Isolement strict des données de chaque établissement</li>
             <li>✓ Accès parents et élèves sans frais individuels</li>
             <li>✓ Aucune fonctionnalité annoncée avant d&apos;être réellement disponible</li>

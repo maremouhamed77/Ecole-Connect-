@@ -78,7 +78,7 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
               </ol>
             </div>
             <div className="rounded-3xl p-6 text-sm text-white/60 ring-1 ring-white/10">
-              Vos données ne sont utilisées que pour répondre à votre demande, conformément à la loi n° 2008-12.
+              Vos données ne servent qu&apos;à répondre à votre demande.
             </div>
           </aside>
         </div>
