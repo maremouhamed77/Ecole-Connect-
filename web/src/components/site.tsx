@@ -27,6 +27,7 @@ export function SiteHeader({ loggedIn }: { loggedIn: boolean }) {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3">
         <Link href="/" aria-label="Accueil ÉcoleConnect"><Logo light size={34} /></Link>
         <nav className="hidden items-center gap-6 whitespace-nowrap text-sm text-white/75 xl:flex">
+          <Link href="/" className="transition hover:text-white">Accueil</Link>
           {NAV_TOP.map((n) => <Link key={n.href} href={n.href} className="transition hover:text-white">{n.label}</Link>)}
         </nav>
         <div className="hidden items-center gap-2 whitespace-nowrap xl:flex">
@@ -45,6 +46,7 @@ export function SiteHeader({ loggedIn }: { loggedIn: boolean }) {
               <Link href="/espace" className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white/10">Mon espace</Link>
             ) : SPACES.map((n) => <Link key={n.href} href={n.href} className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white/10">{n.label}</Link>)}
             <p className="mt-2 border-t border-white/10 px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">Découvrir</p>
+            <Link href="/" className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">Accueil</Link>
             {NAV_SITE.map((n) => <Link key={n.href} href={n.href} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">{n.label}</Link>)}
             <Link href="/demo" className="mt-2 block rounded-full bg-crimson px-4 py-2.5 text-center text-sm font-semibold">Essayer la démo</Link>
           </div>

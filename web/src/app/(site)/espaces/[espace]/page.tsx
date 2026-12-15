@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, ArrowRight, BookOpenCheck, Briefcase, Building2, GraduationCap, HeartHandshake, KeyRound, LogIn, ShieldCheck, UserPlus, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Home, BookOpenCheck, Briefcase, Building2, GraduationCap, HeartHandshake, KeyRound, LogIn, ShieldCheck, UserPlus, type LucideIcon } from "lucide-react";
 import { activateAccount, login } from "@/app/actions/auth";
 import { Field, Form, Submit } from "@/components/form";
 import { getSession } from "@/lib/auth";
@@ -151,6 +151,7 @@ export default async function Espace({ params, searchParams }: {
             </>
           )}
           <div className="mt-8 flex flex-wrap justify-center gap-2 text-sm">
+            <Link href="/" className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-white/70 ring-1 ring-white/15 hover:bg-white/10 hover:text-white"><Home size={14} aria-hidden /> Accueil</Link>
             {Object.entries(SPACES).filter(([k]) => k !== espace).map(([k, c]) => (
               <Link key={k} href={`/espaces/${k}`} className="rounded-full px-4 py-2 text-white/70 ring-1 ring-white/15 hover:bg-white/10 hover:text-white">{c.title}</Link>
             ))}

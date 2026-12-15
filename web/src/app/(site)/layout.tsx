@@ -1,6 +1,7 @@
 import { MotionProvider } from "@/components/motion";
 import { SiteFooter, SiteHeader } from "@/components/site";
-import { ScrollTop } from "@/components/quick-nav";
+import { Home, MessageCircle, PlayCircle, Tag, UserRound } from "lucide-react";
+import { MobileTabBar, ScrollTop } from "@/components/quick-nav";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -13,8 +14,16 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <div className="bg-white">
         <SiteHeader loggedIn={!!data?.claims} />
         <main>{children}</main>
-        <SiteFooter />
-        <ScrollTop className="bottom-5" />
+        <div className="pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0"><SiteFooter /></div>
+        <ScrollTop className="bottom-20 lg:bottom-5" />
+        {/* Raccourcis toujours visibles sur téléphone */}
+        <MobileTabBar items={[
+          { href: "/", label: "Accueil", icon: <Home size={18} aria-hidden /> },
+          { href: data?.claims ? "/espace" : "/espaces", label: "Mon espace", icon: <UserRound size={18} aria-hidden /> },
+          { href: "/demo", label: "Démo", icon: <PlayCircle size={18} aria-hidden /> },
+          { href: "/tarifs", label: "Tarifs", icon: <Tag size={18} aria-hidden /> },
+          { href: "/contact", label: "Contact", icon: <MessageCircle size={18} aria-hidden /> },
+        ]} />
       </div>
     </MotionProvider>
   );
