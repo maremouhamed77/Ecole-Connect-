@@ -18,6 +18,7 @@ export async function signUpSchool(_: ActionState, f: FormData): Promise<ActionS
   const type = str(f, "school_type") ?? "lycee", plan = str(f, "plan") ?? "petit";
   if (!name || name.length < 2) fields.school_name = "Indiquez le nom de l'établissement.";
   if (!fullName) fields.full_name = "Indiquez votre nom.";
+  if (!["M", "Mme"].includes(str(f, "civility") ?? "")) fields.civility = "Choisissez Monsieur ou Madame.";
   if (!phone || !/^\+?[0-9 .\-()]{7,24}$/.test(phone)) fields.phone = "Numéro invalide (ex. 77 123 45 67).";
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fields.email = "Adresse e-mail invalide.";
   else if (email.endsWith("@demo.ecoleconnect.test")) fields.email = "Utilisez votre propre adresse e-mail.";
@@ -33,7 +34,7 @@ export async function signUpSchool(_: ActionState, f: FormData): Promise<ActionS
   const pending = { name, city: str(f, "city") ?? "Dakar", type, plan, phone, title: str(f, "title") };
   const { data, error } = await supabase.auth.signUp({
     email: email!, password: pwd,
-    options: { emailRedirectTo: `${origin}/auth/callback?next=/bienvenue`, data: { full_name: fullName, pending_school: pending } },
+    options: { emailRedirectTo: `${origin}/auth/callback?next=/bienvenue`, data: { full_name: fullName, civility: ["M", "Mme"].includes(str(f, "civility") ?? "") ? str(f, "civility") : null, pending_school: pending } },
   });
   if (error) {
     if (/registered|already/i.test(error.message))

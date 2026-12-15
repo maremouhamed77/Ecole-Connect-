@@ -11,6 +11,7 @@ export type WorkRow = {
   id: string; kind: "ressource" | "devoir"; title: string; body: string | null; link_url: string | null; due_at: string | null;
   created_at: string; class_id: string; classes?: { name: string } | null; subjects?: { name: string } | null;
   teachers?: { first_name: string; last_name: string } | null;
+  delegate_id?: string | null; delegate?: { first_name: string; last_name: string } | null;
 };
 
 /** Lien de visioconférence Jitsi Meet (gratuit, sans compte, fonctionne sur téléphone). */

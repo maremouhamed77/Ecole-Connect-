@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AutoCloseDetails } from "./auto-close-details";
 import {
   BarChart3, BookOpen, CalendarDays, ClipboardCheck, CreditCard, FileText, GraduationCap, HeartHandshake, Home, Inbox, KeyRound,
   LayoutDashboard, LifeBuoy, ListChecks, LogOut, Megaphone, NotebookPen, Receipt, ScrollText, Settings, ShieldCheck, Tags, UserCog,
@@ -24,7 +25,7 @@ const ICON: Record<string, LucideIcon> = {
   "/admin/journal": ScrollText, "/admin/emplois-du-temps": CalendarDays, "/admin/notes": NotebookPen, "/admin/absences": ClipboardCheck, "/admin/communication": Megaphone,
   "/enseignant/emploi-du-temps": CalendarDays, "/enseignant/appel": ClipboardCheck, "/enseignant/notes": NotebookPen,
   "/parent/notes": NotebookPen, "/parent/emploi-du-temps": CalendarDays, "/parent/vie-scolaire": ClipboardCheck, "/parent/informations": Megaphone,
-  "/eleve/notes": NotebookPen, "/eleve/emploi-du-temps": CalendarDays, "/eleve/vie-scolaire": ClipboardCheck, "/eleve/informations": Megaphone, "/admin/cours-en-ligne": Video, "/admin/travail-a-distance": ClipboardList,
+  "/eleve/notes": NotebookPen, "/eleve/delegue": ListChecks, "/eleve/emploi-du-temps": CalendarDays, "/eleve/vie-scolaire": ClipboardCheck, "/eleve/informations": Megaphone, "/admin/cours-en-ligne": Video, "/admin/travail-a-distance": ClipboardList,
   "/enseignant/cours-en-ligne": Video, "/enseignant/travail-a-distance": ClipboardList, "/eleve/cours-en-ligne": Video,
   "/eleve/travail-a-distance": ClipboardList, "/parent/cours-en-ligne": Video, "/parent/travail-a-distance": ClipboardList, "/admin/abonnement": Receipt, "/admin/assistance": LifeBuoy,
   "/enseignant": LayoutDashboard, "/enseignant/bientot/absences": ClipboardCheck, "/enseignant/bientot/notes": NotebookPen,
@@ -105,7 +106,12 @@ const NAV: Record<Role | "super", Item[]> = {
 
 export async function Shell({ space, children }: { space: Role | "super"; children: React.ReactNode }) {
   const s = (await getSession())!;
-  const items0 = NAV[space];
+  let items0 = NAV[space];
+  if (space === "student") {
+    // Les délégués de classe ont en plus le cahier de la classe
+    const { data: dl } = await s.supabase.rpc("my_delegate_class_ids");
+    if ((dl as unknown[] | null)?.length) items0 = [items0[0], { group: "Délégué de classe", href: "/eleve/delegue", label: "Cahier de la classe" }, ...items0.slice(1)];
+  }
   const schoolName = space === "super" ? "Plateforme ÉcoleConnect" : s.active?.school_name ?? s.memberships.find((m) => m.role === space)?.school_name;
   const isDemo = space === "super" ? s.user.email?.endsWith("@demo.ecoleconnect.test") : (s.active?.school_code ?? s.memberships[0]?.school_code ?? "").startsWith("DEMO");
   const ms = space === "super" ? null : (s.active ?? s.memberships.find((m) => m.role === space) ?? null);
@@ -158,7 +164,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
       {isDemo && <DemoBanner />}
       {/* Mobile */}
       <header className="sticky top-0 z-20 border-b border-white/10 bg-[#05070F] text-white lg:hidden">
-        <details className="group">
+        <AutoCloseDetails className="group">
           <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3">
             {ms ? (
               <span className="flex min-w-0 items-center gap-2">{schoolMark(32)}<span className="truncate text-sm font-semibold">{schoolName}</span></span>
@@ -170,7 +176,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
             {nav}
             {footer}
           </div>
-        </details>
+        </AutoCloseDetails>
       </header>
       <div className="lg:flex">
         <aside className="hidden w-68 shrink-0 border-r border-white/10 bg-gradient-to-b from-[#05070F] via-night to-navy flex-col gap-6 p-5 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto">

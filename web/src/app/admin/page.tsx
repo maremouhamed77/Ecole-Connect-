@@ -1,3 +1,4 @@
+import { hello, lastNameOf } from "@/lib/civilite";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { PageHeader, Stat } from "@/components/ui";
@@ -9,7 +10,7 @@ import { fmtDate, fmtDateTime } from "@/lib/format";
 export const metadata = { title: "Tableau de bord" };
 
 export default async function AdminDashboard() {
-  const { supabase, schoolId, active, user } = await requireRole("admin");
+  const { supabase, schoolId, active, user, profile } = await requireRole("admin");
   const t = (x: string) => adapt(x, active?.school_type);
   const c = (t: string, f?: (q: any) => any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
     let q = supabase.from(t).select("*", { count: "exact", head: true }).eq("school_id", schoolId);
@@ -41,7 +42,7 @@ export default async function AdminDashboard() {
 
   return (
     <>
-      <PageHeader title={`Bonjour ${String(user.user_metadata?.full_name ?? "").split(" ")[0]}`.trim()} subtitle={`${active.school_name} · Année scolaire ${year?.label ?? "non définie"}`}
+      <PageHeader title={hello((profile as { civility?: string | null })?.civility, lastNameOf(profile?.full_name || String(user.user_metadata?.full_name ?? "")))} subtitle={`${active.school_name} · Année scolaire ${year?.label ?? "non définie"}`}
         actions={<><Link href="/admin/eleves/nouveau" className="btn-primary">{t("+ Ajouter un élève")}</Link></>} />
       {school && !school.onboarding_done && (
         <Link href="/admin/configuration" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#16244F] to-[#3B0A14] p-5 text-white shadow-lg ring-1 ring-white/10">

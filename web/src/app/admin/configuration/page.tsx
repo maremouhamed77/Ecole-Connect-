@@ -1,3 +1,4 @@
+import { CivilityField } from "@/components/civility-field";
 import Link from "next/link";
 import { addRef, addStaff, addYear, setCurrentYear } from "@/app/admin/actions";
 import { applyStructureTemplate, applySubjectsTemplate, finishOnboarding, goToStep, quickAddClass, quickAddTeacher, saveSchoolInfo } from "@/app/admin/onboarding-actions";
@@ -190,7 +191,7 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
             <div>
               <h3 className="font-semibold">Équipe administrative ({staff ?? 0})</h3>
               <Form action={addStaff} className="mt-3 space-y-3" resetOnSuccess>
-                <Field name="full_name" label="Nom complet" required /><Field name="email" label="E-mail" type="email" required />
+                <CivilityField /><Field name="full_name" label="Prénom et nom" required /><Field name="email" label="E-mail" type="email" required />
                 <Field name="staff_title" label="Fonction" required>
                   <select id="f-staff_title" name="staff_title" className="input" defaultValue=""><option value="">—</option>{["Censeur", "Surveillant général", "Secrétariat", "Intendance", "Comptabilité"].map((t) => <option key={t}>{t}</option>)}</select>
                 </Field>

@@ -1,3 +1,4 @@
+import { CivilityField } from "@/components/civility-field";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteStudent, enrollStudent, linkParent, saveParent, setStudentStatus, unlinkParent } from "@/app/admin/actions";
@@ -115,7 +116,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
                 <h3 className="text-sm font-semibold text-slate-700">Ajouter un nouveau parent</h3>
                 <input type="hidden" name="student_id" value={id} />
                 <div className="grid grid-cols-2 gap-3">
-                  <Field name="first_name" label="Prénom" required /><Field name="last_name" label="Nom" required defaultValue={s.last_name} />
+                  <CivilityField /><Field name="first_name" label="Prénom" required /><Field name="last_name" label="Nom" required defaultValue={s.last_name} />
                   <Field name="phone" label="Téléphone" placeholder="+221 …" /><Field name="email" label="E-mail" type="email" />
                   <Field name="relationship" label="Lien">
                     <select id="f-relationship2" name="relationship" className="input"><option>père</option><option>mère</option><option>tuteur</option><option>tutrice</option></select>

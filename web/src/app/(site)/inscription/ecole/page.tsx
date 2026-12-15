@@ -44,6 +44,11 @@ export default async function InscriptionEcole({ searchParams }: { searchParams:
                 </select>
               </Field>
               <p className="mt-2 text-xs font-bold tracking-widest text-white/50 uppercase sm:col-span-2">Vous, le responsable</p>
+              <Field name="civility" label="Civilité">
+                <select id="f-civility" name="civility" className="input" defaultValue="">
+                  <option value="" disabled>Choisir…</option><option value="M">Monsieur</option><option value="Mme">Madame</option>
+                </select>
+              </Field>
               <Field name="full_name" label="Prénom et nom" required autoComplete="name" />
               <Field name="title" label="Fonction" placeholder="Proviseur, directeur…" />
               <Field name="phone" label="Téléphone" type="tel" required placeholder="77 123 45 67" autoComplete="tel" />
@@ -66,7 +71,7 @@ export default async function InscriptionEcole({ searchParams }: { searchParams:
               </ul>
             </div>
             <div className="rounded-3xl p-6 text-sm text-white/60 ring-1 ring-white/10">
-              Parent, élève ou enseignant ? Votre compte est créé par votre établissement. <Link href="/inscription" className="font-semibold text-white underline">En savoir plus</Link>
+              Parent, élève ou enseignant ? Votre compte est créé par votre établissement. <Link href="/espaces" className="font-semibold text-white underline">Choisir mon espace</Link>
             </div>
             <Link href="/demo" className="block rounded-3xl p-6 text-sm text-white/60 ring-1 ring-white/10 hover:bg-white/5">
               Pas encore décidé ? <span className="font-semibold text-white">Essayez d&apos;abord la démo →</span>

@@ -49,7 +49,7 @@ export const getSession = cache(async () => {
   return {
     supabase,
     user: data.user,
-    profile: profile as { id: string; full_name: string; username: string | null; phone: string | null; is_super_admin: boolean },
+    profile: profile as { id: string; full_name: string; username: string | null; phone: string | null; is_super_admin: boolean; civility: "M" | "Mme" | null },
     memberships: list,
     active,
   };

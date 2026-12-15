@@ -1,3 +1,4 @@
+import { studentRange } from "@/lib/plan-range";
 import Link from "next/link";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { PageHero } from "@/components/site";
@@ -22,7 +23,7 @@ export default async function Pricing() {
               <p className={"text-lg font-semibold " + (p.highlighted ? "text-turquoise" : "text-electric")}>{p.name}</p>
               <p className="mt-4 text-4xl font-bold">{p.monthly_price_xof == null ? "Sur devis" : fmtXof(p.monthly_price_xof)}</p>
               <p className={"text-sm " + (p.highlighted ? "text-white/60" : "text-slate-500")}>
-                {p.monthly_price_xof == null ? "Tarif personnalisé" : "par mois"} · {p.max_students ? `jusqu'à ${p.max_students} élèves` : "élèves illimités"}
+                {p.monthly_price_xof == null ? "Tarif personnalisé" : "par mois"}
               </p>
               {p.description && <p className={"mt-4 text-sm " + (p.highlighted ? "text-white/70" : "text-slate-600")}>{p.description}</p>}
               <ul className="mt-5 flex-1 space-y-2 text-sm">
@@ -44,7 +45,7 @@ export default async function Pricing() {
             <table className="w-full min-w-[640px] text-sm">
               <thead><tr className="bg-night text-white"><th className="p-4 text-left">Inclus</th>{plans.map((p) => <th key={p.id} className="p-4">{p.name}</th>)}</tr></thead>
               <tbody>
-                <tr className="border-t border-slate-100"><td className="p-4">Nombre d&apos;élèves</td>{plans.map((p) => <td key={p.id} className="p-4 text-center">{p.max_students ? `≤ ${p.max_students}` : "Illimité"}</td>)}</tr>
+                <tr className="border-t border-slate-100"><td className="p-4">Nombre d&apos;élèves</td>{plans.map((p) => <td key={p.id} className="p-4 text-center">{studentRange(p)}</td>)}</tr>
                 {MODULES.map((m) => (
                   <tr key={m.slug} className="border-t border-slate-100">
                     <td className="p-4">{m.title} {m.status !== "disponible" && <span className="text-xs text-violet">(en développement)</span>}</td>

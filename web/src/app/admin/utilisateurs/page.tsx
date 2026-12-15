@@ -1,3 +1,4 @@
+import { CivilityField } from "@/components/civility-field";
 import { addStaff, setMembershipActive } from "@/app/admin/actions";
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { Badge, PageHeader } from "@/components/ui";
@@ -37,7 +38,7 @@ export default async function Staff() {
         <section className="card">
           <h2 className="mb-3 font-semibold text-navy">Ajouter un membre</h2>
           <Form action={addStaff} className="space-y-3" resetOnSuccess>
-            <Field name="full_name" label="Nom complet" required />
+            <CivilityField /><Field name="full_name" label="Prénom et nom" required />
             <Field name="email" label="E-mail" type="email" required />
             <Field name="staff_title" label="Fonction" required>
               <select id="f-staff_title" name="staff_title" className="input" defaultValue="">

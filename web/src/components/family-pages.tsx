@@ -14,6 +14,7 @@ import { averages, ATT_KIND, avgTone, fmtDay, fmtNum, hhmm, PERIOD_LABEL, weekda
 import { daysAgoIso, fmtShort, sessionState, todayDakar, type SessionRow, type WorkRow } from "@/lib/distance";
 import { SESSION_SELECT } from "./distance";
 import { fmtDateTime } from "@/lib/format";
+import { hello as helloAdult, lastNameOf } from "@/lib/civilite";
 
 type Props = { role: FamilyRole; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -28,7 +29,12 @@ export async function FamilyHome({ role, searchParams }: Props) {
   const sp = await searchParams;
   const { supabase, kids, kid, base, schoolId, active, profile } = await familyContext(role, sp.enfant);
   const q = kid && kids.length > 1 ? `?enfant=${kid.id}` : "";
-  const hello = role === "parent" ? `Bonjour ${profile?.full_name?.split(" ")[0] ?? ""}` : `Bonjour ${kid?.first_name ?? ""}`;
+  const me = role === "parent"
+    ? (await supabase.from("parents").select("last_name, civility").eq("school_id", schoolId).eq("user_id", profile?.id ?? "").maybeSingle()).data
+    : null;
+  const hello = role === "parent"
+    ? helloAdult(me?.civility ?? (profile as { civility?: string | null })?.civility, me?.last_name ?? lastNameOf(profile?.full_name))
+    : `Bonjour ${kid?.first_name ?? ""}`;
   if (!kid?.classId) return (<><PageHeader title={hello} subtitle={active.school_name} /><NoKid role={role} /></>);
 
   const today = weekdayDakar();

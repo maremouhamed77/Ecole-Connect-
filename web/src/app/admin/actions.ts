@@ -99,6 +99,8 @@ export async function deleteStudent(_: ActionState, f: FormData): Promise<Action
 }
 
 // ------------------------------------------------------------------ Parents
+const civ = (f: FormData) => (["M", "Mme"].includes(str(f, "civility") ?? "") ? str(f, "civility") : null);
+
 export async function saveParent(_: ActionState, f: FormData): Promise<ActionState> {
   const { supabase, schoolId } = await admin();
   const id = str(f, "id");
@@ -107,7 +109,7 @@ export async function saveParent(_: ActionState, f: FormData): Promise<ActionSta
   if (Object.keys(fields).length) return fail(fields);
   const row = {
     first_name: str(f, "first_name")!, last_name: str(f, "last_name")!, phone: str(f, "phone"),
-    email: str(f, "email")?.toLowerCase() ?? null, profession: str(f, "profession"),
+    email: str(f, "email")?.toLowerCase() ?? null, profession: str(f, "profession"), civility: civ(f),
   };
   if (id) {
     const { error } = await supabase.from("parents").update(row).eq("id", id).eq("school_id", schoolId);
@@ -232,7 +234,10 @@ export async function createAccount(_: ActionState, f: FormData): Promise<Action
     const { data, error } = await svc.auth.admin.createUser({
       email: person.email ?? `${username}@comptes.ecoleconnect.invalid`,
       password: secret, email_confirm: true,
-      user_metadata: { full_name: fullName, username },
+      user_metadata: {
+        full_name: fullName, username,
+        civility: kind === "parent" ? person.civility : kind === "teacher" ? ({ M: "M", F: "Mme" } as Record<string, string>)[person.gender] ?? null : null,
+      },
     });
     if (error) return { error: "Création du compte impossible : " + error.message };
     userId = data.user.id;
@@ -466,7 +471,7 @@ export async function addStaff(_: ActionState, f: FormData): Promise<ActionState
   let secret: string | undefined;
   if (!userId) {
     secret = tempPassword();
-    const { data, error } = await svc.auth.admin.createUser({ email: email!, password: secret, email_confirm: true, user_metadata: { full_name: name } });
+    const { data, error } = await svc.auth.admin.createUser({ email: email!, password: secret, email_confirm: true, user_metadata: { full_name: name, civility: civ(f) } });
     if (error) return { error: "Création du compte impossible : " + error.message };
     userId = data.user.id;
   }

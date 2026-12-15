@@ -1,3 +1,4 @@
+import { hello } from "@/lib/civilite";
 import Link from "next/link";
 import { Empty, PageHeader, Stat } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
@@ -6,7 +7,7 @@ export const metadata = { title: "Tableau de bord enseignant" };
 
 export default async function TeacherHome() {
   const { supabase, schoolId, user } = await requireRole("teacher");
-  const { data: me } = await supabase.from("teachers").select("id, first_name, last_name, specialty").eq("school_id", schoolId).eq("user_id", user.id).maybeSingle();
+  const { data: me } = await supabase.from("teachers").select("id, first_name, last_name, gender, specialty").eq("school_id", schoolId).eq("user_id", user.id).maybeSingle();
   if (!me) return <Empty>Votre fiche enseignant n&apos;est pas encore reliée à votre compte. Contactez l&apos;administration.</Empty>;
   const { data: cs } = await supabase.from("class_subjects").select("id, coefficient, weekly_hours, class_id, classes(name, room), subjects(name)").eq("teacher_id", me.id);
   const { data: counts } = await supabase.from("class_overview").select("id, student_count").in("id", (cs ?? []).map((c) => c.class_id));
@@ -20,7 +21,7 @@ export default async function TeacherHome() {
 
   return (
     <>
-      <PageHeader title={`Bonjour ${me.first_name}`} subtitle={me.specialty ?? undefined} />
+      <PageHeader title={hello(me.gender, me.last_name)} subtitle={me.specialty ?? undefined} />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Mes classes" value={classIds.length} href="#mes-classes" />
         <Stat label="Mes élèves" value={totalStudents} tone="sky" href="/enseignant/appel" hint="Faire l'appel" />

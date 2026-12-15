@@ -90,7 +90,7 @@ export function MobileSection() {
           </Stagger>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/connexion" className="btn-primary rounded-full px-6 py-3"><Smartphone size={18} aria-hidden /> Se connecter</Link>
-            <Link href="/inscription" className="btn-secondary rounded-full px-6 py-3">Obtenir un compte <ArrowRight size={16} aria-hidden /></Link>
+            <Link href="/espaces" className="btn-secondary rounded-full px-6 py-3">Accéder à mon espace <ArrowRight size={16} aria-hidden /></Link>
           </div>
         </div>
         <Reveal y={40} className="relative mx-auto h-[540px] w-full max-w-md">
@@ -140,7 +140,7 @@ export function ExploreGrid() {
     ["/securite", "Sécurité", "Avec les preuves", ShieldCheck, "bg-ink text-white"],
     ["/tarifs", "Tarifs", "De 50 000 à 250 000 FCFA", Tag],
     ["/demo", "Démonstration", "Essayer en un clic", Presentation, "bg-crimson text-white"],
-    ["/inscription", "Créer un compte", "Établissement ou famille", UserPlus],
+    ["/espaces", "Mon espace", "Parent, élève ou établissement", UserPlus],
     ["/a-propos", "À propos", "Le projet ÉcoleConnect", Users],
   ];
   return (

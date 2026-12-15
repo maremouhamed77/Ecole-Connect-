@@ -1,3 +1,4 @@
+import { DelegatesBox } from "@/components/delegates-box";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui";
@@ -31,6 +32,7 @@ export default async function TeacherClass({ params }: { params: Promise<{ id: s
           </tbody>
         </table>
       </div>
+      <DelegatesBox supabase={supabase} classId={id} students={students} />
     </>
   );
 }

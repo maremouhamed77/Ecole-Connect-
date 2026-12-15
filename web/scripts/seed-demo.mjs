@@ -172,7 +172,7 @@ async function buildSchool({ name, code, city, address, adminEmail, adminName, w
   await member(S, adminId, "admin", "Proviseur");
 
   if (withAccounts) {
-    const secId = await user(`secretariat@${DOMAIN}`, "Secrétariat (démo)", "secretariat");
+    const secId = await user(`secretariat@${DOMAIN}`, "Mariama Ba", "secretariat");
     await member(S, secId, "admin", "Secrétariat");
 
     // Famille Diop : 2 enfants (Tle S2 et 2nde S), un compte parent, un compte élève
@@ -206,14 +206,14 @@ async function main() {
 
   // Formules d'abonnement (tarifs indicatifs, modifiables par le Super Administrateur)
   check(await db.from("plans").upsert([
-    { code: "petit", name: "Petit établissement", monthly_price_xof: 50000, max_students: 300, sort_order: 1, highlighted: false,
-      description: "Pour les collèges et petits lycées privés.",
+    { code: "petit", name: "Jusqu'à 300 élèves", monthly_price_xof: 50000, max_students: 300, sort_order: 1, highlighted: false,
+      description: "Écoles, collèges et petits lycées.",
       features: ["Comptes parents et élèves inclus", "3 comptes administration", "Assistance par e-mail et WhatsApp"] },
-    { code: "moyen", name: "Établissement moyen", monthly_price_xof: 150000, max_students: 1000, sort_order: 2, highlighted: true, description: null,
-      description: "Pour la plupart des lycées publics et privés.",
+    { code: "moyen", name: "De 301 à 1 000 élèves", monthly_price_xof: 150000, max_students: 1000, sort_order: 2, highlighted: true, description: null,
+      description: "La plupart des lycées publics et privés.",
       features: ["Comptes parents et élèves inclus", "10 comptes administration", "Assistance par e-mail et WhatsApp", "Formation de l'équipe à distance"] },
-    { code: "grand", name: "Grand établissement", monthly_price_xof: 250000, max_students: null, sort_order: 3, highlighted: false,
-      description: "Pour les grands lycées et instituts.",
+    { code: "grand", name: "Plus de 1 000 élèves", monthly_price_xof: 250000, max_students: null, sort_order: 3, highlighted: false,
+      description: "Grands lycées, instituts et universités.",
       features: ["Comptes parents et élèves inclus", "Comptes administration illimités", "Assistance par e-mail et WhatsApp", "Formation de l'équipe à distance", "Assistance prioritaire"] },
     { code: "reseau", name: "Réseau d'établissements", monthly_price_xof: null, max_students: null, sort_order: 4, highlighted: false,
       description: "Plusieurs établissements d'un même groupe ou réseau.",
@@ -225,7 +225,7 @@ async function main() {
 
   await buildSchool({
     name: "Lycée Démo ÉcoleConnect", code: "DEMO-LYC", city: "Dakar", address: "Avenue Fictive, Plateau",
-    adminEmail: `proviseur@${DOMAIN}`, adminName: "Fatou Sall (Proviseur démo)", withAccounts: true, nbPerClass: 12,
+    adminEmail: `proviseur@${DOMAIN}`, adminName: "Fatou Sall", withAccounts: true, nbPerClass: 12,
   });
   await buildSchool({
     name: "Institut Démo Plateau", code: "DEMO-INST", city: "Dakar", address: "Rue Fictive, Médina",

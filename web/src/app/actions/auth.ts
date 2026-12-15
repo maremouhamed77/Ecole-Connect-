@@ -8,25 +8,68 @@ import { str } from "@/lib/format";
 
 const GENERIC = "Identifiant ou mot de passe incorrect.";
 
+export type Espace = "parent" | "eleve" | "etablissement";
+export type ProfilEtab = "direction" | "administration" | "enseignant";
+
+const ESPACE_ROLES: Record<string, string[]> = {
+  parent: ["parent"], eleve: ["student"],
+  etablissement: ["admin", "teacher"], direction: ["admin"], administration: ["admin"], enseignant: ["teacher"],
+};
+const ROLE_SPACE_LABEL: Record<string, string> = {
+  parent: "l'Espace parent", student: "l'Espace élève",
+  teacher: "l'Espace établissement, profil Enseignant", admin: "l'Espace établissement, profil Direction ou Administration",
+};
+
+/** Résout un identifiant (e-mail ou nom d'utilisateur) en adresse e-mail. */
+async function resolveEmail(identifier: string): Promise<string | null> {
+  if (identifier.includes("@")) return identifier;
+  const svc = createServiceClient();
+  const { data: p } = await svc.from("profiles").select("id").eq("username", identifier).maybeSingle();
+  if (!p) return null;
+  const { data: u } = await svc.auth.admin.getUserById(p.id);
+  return u.user?.email ?? null;
+}
+
+/**
+ * Cloisonnement des espaces : un parent n'entre que par l'Espace parent, un élève par l'Espace élève,
+ * le personnel par l'Espace établissement avec son profil. Sinon on déconnecte avec un message clair.
+ */
+async function enterSpace(supabase: Awaited<ReturnType<typeof createClient>>, espace: string | null, profil: string | null): Promise<string | null> {
+  const key = espace === "etablissement" && profil ? profil : espace;
+  if (!key || !ESPACE_ROLES[key]) return null;
+  const allowed = ESPACE_ROLES[key];
+  const { data: auth } = await supabase.auth.getUser();
+  const { data: ms } = await supabase.rpc("my_schools");
+  const list = (ms ?? []) as { school_id: string; role: string }[];
+  const { data: prof } = await supabase.from("profiles").select("is_super_admin").eq("id", auth.user!.id).single();
+  const pending = !!auth.user?.user_metadata?.pending_school;
+  const match = list.filter((m) => allowed.includes(m.role));
+  if (match.length === 0 && !(espace === "etablissement" && (prof?.is_super_admin || (pending && profil !== "enseignant")))) {
+    await supabase.auth.signOut();
+    const own = [...new Set(list.map((m) => ROLE_SPACE_LABEL[m.role]).filter(Boolean))];
+    return own.length
+      ? `Ce compte n'a pas accès à cet espace. Connectez-vous plutôt depuis ${own.join(" ou ")}.`
+      : "Ce compte n'a pas accès à cet espace. Vérifiez auprès du secrétariat de votre établissement.";
+  }
+  const store = await cookies();
+  if (match.length === 1) store.set(CONTEXT_COOKIE, `${match[0].school_id}:${match[0].role}`, { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production" });
+  return null;
+}
+
 export async function login(_: ActionState, form: FormData): Promise<ActionState> {
   const identifier = str(form, "identifier")?.toLowerCase();
   const password = (form.get("password") as string) ?? "";
   const remember = form.get("remember") === "on";
+  const espace = str(form, "espace");
+  const profil = str(form, "profil");
   const fields: Record<string, string> = {};
   if (!identifier) fields.identifier = "Saisissez votre adresse e-mail ou votre identifiant.";
   if (!password) fields.password = "Saisissez votre mot de passe.";
   if (Object.keys(fields).length) return { error: "Veuillez compléter le formulaire.", fields };
 
   // Connexion par identifiant (ex. matricule d'élève) : on retrouve l'e-mail côté serveur.
-  let email = identifier!;
-  if (!email.includes("@")) {
-    const svc = createServiceClient();
-    const { data: p } = await svc.from("profiles").select("id").eq("username", email).maybeSingle();
-    if (!p) return { error: GENERIC };
-    const { data: u } = await svc.auth.admin.getUserById(p.id);
-    if (!u.user?.email) return { error: GENERIC };
-    email = u.user.email;
-  }
+  const email = await resolveEmail(identifier!);
+  if (!email) return { error: GENERIC };
 
   const store = await cookies();
   store.set(REMEMBER_COOKIE, remember ? "1" : "0", {
@@ -37,6 +80,43 @@ export async function login(_: ActionState, form: FormData): Promise<ActionState
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: error.message.includes("Invalid") ? GENERIC : "Connexion impossible : " + error.message };
+  const denied = await enterSpace(supabase, espace, profil);
+  if (denied) return { error: denied };
+  redirect("/espace");
+}
+
+/**
+ * « Créer mon compte » pour un parent, un élève ou un membre du personnel : l'établissement a déjà
+ * ouvert la fiche et remis un identifiant et un mot de passe provisoire ; la personne choisit ici
+ * son propre mot de passe. Rien n'est créé sans l'établissement : c'est ce qui garantit le cloisonnement.
+ */
+export async function activateAccount(_: ActionState, form: FormData): Promise<ActionState> {
+  const identifier = str(form, "identifier")?.toLowerCase();
+  const temp = (form.get("temp") as string) ?? "";
+  const pwd = (form.get("password") as string) ?? "";
+  const confirm = (form.get("confirm") as string) ?? "";
+  const espace = str(form, "espace");
+  const profil = str(form, "profil");
+  const fields: Record<string, string> = {};
+  if (!identifier) fields.identifier = "Saisissez l'identifiant remis par l'établissement.";
+  if (!temp) fields.temp = "Saisissez le mot de passe provisoire remis par l'établissement.";
+  if (pwd.length < 8 || !/[0-9]/.test(pwd) || !/[A-Za-z]/.test(pwd)) fields.password = "8 caractères minimum, avec au moins une lettre et un chiffre.";
+  else if (pwd === temp) fields.password = "Choisissez un mot de passe différent du mot de passe provisoire.";
+  if (pwd !== confirm) fields.confirm = "Ressaisissez le même mot de passe.";
+  if (Object.keys(fields).length) return { error: "Veuillez corriger le formulaire.", fields };
+
+  const email = await resolveEmail(identifier!);
+  if (!email) return { error: "Identifiant ou mot de passe provisoire incorrect." };
+  const store = await cookies();
+  store.delete(CONTEXT_COOKIE);
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password: temp });
+  if (error) return { error: "Identifiant ou mot de passe provisoire incorrect." };
+  const denied = await enterSpace(supabase, espace, profil);
+  if (denied) return { error: denied };
+  if (await isDemoUser()) redirect("/espace");
+  const { error: e2 } = await supabase.auth.updateUser({ password: pwd });
+  if (e2) return { error: "Impossible d'enregistrer le mot de passe : " + e2.message };
   redirect("/espace");
 }
 

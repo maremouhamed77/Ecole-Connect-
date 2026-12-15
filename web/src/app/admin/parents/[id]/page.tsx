@@ -1,3 +1,4 @@
+import { CivilityField } from "@/components/civility-field";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { saveParent } from "@/app/admin/actions";
@@ -23,7 +24,7 @@ export default async function ParentPage({ params }: { params: Promise<{ id: str
           <section className="card">
             <Form action={saveParent} className="grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="id" value={id} />
-              <Field name="first_name" label="Prénom" required defaultValue={p.first_name} />
+              <CivilityField defaultValue={p.civility} /><Field name="first_name" label="Prénom" required defaultValue={p.first_name} />
               <Field name="last_name" label="Nom" required defaultValue={p.last_name} />
               <Field name="phone" label="Téléphone" defaultValue={p.phone} /><Field name="email" label="E-mail" type="email" defaultValue={p.email} />
               <Field name="profession" label="Profession" defaultValue={p.profession} />

@@ -1,3 +1,4 @@
+import { CivilityField } from "@/components/civility-field";
 import { redirect } from "next/navigation";
 import { updatePassword } from "@/app/actions/auth";
 import { updateProfile } from "@/app/actions/profile";
@@ -24,7 +25,7 @@ export default async function Profil() {
             {s.profile?.username && <div><dt className="inline text-slate-500">Identifiant : </dt><dd className="inline font-mono">{s.profile.username}</dd></div>}
           </dl>
           <Form action={updateProfile} className="space-y-3">
-            <Field name="full_name" label="Nom complet" required defaultValue={s.profile?.full_name} />
+            {s.active?.role !== "student" && <CivilityField defaultValue={s.profile?.civility} />}<Field name="full_name" label="Prénom et nom" required defaultValue={s.profile?.full_name} />
             <Field name="phone" label="Téléphone" defaultValue={s.profile?.phone} />
             <Submit>Enregistrer</Submit>
           </Form>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Reveal } from "./motion";
 import { Logo } from "./ui";
+import { AutoCloseDetails } from "./auto-close-details";
 
 const YEAR = new Date().getFullYear();
 
@@ -13,28 +14,41 @@ export const NAV_SITE = [
   { href: "/contact", label: "Contact" },
 ];
 
+export const SPACES = [
+  { href: "/espaces/parent", label: "Espace parent" },
+  { href: "/espaces/eleve", label: "Espace élève" },
+  { href: "/espaces/etablissement", label: "Espace établissement" },
+];
+const NAV_TOP = NAV_SITE.filter((n) => n.href !== "/demo" && n.href !== "/a-propos");
+
 export function SiteHeader({ loggedIn }: { loggedIn: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-night/80 text-white backdrop-blur-lg">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3">
         <Link href="/" aria-label="Accueil ÉcoleConnect"><Logo light size={34} /></Link>
-        <nav className="hidden items-center gap-7 whitespace-nowrap text-sm text-white/75 xl:flex">
-          {NAV_SITE.map((n) => <Link key={n.href} href={n.href} className="transition hover:text-white">{n.label}</Link>)}
+        <nav className="hidden items-center gap-6 whitespace-nowrap text-sm text-white/75 xl:flex">
+          {NAV_TOP.map((n) => <Link key={n.href} href={n.href} className="transition hover:text-white">{n.label}</Link>)}
         </nav>
-        <div className="hidden items-center gap-3 whitespace-nowrap xl:flex">
-          <Link href={loggedIn ? "/espace" : "/connexion"} className="text-sm font-medium text-white/80 hover:text-white">{loggedIn ? "Mon espace" : "Se connecter"}</Link>
-          {!loggedIn && <Link href="/inscription" className="rounded-full px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/10">Créer un compte</Link>}
-          <Link href="/demo" className="rounded-full bg-crimson px-5 py-2.5 text-sm font-semibold shadow-lg shadow-crimson/30 transition hover:brightness-110">Essayer la démo</Link>
+        <div className="hidden items-center gap-2 whitespace-nowrap xl:flex">
+          {loggedIn ? (
+            <Link href="/espace" className="rounded-full px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 hover:bg-white/10">Mon espace</Link>
+          ) : SPACES.map((n) => (
+            <Link key={n.href} href={n.href} className="rounded-full px-3.5 py-2 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/10">{n.label}</Link>
+          ))}
+          <Link href="/demo" className="ml-1 rounded-full bg-crimson px-5 py-2.5 text-sm font-semibold shadow-lg shadow-crimson/30 transition hover:brightness-110">Essayer la démo</Link>
         </div>
-        <details className="relative xl:hidden">
+        <AutoCloseDetails className="relative xl:hidden">
           <summary className="cursor-pointer list-none rounded-lg bg-white/10 px-3 py-2 text-sm">Menu</summary>
-          <div className="absolute right-0 mt-2 w-64 space-y-1 rounded-2xl bg-night p-3 shadow-2xl ring-1 ring-white/10">
+          <div className="absolute right-0 mt-2 max-h-[80dvh] w-72 overflow-y-auto rounded-2xl bg-night p-3 shadow-2xl ring-1 ring-white/10">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">{loggedIn ? "Mon compte" : "Mon espace"}</p>
+            {loggedIn ? (
+              <Link href="/espace" className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white/10">Mon espace</Link>
+            ) : SPACES.map((n) => <Link key={n.href} href={n.href} className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white/10">{n.label}</Link>)}
+            <p className="mt-2 border-t border-white/10 px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">Découvrir</p>
             {NAV_SITE.map((n) => <Link key={n.href} href={n.href} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">{n.label}</Link>)}
-            <Link href={loggedIn ? "/espace" : "/connexion"} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">{loggedIn ? "Mon espace" : "Se connecter"}</Link>
-            {!loggedIn && <Link href="/inscription" className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white/10">Créer un compte</Link>}
             <Link href="/demo" className="mt-2 block rounded-full bg-crimson px-4 py-2.5 text-center text-sm font-semibold">Essayer la démo</Link>
           </div>
-        </details>
+        </AutoCloseDetails>
       </div>
     </header>
   );

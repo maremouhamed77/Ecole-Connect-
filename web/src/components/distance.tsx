@@ -66,7 +66,7 @@ export function WorkCard({ w, status, href, extra, action }: {
               {[w.kind === "devoir" ? "Devoir" : "Ressource", w.classes?.name, w.subjects?.name, tName(w.teachers)].filter(Boolean).join(" · ")}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Publié le {fmtShort(w.created_at)}{w.due_at && <> · <strong className="text-slate-700">à rendre avant le {fmtShort(w.due_at)}</strong></>}
+              {w.delegate_id ? `Noté par ${w.delegate ? `${w.delegate.first_name} ${w.delegate.last_name.charAt(0)}.` : "la"} (délégation de classe) le ` : "Publié le "}{fmtShort(w.created_at)}{w.due_at && <> · <strong className="text-slate-700">à rendre avant le {fmtShort(w.due_at)}</strong></>}
             </p>
           </div>
         </div>
@@ -91,4 +91,4 @@ export function SectionTitle({ children, count }: { children: React.ReactNode; c
 }
 
 export const SESSION_SELECT = "id, title, starts_at, duration_min, meeting_url, notes, cancelled, class_id, classes(name), subjects(name), teachers(first_name, last_name)";
-export const WORK_SELECT = "id, kind, title, body, link_url, due_at, created_at, class_id, classes(name), subjects(name), teachers(first_name, last_name)";
+export const WORK_SELECT = "id, kind, title, body, link_url, due_at, created_at, class_id, delegate_id, classes(name), subjects(name), teachers(first_name, last_name), delegate:students!assignments_delegate_id_fkey(first_name, last_name)";

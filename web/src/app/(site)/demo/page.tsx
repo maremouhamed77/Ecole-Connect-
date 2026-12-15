@@ -128,7 +128,7 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ i
         <div className="mx-auto mt-12 flex max-w-6xl flex-col items-center gap-4 px-5 text-center">
           <p className="text-white/70">Convaincu ? Mettez ÉcoleConnect en place dans votre établissement.</p>
           <div className="flex flex-wrap justify-center gap-3">
-            <Link href="/inscription" className="rounded-full bg-white px-6 py-3 font-bold text-ink transition hover:bg-white/90">Créer un compte</Link>
+            <Link href="/inscription/ecole" className="rounded-full bg-white px-6 py-3 font-bold text-ink transition hover:bg-white/90">Inscrire mon établissement</Link>
             <Link href="/contact" className="inline-flex items-center gap-2 rounded-full px-6 py-3 font-semibold ring-1 ring-white/25 transition hover:bg-white/10">
               <CalendarDays className="size-4" /> Parler à l&apos;équipe
             </Link>

@@ -1,3 +1,4 @@
+import { DelegatesBox } from "@/components/delegates-box";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { removeClassSubject, saveClass, saveClassSubject, setClassArchived } from "@/app/admin/actions";
@@ -121,6 +122,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
           </section>
         </div>
       </div>
+      <DelegatesBox supabase={supabase} classId={id} students={students} />
     </>
   );
 }

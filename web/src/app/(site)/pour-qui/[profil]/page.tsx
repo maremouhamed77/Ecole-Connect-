@@ -32,7 +32,7 @@ export default async function Profile({ params }: { params: Promise<{ profil: st
               <ul className="mt-6 space-y-3">{a.points.map((p) => <li key={p} className="flex gap-3 text-lg text-slate-700"><Check size={22} className="mt-0.5 shrink-0 text-turquoise" aria-hidden />{p}</li>)}</ul>
               <div className="mt-10 flex flex-wrap gap-3">
                 <Link href="/demo" className="btn-primary rounded-full px-6 py-3">Essayer cet espace</Link>
-                <Link href="/inscription" className="btn-secondary rounded-full px-6 py-3">Obtenir un compte</Link>
+                <Link href="/espaces" className="btn-secondary rounded-full px-6 py-3">Accéder à mon espace</Link>
               </div>
             </div>
             <div className={"overflow-hidden rounded-3xl bg-gradient-to-br p-1.5 shadow-2xl " + a.color}>

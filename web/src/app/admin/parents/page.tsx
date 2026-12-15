@@ -1,3 +1,4 @@
+import { CivilityField } from "@/components/civility-field";
 import Link from "next/link";
 import { saveParent } from "@/app/admin/actions";
 import { Field, Form, Submit } from "@/components/form";
@@ -21,7 +22,7 @@ export default async function Parents({ searchParams }: { searchParams: Promise<
       <details className="card mb-4">
         <summary className="cursor-pointer font-semibold text-navy">+ Ajouter un parent</summary>
         <Form action={saveParent} className="mt-4 grid gap-3 sm:grid-cols-3">
-          <Field name="first_name" label="Prénom" required /><Field name="last_name" label="Nom" required />
+          <CivilityField /><Field name="first_name" label="Prénom" required /><Field name="last_name" label="Nom" required />
           <Field name="phone" label="Téléphone" placeholder="+221 …" /><Field name="email" label="E-mail" type="email" />
           <Field name="profession" label="Profession" />
           <div className="flex items-end"><Submit>Créer</Submit></div>
