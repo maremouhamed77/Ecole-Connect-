@@ -21,6 +21,18 @@ export function jitsiUrl(schoolCode: string) {
   return `https://meet.jit.si/EcoleConnect-${schoolCode.replace(/[^A-Za-z0-9]/g, "")}-${id}`;
 }
 
+/**
+ * Lien d'entrée dans la salle. Pour Jitsi : reste dans le navigateur du téléphone (pas d'application à installer),
+ * nom déjà rempli. Les autres liens (Meet, Zoom, Teams…) sont ouverts tels quels.
+ */
+export function roomLink(url: string, displayName?: string | null) {
+  if (!/^https:\/\/meet\.jit\.si\//.test(url)) return url;
+  const base = url.split("#")[0];
+  const cfg = ["config.disableDeepLinking=true", "config.prejoinConfig.enabled=true"];
+  if (displayName) cfg.push(`userInfo.displayName=${encodeURIComponent(JSON.stringify(displayName))}`);
+  return `${base}#${cfg.join("&")}`;
+}
+
 /** Date + heure saisies (heure de Dakar, UTC+0) en horodatage ISO. */
 export function toIso(date: string | null, time: string | null) {
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;

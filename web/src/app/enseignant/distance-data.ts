@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth";
 /** Enseignant connecté + ses couples classe/matière (pour les formulaires). */
 export async function teacherContext() {
   const ctx = await requireRole("teacher");
-  const { data: me } = await ctx.supabase.from("teachers").select("id, first_name").eq("school_id", ctx.schoolId).eq("user_id", ctx.user.id).maybeSingle();
+  const { data: me } = await ctx.supabase.from("teachers").select("id, first_name, last_name").eq("school_id", ctx.schoolId).eq("user_id", ctx.user.id).maybeSingle();
   const { data: cs } = me
     ? await ctx.supabase.from("class_subjects").select("class_id, subject_id, classes(name), subjects(name)").eq("teacher_id", me.id)
     : { data: [] };

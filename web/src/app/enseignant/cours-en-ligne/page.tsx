@@ -3,7 +3,7 @@ import { cancelSession, createSession } from "@/app/actions/distance";
 import { SESSION_SELECT, SectionTitle, SessionCard } from "@/components/distance";
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { Empty, PageHeader } from "@/components/ui";
-import { sessionState, todayDakar, type SessionRow, daysAgoIso } from "@/lib/distance";
+import { roomLink, sessionState, todayDakar, type SessionRow, daysAgoIso } from "@/lib/distance";
 import { teacherContext } from "../distance-data";
 
 export const metadata = { title: "Cours en ligne" };
@@ -54,12 +54,22 @@ export default async function TeacherOnline() {
         )}
       </section>
 
+      <div className="mt-6 rounded-2xl bg-sky-100 p-4 text-sm text-slate-700 ring-1 ring-sky-200">
+        <p className="font-semibold text-navy">Comment se passe un cours avec la salle Jitsi gratuite ?</p>
+        <ol className="mt-2 list-decimal space-y-1 pl-5">
+          <li>À l&apos;heure du cours, touchez « Ouvrir la salle ». Elle s&apos;ouvre dans le navigateur, sans application à installer.</li>
+          <li>Jitsi vous demande de vous identifier comme organisateur avec un compte Google ou Microsoft : touchez « Se connecter ». Cela ne vous est demandé qu&apos;une fois.</li>
+          <li>Vos élèves entrent ensuite sans compte, avec le bouton « Rejoindre le cours » de leur espace. Leur présence est notée automatiquement.</li>
+        </ol>
+        <p className="mt-2 text-slate-500">Vous préférez Google Meet, Zoom ou Teams ? Choisissez « J&apos;utilise mon lien » et collez votre lien.</p>
+      </div>
+
       <SectionTitle count={upcoming.length}>À venir et en cours</SectionTitle>
       {!upcoming.length ? <Empty>Aucun cours programmé.</Empty> : (
         <ul className="space-y-3">
           {upcoming.map((s) => (
             <SessionCard key={s.id} s={s} action={<>
-              <a href={s.meeting_url} target="_blank" rel="noopener noreferrer" className="btn-primary">Ouvrir la salle</a>
+              <a href={roomLink(s.meeting_url, `${me.first_name} ${me.last_name ?? ""}`.trim())} target="_blank" rel="noopener noreferrer" className="btn-primary">Ouvrir la salle</a>
               <ConfirmAction action={cancelSession} label="Annuler" confirmLabel="Confirmer l'annulation" hidden={{ id: s.id }} />
             </>} />
           ))}

@@ -29,6 +29,9 @@ export default async function StudentOnline({ searchParams }: { searchParams: Pr
     <>
       <PageHeader title="Cours en ligne" subtitle={`Classe ${me.className} · rejoignez vos cours en direct depuis votre téléphone`} />
       {info && INFO[info] && <p role="status" className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">{INFO[info]}</p>}
+      <p className="mb-4 rounded-xl bg-sky-100 px-4 py-3 text-sm text-slate-700 ring-1 ring-sky-200">
+        Le cours s&apos;ouvre dans votre navigateur, sans compte ni application. Si la page affiche « en attente de l&apos;organisateur », votre enseignant n&apos;a pas encore ouvert la salle : restez sur la page, vous entrerez dès qu&apos;il arrive.
+      </p>
       <SectionTitle count={live.length}>En ce moment</SectionTitle>
       {!live.length ? <Empty>Aucun cours en direct pour l&apos;instant.</Empty> : (
         <ul className="space-y-3">{live.map((s) => <SessionCard key={s.id} s={s} action={<JoinButton s={s} joined={joined.has(s.id)} />} />)}</ul>
