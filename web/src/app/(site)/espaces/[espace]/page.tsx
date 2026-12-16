@@ -5,20 +5,20 @@ import { activateAccount, login } from "@/app/actions/auth";
 import { Field, Form, Submit } from "@/components/form";
 import { getSession } from "@/lib/auth";
 
-type Cfg = { title: string; eyebrow: string; subtitle: string; icon: LucideIcon; idHint: string; who: string };
+type Cfg = { g: string; title: string; eyebrow: string; subtitle: string; icon: LucideIcon; idHint: string; who: string };
 const SPACES: Record<string, Cfg> = {
   parent: {
-    title: "Espace parent", eyebrow: "Familles", icon: HeartHandshake, who: "parent",
+    g: "from-[#8B5CF6] to-[#4C1D95]", title: "Espace parent", eyebrow: "Familles", icon: HeartHandshake, who: "parent",
     subtitle: "Notes, absences, emploi du temps, devoirs et informations de l'école : suivez la scolarité de vos enfants.",
     idHint: "Votre adresse e-mail ou l'identifiant remis par l'école (ex. fatou.diop).",
   },
   eleve: {
-    title: "Espace élève", eyebrow: "Élèves", icon: GraduationCap, who: "élève",
+    g: "from-[#38BDF8] to-[#0B4A8B]", title: "Espace élève", eyebrow: "Élèves", icon: GraduationCap, who: "élève",
     subtitle: "Tes notes, ton emploi du temps, le travail à faire et les cours en ligne de ta classe.",
     idHint: "Ton identifiant (ex. awa.diop) ou ton adresse e-mail.",
   },
   etablissement: {
-    title: "Espace établissement", eyebrow: "Direction · Administration · Enseignants", icon: Building2, who: "membre du personnel",
+    g: "from-[#FB923C] to-[#065F46]", title: "Espace établissement", eyebrow: "Direction · Administration · Enseignants", icon: Building2, who: "membre du personnel",
     subtitle: "L'espace de travail de l'équipe : choisissez d'abord votre profil.",
     idHint: "Votre adresse e-mail professionnelle ou l'identifiant remis par l'établissement.",
   },
@@ -53,7 +53,7 @@ export default async function Espace({ params, searchParams }: {
       <section className="relative overflow-hidden pt-12 pb-8 sm:pt-16">
         <div aria-hidden className="pointer-events-none absolute -top-40 left-1/3 h-[28rem] w-[28rem] rounded-full bg-crimson/20 blur-[120px]" />
         <div className="relative mx-auto max-w-3xl px-5 text-center">
-          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-crimson to-[#7A0A16] ring-4 ring-white/10"><Icon size={28} aria-hidden /></span>
+          <span className={"mx-auto grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br ring-4 ring-white/10 " + cfg.g}><Icon size={28} aria-hidden /></span>
           <p className="mt-5 text-xs font-bold tracking-[.25em] text-crimson uppercase">{cfg.eyebrow}</p>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-5xl">{cfg.title}</h1>
           <p className="mx-auto mt-4 max-w-xl text-base text-white/70 sm:text-lg">{cfg.subtitle}</p>

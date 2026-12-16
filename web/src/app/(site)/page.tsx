@@ -1,19 +1,17 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, ClipboardCheck, FolderOpen, Fingerprint, LineChart, Lock, MessagesSquare, ScrollText, Smartphone, Users, Wallet } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, Fingerprint, Lock, ScrollText, Smartphone, Users } from "lucide-react";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { HeroCarousel } from "@/components/hero-carousel";
-import { DistanceBand, ExploreGrid, MobileSection, PHOTOS, SenegalSchools } from "@/components/photos";
+import { PHOTOS, SenegalSchools } from "@/components/photos";
+import { ProfileTiles } from "@/components/profile-tiles";
 import { SectionNav } from "@/components/quick-nav";
-import { ProductTabs } from "@/components/product-tabs";
-import { CtaBand, Glow, SectionTitle } from "@/components/site";
+import { CtaBand, SectionTitle } from "@/components/site";
 import { fmtXof } from "@/lib/format";
 import { publicPlans } from "@/lib/plans";
-import { MODULES, PROBLEMS } from "@/lib/site-content";
+import { MODULES } from "@/lib/site-content";
 
 export const metadata = { title: { absolute: "ÉcoleConnect · L'école de demain commence aujourd'hui" } };
 
-const PROBLEM_MODULE = ["eleves", "communication", "notes", "absences", "finances"];
-const ICONS = [FolderOpen, MessagesSquare, LineChart, ClipboardCheck, Wallet];
 
 export default async function Home() {
   const plans = await publicPlans();
@@ -77,72 +75,13 @@ export default async function Home() {
         </Stagger>
       </section>
 
-      <ExploreGrid />
+      <ProfileTiles />
       <SectionNav links={[
-        { id: "explorer", label: "Accès rapide" }, { id: "ecoles", label: "Écoles du Sénégal" }, { id: "decouvrir", label: "Le constat" }, { id: "plateforme", label: "La plateforme" },
-        { id: "mobile", label: "Sur téléphone" }, { id: "distance", label: "À distance" }, { id: "demarrer", label: "Démarrer" },
+        { id: "explorer", label: "Les 4 profils" }, { id: "ecoles", label: "Écoles du Sénégal" },
         { id: "securite", label: "Sécurité" }, { id: "tarifs", label: "Tarifs" },
       ]} />
       <SenegalSchools />
 
-      {/* PROBLÈMES → RÉPONSES */}
-      <section id="decouvrir" className="bg-slate-50 py-24">
-        <div className="mx-auto max-w-7xl px-5">
-          <SectionTitle eyebrow="Le constat" title="Ce qui complique la vie des établissements" subtitle="Et la réponse qu'apporte ÉcoleConnect à chacun de ces problèmes." />
-          <Stagger className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-6">
-            {PROBLEMS.map((p, i) => (
-              <StaggerItem hover key={p.pb} className={i < 2 ? "lg:col-span-3" : "lg:col-span-2"}>
-                <Link href={`/fonctionnalites/${PROBLEM_MODULE[i]}`} className="group flex h-full flex-col rounded-3xl bg-white/80 p-7 shadow-sm ring-1 ring-slate-200 backdrop-blur transition duration-200 hover:shadow-xl hover:ring-electric/40">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-electric/10 to-turquoise/10 text-electric">{(() => { const I = ICONS[i]; return <I size={22} aria-hidden />; })()}</div>
-                  <p className="mt-5 text-sm font-medium text-slate-500">{p.pb}</p>
-                  <p className="mt-2 flex-1 text-lg font-semibold text-night">{p.sol}</p>
-                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-crimson">Voir la fonctionnalité <ArrowRight size={15} className="transition group-hover:translate-x-1" aria-hidden /></span>
-                </Link>
-              </StaggerItem>
-            ))}
-            <StaggerItem className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-gradient-to-br from-navy-600 to-electric p-7 text-white shadow-xl md:col-span-2 lg:col-span-6">
-              <div><p className="text-sm text-white/80">Un seul outil</p>
-              <p className="mt-1 text-2xl font-bold">Administration, enseignants, parents et élèves connectés.</p></div>
-              <Link href="/pour-qui" className="inline-flex rounded-full bg-white/15 px-5 py-2.5 items-center gap-1.5 font-semibold underline-offset-4 hover:underline">Voir pour qui <ArrowRight size={16} aria-hidden /></Link>
-            </StaggerItem>
-          </Stagger>
-        </div>
-      </section>
-
-      {/* APERÇU PRODUIT */}
-      <section id="plateforme" className="relative overflow-hidden bg-night py-24 text-white">
-        <Glow />
-        <div className="relative mx-auto max-w-7xl px-5">
-          <SectionTitle dark eyebrow="La plateforme" title="Un espace pensé pour chacun" subtitle="Chaque profil a son tableau de bord, ses menus et ses autorisations." />
-          <div className="mt-12"><ProductTabs /></div>
-        </div>
-      </section>
-
-      <MobileSection />
-      <DistanceBand />
-
-      {/* COMMENT ÇA MARCHE */}
-      <section id="demarrer" className="py-24">
-        <div className="mx-auto max-w-7xl px-5">
-          <SectionTitle eyebrow="Démarrer" title="De la démonstration à la rentrée" />
-          <Stagger as="ol" className="mt-14 grid gap-6 md:grid-cols-4">
-            {[
-              ["Demande", "Vous demandez une démonstration ou une inscription depuis ce site."],
-              ["Démonstration", "Nous vous présentons la plateforme et répondons à vos questions."],
-              ["Configuration", "Un assistant guide la création des classes, matières, enseignants et l'import des élèves."],
-              ["Utilisation", "Enseignants, parents et élèves reçoivent leurs accès."],
-            ].map(([t, d], i) => (
-              <StaggerItem as="li" hover key={t} className="relative rounded-3xl bg-white p-6 ring-1 ring-slate-200">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-night font-bold text-white">{i + 1}</span>
-                <p className="mt-4 text-lg font-semibold text-night">{t}</p>
-                <p className="mt-2 text-sm text-slate-600">{d}</p>
-              </StaggerItem>
-            ))}
-          </Stagger>
-        </div>
-      </section>
-
-      {/* SÉCURITÉ */}
       <section id="securite" className="bg-slate-50 py-24">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 lg:grid-cols-2">
           <SectionTitle center={false} eyebrow="Confiance" title="Les données de vos élèves restent les vôtres"
@@ -171,7 +110,7 @@ export default async function Home() {
       {/* TARIFS (aperçu dynamique) */}
       <section id="tarifs" className="py-24">
         <div className="mx-auto max-w-7xl px-5">
-          <SectionTitle eyebrow="Tarifs" title="Un abonnement par établissement" subtitle="De 50 000 à 250 000 FCFA par mois selon la taille. L'accès des parents et des élèves est toujours inclus, sans frais individuels." />
+          <SectionTitle eyebrow="Tarifs" title="Un abonnement par établissement" subtitle="De 50 000 à 250 000 FCFA par mois selon le nombre d'élèves. L'accès des parents et des élèves est toujours inclus, sans frais individuels." />
           <Stagger className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {plans.map((p) => (
               <StaggerItem hover key={p.id}>

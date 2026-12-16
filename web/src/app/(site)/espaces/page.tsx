@@ -4,9 +4,9 @@ import { ArrowRight, Building2, GraduationCap, HeartHandshake } from "lucide-rea
 export const metadata = { title: "Choisir mon espace", description: "Espace parent, espace élève ou espace établissement : chacun son entrée." };
 
 const CARDS = [
-  { href: "/espaces/parent", title: "Espace parent", text: "Suivre les notes, absences et devoirs de mes enfants.", icon: HeartHandshake },
-  { href: "/espaces/eleve", title: "Espace élève", text: "Mes notes, mon emploi du temps, le travail à faire.", icon: GraduationCap },
-  { href: "/espaces/etablissement", title: "Espace établissement", text: "Direction, administration et enseignants.", icon: Building2 },
+  { href: "/espaces/parent", title: "Espace parent", text: "Suivre les notes, absences et devoirs de mes enfants.", icon: HeartHandshake, g: "from-[#8B5CF6] to-[#4C1D95]" },
+  { href: "/espaces/eleve", title: "Espace élève", text: "Mes notes, mon emploi du temps, le travail à faire.", icon: GraduationCap, g: "from-[#38BDF8] to-[#0B4A8B]" },
+  { href: "/espaces/etablissement", title: "Espace établissement", text: "Direction, administration et enseignants.", icon: Building2, g: "from-[#FB923C] to-[#065F46]" },
 ];
 
 export default function Espaces() {
@@ -24,7 +24,7 @@ export default function Espaces() {
         <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 px-5 md:grid-cols-3">
           {CARDS.map((c) => (
             <Link key={c.href} href={c.href} className="group flex min-w-0 flex-col rounded-3xl bg-[#0E1A38] p-6 ring-1 ring-white/10 transition hover:-translate-y-1 hover:ring-crimson">
-              <span className="grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-crimson to-[#7A0A16] ring-4 ring-white/10"><c.icon size={24} aria-hidden /></span>
+              <span className={"grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br ring-4 ring-white/10 " + c.g}><c.icon size={24} aria-hidden /></span>
               <span className="mt-4 text-xl font-bold">{c.title}</span>
               <span className="mt-1 text-sm text-white/65">{c.text}</span>
               <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold">Se connecter ou créer un compte <ArrowRight size={16} aria-hidden className="transition group-hover:translate-x-1" /></span>
