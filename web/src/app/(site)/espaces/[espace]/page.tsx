@@ -8,17 +8,17 @@ import { getSession } from "@/lib/auth";
 type Cfg = { g: string; title: string; eyebrow: string; subtitle: string; icon: LucideIcon; idHint: string; who: string };
 const SPACES: Record<string, Cfg> = {
   parent: {
-    g: "from-[#8B5CF6] to-[#4C1D95]", title: "Espace parent", eyebrow: "Familles", icon: HeartHandshake, who: "parent",
+    g: "from-[#2563EB] to-[#7C5CFF]", title: "Espace parent", eyebrow: "Familles", icon: HeartHandshake, who: "parent",
     subtitle: "Notes, absences, emploi du temps, devoirs et informations de l'école : suivez la scolarité de vos enfants.",
     idHint: "Votre adresse e-mail ou l'identifiant remis par l'école (ex. fatou.diop).",
   },
   eleve: {
-    g: "from-[#38BDF8] to-[#0B4A8B]", title: "Espace élève", eyebrow: "Élèves", icon: GraduationCap, who: "élève",
+    g: "from-[#19C3B1] to-[#2563EB]", title: "Espace élève", eyebrow: "Élèves", icon: GraduationCap, who: "élève",
     subtitle: "Tes notes, ton emploi du temps, le travail à faire et les cours en ligne de ta classe.",
     idHint: "Ton identifiant (ex. awa.diop) ou ton adresse e-mail.",
   },
   etablissement: {
-    g: "from-[#FB923C] to-[#065F46]", title: "Espace établissement", eyebrow: "Direction · Administration · Enseignants", icon: Building2, who: "membre du personnel",
+    g: "from-[#E11D2E] to-[#F97316]", title: "Espace établissement", eyebrow: "Direction · Administration · Enseignants", icon: Building2, who: "membre du personnel",
     subtitle: "L'espace de travail de l'équipe : choisissez d'abord votre profil.",
     idHint: "Votre adresse e-mail professionnelle ou l'identifiant remis par l'établissement.",
   },

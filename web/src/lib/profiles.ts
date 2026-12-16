@@ -10,7 +10,7 @@ export const PROFILES: {
 }[] = [
   {
     key: "parents", label: "Parents", short: "Suivre la scolarité de ses enfants", space: "/espaces/parent", spaceLabel: "Espace parent", rights: "Consulte et justifie",
-    gradient: "from-[#8B5CF6] to-[#4C1D95]", solid: "bg-[#7C3AED]", soft: "bg-[#7C3AED]/10", ring: "ring-[#7C3AED]/40", text: "text-[#7C3AED]",
+    gradient: "from-[#2563EB] to-[#7C5CFF]", solid: "bg-[#7C5CFF]", soft: "bg-[#7C5CFF]/10", ring: "ring-[#7C5CFF]/40", text: "text-[#6D4AFF]",
     features: [
       { title: "Notes et moyennes", text: "Chaque note dès sa saisie, avec la moyenne de la classe.", slug: "notes", icon: "notes" },
       { title: "Absences et retards", text: "Prévenu tout de suite, justification en ligne.", slug: "absences", icon: "absences" },
@@ -24,7 +24,7 @@ export const PROFILES: {
   },
   {
     key: "eleves", label: "Élèves", short: "Son parcours scolaire au clair", space: "/espaces/eleve", spaceLabel: "Espace élève", rights: "Consulte et rend ses devoirs",
-    gradient: "from-[#38BDF8] to-[#0B4A8B]", solid: "bg-[#0EA5E9]", soft: "bg-[#0EA5E9]/10", ring: "ring-[#0EA5E9]/40", text: "text-[#0284C7]",
+    gradient: "from-[#19C3B1] to-[#2563EB]", solid: "bg-[#19C3B1]", soft: "bg-[#19C3B1]/10", ring: "ring-[#19C3B1]/40", text: "text-[#0E9F90]",
     features: [
       { title: "Emploi du temps", text: "Ses cours de la semaine, avec les salles.", slug: "emplois-du-temps", icon: "edt" },
       { title: "Mes notes", text: "Ses notes et ses moyennes par matière.", slug: "notes", icon: "notes" },
@@ -37,7 +37,7 @@ export const PROFILES: {
   },
   {
     key: "enseignants", label: "Enseignants", short: "L'appel, les notes et les devoirs", space: "/espaces/etablissement?profil=enseignant", spaceLabel: "Espace établissement", rights: "Saisit et modifie (ses classes)",
-    gradient: "from-[#34D399] to-[#065F46]", solid: "bg-[#10B981]", soft: "bg-[#10B981]/10", ring: "ring-[#10B981]/40", text: "text-[#059669]",
+    gradient: "from-[#10B981] to-[#19C3B1]", solid: "bg-[#10B981]", soft: "bg-[#10B981]/10", ring: "ring-[#10B981]/40", text: "text-[#059669]",
     features: [
       { title: "Faire l'appel", text: "En quelques secondes, depuis le téléphone.", slug: "absences", icon: "absences" },
       { title: "Saisir les notes", text: "Évaluations, moyennes calculées toutes seules.", slug: "notes", icon: "notes" },
@@ -51,7 +51,7 @@ export const PROFILES: {
   },
   {
     key: "administration", label: "Administration", short: "Piloter tout l'établissement", space: "/espaces/etablissement?profil=direction", spaceLabel: "Espace établissement", rights: "Gère et modifie tout",
-    gradient: "from-[#FB923C] to-[#9A3412]", solid: "bg-[#F97316]", soft: "bg-[#F97316]/10", ring: "ring-[#F97316]/40", text: "text-[#EA580C]",
+    gradient: "from-[#E11D2E] to-[#F97316]", solid: "bg-[#E11D2E]", soft: "bg-[#E11D2E]/10", ring: "ring-[#E11D2E]/40", text: "text-[#E11D2E]",
     features: [
       { title: "Élèves", text: "Dossiers, inscriptions, import Excel.", slug: "eleves", icon: "eleves" },
       { title: "Enseignants", text: "Fiches, classes et matières attribuées.", slug: "enseignants", icon: "enseignants" },

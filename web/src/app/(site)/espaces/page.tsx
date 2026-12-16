@@ -4,9 +4,9 @@ import { ArrowRight, Building2, GraduationCap, HeartHandshake } from "lucide-rea
 export const metadata = { title: "Choisir mon espace", description: "Espace parent, espace élève ou espace établissement : chacun son entrée." };
 
 const CARDS = [
-  { href: "/espaces/parent", title: "Espace parent", text: "Suivre les notes, absences et devoirs de mes enfants.", icon: HeartHandshake, g: "from-[#8B5CF6] to-[#4C1D95]" },
-  { href: "/espaces/eleve", title: "Espace élève", text: "Mes notes, mon emploi du temps, le travail à faire.", icon: GraduationCap, g: "from-[#38BDF8] to-[#0B4A8B]" },
-  { href: "/espaces/etablissement", title: "Espace établissement", text: "Direction, administration et enseignants.", icon: Building2, g: "from-[#FB923C] to-[#065F46]" },
+  { href: "/espaces/parent", title: "Espace parent", text: "Suivre les notes, absences et devoirs de mes enfants.", icon: HeartHandshake, g: "from-[#2563EB] to-[#7C5CFF]" },
+  { href: "/espaces/eleve", title: "Espace élève", text: "Mes notes, mon emploi du temps, le travail à faire.", icon: GraduationCap, g: "from-[#19C3B1] to-[#2563EB]" },
+  { href: "/espaces/etablissement", title: "Espace établissement", text: "Direction, administration et enseignants.", icon: Building2, g: "from-[#E11D2E] to-[#F97316]" },
 ];
 
 export default function Espaces() {
