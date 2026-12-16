@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AutoCloseDetails } from "./auto-close-details";
+import { SPACE_THEME, spaceBadges } from "@/lib/badges";
 import {
   BarChart3, BookOpen, CalendarDays, ClipboardCheck, CreditCard, FileText, GraduationCap, HeartHandshake, Home, Inbox, KeyRound,
   LayoutDashboard, LifeBuoy, ListChecks, LogOut, Megaphone, NotebookPen, Receipt, ScrollText, Settings, ShieldCheck, Tags, UserCog,
@@ -123,13 +124,15 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
     // eslint-disable-next-line @next/next/no-img-element
     ? <img src={schoolLogo} alt="" width={size} height={size} style={{ width: size, height: size }} className="shrink-0 rounded-xl bg-white object-contain p-1" />
     : <span aria-hidden style={{ width: size, height: size }} className="grid shrink-0 place-items-center rounded-xl bg-electric text-sm font-bold text-white ring-1 ring-white/20">{initials}</span>;
-  const shortcuts = items.slice(1).filter((i) => !i.soon).slice(0, 8).map((i) => {
+  const theme = SPACE_THEME[space];
+  const badges = await spaceBadges(s, space, ms?.school_id ?? null);
+  const shortcuts = items.slice(1).filter((i) => !i.soon).map((i) => {
     const I = ICON[i.href] ?? LayoutDashboard;
-    return { href: i.href, label: i.label, icon: <I size={24} strokeWidth={1.9} aria-hidden /> };
+    return { href: i.href, label: i.label, icon: <I size={24} strokeWidth={1.9} aria-hidden />, badge: badges[i.href] };
   });
   const tabs = TABS[space].map(([href, label]) => {
     const I = ICON[href] ?? LayoutDashboard;
-    return { href, label, icon: <I size={18} strokeWidth={1.9} aria-hidden /> };
+    return { href, label, icon: <I size={18} strokeWidth={1.9} aria-hidden />, badge: badges[href] };
   });
   const contexts = s.memberships.length + (s.profile?.is_super_admin ? 1 : 0);
 
@@ -143,6 +146,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
         <Link href={i.href}
           className={"flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition duration-200 hover:bg-white/10 " + (i.soon ? "text-white/45" : "text-white/90")}>
           <span className="flex items-center gap-2.5"><Icon size={17} strokeWidth={1.8} aria-hidden />{i.label}</span>
+          {!!badges[i.href] && <span className="min-w-5 rounded-full bg-[#E11D2E] px-1.5 text-center text-[11px] font-bold text-white">{badges[i.href] > 99 ? "99+" : badges[i.href]}</span>}
           {i.soon && <span className="rounded bg-white/10 px-1.5 text-[10px] uppercase tracking-wide">bientôt</span>}
         </Link>
         </div>
@@ -160,7 +164,8 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
   );
 
   return (
-    <div className="min-h-dvh bg-[#070E24]" style={brand}>
+    <div className="min-h-dvh bg-[#070E24]" style={{ ...brand, ["--space-from" as string]: theme.from, ["--space-to" as string]: theme.to }}>
+      <div aria-hidden className="h-1 w-full" style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }} />
       {isDemo && <DemoBanner />}
       {/* Mobile */}
       <header className="sticky top-0 z-20 border-b border-white/10 bg-[#05070F] text-white lg:hidden">
@@ -169,7 +174,10 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
             {ms ? (
               <span className="flex min-w-0 items-center gap-2">{schoolMark(32)}<span className="truncate text-sm font-semibold">{schoolName}</span></span>
             ) : <Logo size={30} light />}
-            <span className="rounded-md bg-white/10 px-3 py-1.5 text-sm">Menu</span>
+            <span className="flex shrink-0 items-center gap-2">
+              <span className="hidden rounded-full px-2.5 py-1 text-[11px] font-bold text-white min-[380px]:inline" style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }}>{theme.label.replace("Espace ", "")}</span>
+              <span className="rounded-md bg-white/10 px-3 py-1.5 text-sm">Menu</span>
+            </span>
           </summary>
           <div className="space-y-4 px-4 pb-4">
             <p className="text-xs text-white/60">{schoolName}</p>
@@ -191,15 +199,16 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
               <p className="-mt-3 text-xs text-white/60">{schoolName}</p>
             </>
           )}
+          <span className="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-bold text-white" style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }}>{theme.label}</span>
           <div className="flex-1">{nav}</div>
           {footer}
           {ms && <p className="-mt-3 flex items-center gap-1.5 text-[11px] text-white/40">Propulsé par <span className="font-semibold text-white/60">ÉcoleConnect</span></p>}
         </aside>
         <main className="app-dark min-h-dvh min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8"><BackButton home={items0[0].href} className="mb-4" />
-          <HomeShortcuts home={items0[0].href} items={shortcuts} />
+          <HomeShortcuts home={items0[0].href} items={shortcuts} theme={theme} />
           <MotionProvider>{children}</MotionProvider></main>
       </div>
-      <MobileTabBar items={tabs} />
+      <MobileTabBar items={tabs} accent={theme.from} />
       <ScrollTop className="bottom-20 lg:bottom-6" />
     </div>
   );

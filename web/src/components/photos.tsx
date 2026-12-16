@@ -132,7 +132,7 @@ export function DistanceBand() {
 /** Grille de raccourcis vers les pages détaillées du site. */
 export function ExploreGrid() {
   const tiles: [string, string, string, React.ElementType, string?][] = [
-    ["/fonctionnalites", "Fonctionnalités", "Les 12 modules, un par un", LayoutGrid, "lg:col-span-2 bg-electric text-white"],
+    ["/fonctionnalites", "Fonctionnalités", "Tous les modules, un par un", LayoutGrid, "lg:col-span-2 bg-electric text-white"],
     ["/pour-qui/parents", "Parents", "Suivre ses enfants", HeartHandshake],
     ["/pour-qui/enseignants", "Enseignants", "Appel, notes, devoirs", NotebookPen],
     ["/pour-qui/administration", "Administration", "Piloter l'établissement", Building2],

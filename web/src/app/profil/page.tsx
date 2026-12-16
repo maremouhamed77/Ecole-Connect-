@@ -1,3 +1,4 @@
+import { InstallButton } from "@/components/install-app";
 import { CivilityField } from "@/components/civility-field";
 import { redirect } from "next/navigation";
 import { updatePassword } from "@/app/actions/auth";
@@ -29,6 +30,12 @@ export default async function Profil() {
             <Field name="phone" label="Téléphone" defaultValue={s.profile?.phone} />
             <Submit>Enregistrer</Submit>
           </Form>
+        </section>
+        <section className="card">
+          <h2 className="mb-1 font-semibold text-navy">Application sur le téléphone</h2>
+          <p className="mb-3 text-sm text-slate-600">Ajoutez ÉcoleConnect à l&apos;écran d&apos;accueil pour l&apos;ouvrir comme une application.</p>
+          <InstallButton />
+          <p className="mt-2 text-xs text-slate-500">Bouton absent ? Menu du navigateur, puis « Ajouter à l&apos;écran d&apos;accueil ».</p>
         </section>
         <section className="card">
           <h2 className="mb-3 font-semibold text-navy">Changer mon mot de passe</h2>

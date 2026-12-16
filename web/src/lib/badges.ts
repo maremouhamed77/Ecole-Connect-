@@ -1,0 +1,48 @@
+import "server-only";
+import type { getSession, Role } from "./auth";
+
+type S = NonNullable<Awaited<ReturnType<typeof getSession>>>;
+
+/** Couleur de chaque espace : la même que sa tuile sur l'accueil du site. */
+export const SPACE_THEME: Record<Role | "super", { from: string; to: string; label: string }> = {
+  parent: { from: "#2563EB", to: "#7C5CFF", label: "Espace parent" },
+  student: { from: "#19C3B1", to: "#2563EB", label: "Espace élève" },
+  teacher: { from: "#10B981", to: "#19C3B1", label: "Espace enseignant" },
+  admin: { from: "#E11D2E", to: "#F97316", label: "Espace administration" },
+  super: { from: "#E11D2E", to: "#2563EB", label: "Plateforme" },
+};
+
+/**
+ * Pastilles « nouveau » sur les boutons : nombres réels lus dans la base (les règles d'accès
+ * limitent déjà chaque requête à ce que la personne a le droit de voir).
+ */
+export async function spaceBadges(s: S, space: Role | "super", schoolId: string | null): Promise<Record<string, number>> {
+  if (!schoolId || space === "super") return {};
+  const db = s.supabase;
+  const week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+  const now = new Date().toISOString();
+  const n = (r: { count: number | null }) => r.count ?? 0;
+  try {
+    if (space === "parent" || space === "student") {
+      const base = space === "parent" ? "/parent" : "/eleve";
+      const [abs, notes, works] = await Promise.all([
+        db.from("attendance").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("kind", "absence").eq("justified", false).is("family_reason", null),
+        db.from("grades").select("id, evaluations!inner(eval_date)", { count: "exact", head: true }).eq("school_id", schoolId).eq("status", "note").gte("evaluations.eval_date", week),
+        db.from("assignments").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("kind", "devoir").gte("due_at", now),
+      ]);
+      return { [`${base}/vie-scolaire`]: n(abs), [`${base}/notes`]: n(notes), [`${base}/travail-a-distance`]: n(works) };
+    }
+    if (space === "teacher") {
+      const { data: me } = await db.from("teachers").select("id").eq("school_id", schoolId).eq("user_id", s.user.id).maybeSingle();
+      if (!me) return {};
+      const r = await db.from("submissions").select("id, assignments!inner(teacher_id)", { count: "exact", head: true })
+        .eq("school_id", schoolId).is("feedback", null).eq("assignments.teacher_id", me.id);
+      return { "/enseignant/travail-a-distance": n(r) };
+    }
+    const r = await db.from("attendance").select("id", { count: "exact", head: true })
+      .eq("school_id", schoolId).eq("justified", false).not("family_reason", "is", null);
+    return { "/admin/absences": n(r) };
+  } catch {
+    return {};
+  }
+}

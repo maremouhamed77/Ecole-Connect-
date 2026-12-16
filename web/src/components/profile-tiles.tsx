@@ -51,7 +51,7 @@ export function ProfileTiles() {
                   {p.features.slice(0, 3).map((f) => <span key={f.title} className="rounded-full bg-white/15 px-2.5 py-1 text-xs">{f.title}</span>)}
                 </span>
                 <span className="mt-auto flex items-center gap-1.5 pt-4 text-sm font-semibold">
-                  {p.features.length} fonctions <ArrowRight size={16} aria-hidden className="transition group-hover:translate-x-1" />
+                  Découvrir <ArrowRight size={16} aria-hidden className="transition group-hover:translate-x-1" />
                 </span>
               </Link>
             );

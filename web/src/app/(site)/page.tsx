@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, Fingerprint, Lock, ScrollText, Smartphone, Users } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, Fingerprint, Lock, Smartphone, Users } from "lucide-react";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { HeroCarousel } from "@/components/hero-carousel";
 import { PHOTOS, SenegalSchools } from "@/components/photos";
@@ -8,7 +8,6 @@ import { SectionNav } from "@/components/quick-nav";
 import { CtaBand, SectionTitle } from "@/components/site";
 import { fmtXof } from "@/lib/format";
 import { publicPlans } from "@/lib/plans";
-import { MODULES } from "@/lib/site-content";
 
 export const metadata = { title: { absolute: "ÉcoleConnect · L'école de demain commence aujourd'hui" } };
 
@@ -63,7 +62,7 @@ export default async function Home() {
       {/* FAITS PRODUIT (aucun chiffre inventé) */}
       <section className="border-y border-slate-200 bg-white">
         <Stagger as="dl" className="mx-auto grid max-w-7xl grid-cols-2 divide-slate-200 px-5 md:grid-cols-4 md:divide-x">
-          {[["5", "espaces dédiés", Users], [String(MODULES.length), "modules de gestion", ScrollText], ["100 %", "en français", Fingerprint], ["Mobile", "téléphone et ordinateur", Smartphone]].map(([n, l, I]) => {
+          {[["5", "espaces dédiés", Users], ["Cloisonné", "chacun voit ce qui le concerne", Lock], ["100 %", "en français", Fingerprint], ["Mobile", "téléphone et ordinateur", Smartphone]].map(([n, l, I]) => {
             const Icon = I as typeof Users;
             return (
               <StaggerItem key={l as string} className="flex items-center gap-3 px-4 py-6">

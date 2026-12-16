@@ -54,7 +54,13 @@ export function ScrollTop({ className = "" }: { className?: string }) {
   );
 }
 
-type Shortcut = { href: string; label: string; icon: React.ReactNode };
+type Shortcut = { href: string; label: string; icon: React.ReactNode; badge?: number };
+type Theme = { from: string; to: string; label: string };
+
+function Badge({ n }: { n?: number }) {
+  if (!n) return null;
+  return <span aria-label={`${n} nouveau(x)`} className="absolute -top-1 -right-1 min-w-5 rounded-full bg-[#E11D2E] px-1.5 text-center text-[11px] leading-5 font-bold text-white ring-2 ring-[#070E24]">{n > 99 ? "99+" : n}</span>;
+}
 
 // Dégradés des cercles de raccourcis (un par entrée, dans l'ordre).
 const RINGS = [
@@ -62,33 +68,53 @@ const RINGS = [
   "from-[#7C5CFF] to-[#EC4899]", "from-[#10B981] to-[#19C3B1]", "from-[#5FB0F5] to-[#2563EB]", "from-[#EC4899] to-[#E11D2E]",
 ];
 
-/** Raccourcis en cercles colorés (style « stories »), affichés seulement sur l'accueil de l'espace. */
-export function HomeShortcuts({ home, items }: { home: string; items: Shortcut[] }) {
+/** Raccourcis en cercles colorés (style « stories »), sur l'accueil de l'espace : 6 au plus, le reste sous « Plus ». */
+export function HomeShortcuts({ home, items, theme }: { home: string; items: Shortcut[]; theme?: Theme }) {
   const path = usePathname();
+  const [all, setAll] = useState(false);
   if (path !== home) return null;
+  const many = items.length > 6;
+  const shown = many && !all ? items.slice(0, 5) : items;
+  const circle = (n: number, content: React.ReactNode, badge?: number) => (
+    <span className={"relative rounded-full bg-gradient-to-tr p-[3px] transition duration-300 group-hover:scale-105 group-hover:rotate-3 " + RINGS[n % RINGS.length]}>
+      <span className="block rounded-full bg-[#070E24] p-[3px]">
+        <span className={"flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br text-white shadow-lg sm:h-16 sm:w-16 " + RINGS[n % RINGS.length]}>{content}</span>
+      </span>
+      <Badge n={badge} />
+    </span>
+  );
   return (
     <nav aria-label="Raccourcis" className="relative mb-7 overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B1638] via-[#0A1230] to-[#16091A] p-4 ring-1 ring-white/10 sm:p-5">
-      <div aria-hidden className="pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full bg-[#E11D2E]/25 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-20 left-10 h-48 w-48 rounded-full bg-[#2563EB]/30 blur-3xl" />
-      <p className="relative flex items-center gap-2 text-[11px] font-bold tracking-[0.2em] text-white/70 uppercase"><span className="h-1.5 w-1.5 rounded-full bg-[#E11D2E]" />Accès rapide</p>
-      <div className="relative -mx-4 mt-3 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:gap-5 sm:px-0 [&::-webkit-scrollbar]:hidden">
-        {items.map((i, n) => (
-          <Link key={i.href} href={i.href} className="group flex w-[76px] shrink-0 flex-col items-center gap-2 text-center sm:w-[88px]">
-            <span className={"rounded-full bg-gradient-to-tr p-[3px] transition duration-300 group-hover:scale-105 group-hover:rotate-3 " + RINGS[n % RINGS.length]}>
-              <span className="block rounded-full bg-[#070E24] p-[3px]">
-                <span className={"flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br text-white shadow-lg sm:h-16 sm:w-16 " + RINGS[n % RINGS.length]}>{i.icon}</span>
-              </span>
-            </span>
+      <div aria-hidden className="pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full blur-3xl" style={{ background: (theme?.to ?? "#E11D2E") + "40" }} />
+      <div aria-hidden className="pointer-events-none absolute -bottom-20 left-10 h-48 w-48 rounded-full blur-3xl" style={{ background: (theme?.from ?? "#2563EB") + "4D" }} />
+      <p className="relative flex items-center gap-2 text-[11px] font-bold tracking-[0.2em] text-white/70 uppercase">
+        <span className="h-1.5 w-1.5 rounded-full" style={{ background: theme?.from ?? "#E11D2E" }} />{theme ? theme.label : "Accès rapide"}
+      </p>
+      <div className="relative mt-3 grid grid-cols-3 gap-x-2 gap-y-4 sm:flex sm:flex-wrap sm:gap-5">
+        {shown.map((i, n) => (
+          <Link key={i.href} href={i.href} className="group flex flex-col items-center gap-2 text-center sm:w-[88px]">
+            {circle(n, i.icon, i.badge)}
             <span className="text-[11.5px] leading-tight font-medium text-white/85 group-hover:text-white">{i.label}</span>
           </Link>
         ))}
+        {many && (
+          <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="group flex cursor-pointer flex-col items-center gap-2 text-center sm:w-[88px]">
+            <span className="relative rounded-full bg-white/15 p-[3px] transition duration-300 group-hover:scale-105">
+              <span className="block rounded-full bg-[#070E24] p-[3px]">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10 text-2xl font-bold text-white sm:h-16 sm:w-16">{all ? "−" : "+"}</span>
+              </span>
+              {!all && <Badge n={items.slice(5).reduce((a, i) => a + (i.badge ?? 0), 0)} />}
+            </span>
+            <span className="text-[11.5px] leading-tight font-medium text-white/85">{all ? "Moins" : "Plus"}</span>
+          </button>
+        )}
       </div>
     </nav>
   );
 }
 
 /** Barre d'onglets fixe en bas de l'écran sur téléphone. */
-export function MobileTabBar({ items }: { items: Shortcut[] }) {
+export function MobileTabBar({ items, accent = "#E11D2E" }: { items: Shortcut[]; accent?: string }) {
   const path = usePathname();
   return (
     <nav aria-label="Navigation rapide" className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#05070F]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden">
@@ -98,8 +124,8 @@ export function MobileTabBar({ items }: { items: Shortcut[] }) {
           return (
             <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined}
               className={"relative flex flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium transition " + (on ? "text-white" : "text-white/55")}>
-              {on && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-[#E11D2E]" />}
-              <span className={"flex h-8 w-8 items-center justify-center rounded-full transition " + (on ? "bg-[#E11D2E] text-white shadow-lg shadow-[#E11D2E]/40" : "")}>{i.icon}</span>
+              {on && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full" style={{ background: accent }} />}
+              <span className={"relative flex h-8 w-8 items-center justify-center rounded-full transition " + (on ? "text-white shadow-lg" : "")} style={on ? { background: accent } : undefined}>{i.icon}<Badge n={i.badge} /></span>
               <span className="max-w-full truncate">{i.label}</span>
             </Link>
           );
