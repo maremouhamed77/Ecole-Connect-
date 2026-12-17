@@ -1,10 +1,10 @@
 "use server";
+import { createLogin, freeUsername } from "@/lib/accounts";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { DEMO_BLOCKED, isDemoUser, requireRole, type ActionState } from "@/lib/auth";
 import { humanError, str, tempPassword } from "@/lib/format";
 import { classOptions, currentYear } from "@/lib/school";
-import { createServiceClient } from "@/lib/supabase/server";
 import { COEFS, ONBOARDING_STEPS, SUBJECTS, TEMPLATES } from "@/lib/templates";
 
 const admin = () => requireRole("admin");
@@ -136,32 +136,19 @@ export async function generateClassAccounts(_: CredState, f: FormData): Promise<
   const { data: enr } = await supabase.from("enrollments")
     .select("students(id, matricule, first_name, last_name, email, user_id, student_parents(parents(id, first_name, last_name, email, user_id)))")
     .eq("class_id", classId).eq("status", "actif");
-  const svc = createServiceClient();
   const creds: Credential[] = [];
 
   async function ensure(kind: "student" | "parent", p: { id: string; first_name: string; last_name: string; email: string | null; user_id: string | null; matricule?: string }) {
     if (p.user_id) return;
-    let userId: string | null = null;
-    if (p.email) userId = ((await svc.rpc("user_id_by_email", { p_email: p.email })).data as string | null) ?? null;
-    let password: string | null = null;
-    let login = p.email ?? "";
-    if (!userId) {
-      const base = kind === "student" ? slug(p.matricule!) : slug(`${p.first_name}.${p.last_name}`);
-      let username = base.slice(0, 34);
-      for (let i = 2; i < 50; i++) {
-        const { data: taken } = await svc.from("profiles").select("id").eq("username", username).maybeSingle();
-        if (!taken) break;
-        username = `${base.slice(0, 34)}${i}`;
-      }
-      password = tempPassword();
-      const { data, error } = await svc.auth.admin.createUser({
-        email: p.email ?? `${username}@comptes.ecoleconnect.invalid`, password, email_confirm: true,
-        user_metadata: { full_name: `${p.first_name} ${p.last_name}`, username },
-      });
-      if (error) { creds.push({ name: `${p.first_name} ${p.last_name}`, role: kind, login: "—", password: null, note: "Échec : " + error.message }); return; }
-      userId = data.user.id;
-      login = username;
-    }
+    const username = await freeUsername(supabase, kind === "student" ? slug(p.matricule!) : slug(`${p.first_name}.${p.last_name}`));
+    const pwd = tempPassword();
+    const res = await createLogin(supabase, schoolId, {
+      email: p.email ?? `${username}@comptes.ecoleconnect.invalid`, password: pwd, fullName: `${p.first_name} ${p.last_name}`, username,
+    });
+    if ("error" in res) { creds.push({ name: `${p.first_name} ${p.last_name}`, role: kind, login: "—", password: null, note: "Échec : " + res.error }); return; }
+    const userId = res.userId;
+    const password = res.created ? pwd : null;
+    const login = res.created ? username : (p.email ?? username);
     await supabase.from("memberships").upsert({ school_id: schoolId, user_id: userId, role: kind, active: true }, { onConflict: "school_id,user_id,role" });
     await supabase.from(kind === "student" ? "students" : "parents").update({ user_id: userId }).eq("id", p.id);
     creds.push({ name: `${p.first_name} ${p.last_name.toUpperCase()}`, role: kind === "student" ? "Élève" : "Parent", login, password,

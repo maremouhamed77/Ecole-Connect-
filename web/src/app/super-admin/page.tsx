@@ -4,13 +4,13 @@ import { Badge, PageHeader, Stat } from "@/components/ui";
 import { requireSuperAdmin } from "@/lib/auth";
 import { dueWithin, fmtDate, fmtXof } from "@/lib/format";
 import { LEAD_STATUS, SCHOOL_STATUS } from "@/lib/labels";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Super Administrateur" };
 
 export default async function SuperHome() {
   const { supabase } = await requireSuperAdmin();
-  await createServiceClient().rpc("refresh_school_statuses"); // essais / abonnements arrivés à échéance → « expiré »
+  await (await createClient()).rpc("super_refresh_school_statuses"); // essais / abonnements arrivés à échéance → « expiré »
   const [{ data: schools }, { data: stats }, { data: leads }, { data: invoices }, { count: tickets }] = await Promise.all([
     supabase.from("schools").select("id, name, code, status, trial_ends_on, subscription_ends_on, is_demo, plans(name, monthly_price_xof)").order("created_at", { ascending: false }),
     supabase.rpc("platform_school_stats"),

@@ -1,7 +1,7 @@
 "use server";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { CONTEXT_COOKIE, REMEMBER_COOKIE } from "@/lib/supabase/cookies";
 import { DEMO_BLOCKED, homeFor, isDemoUser, type ActionState } from "@/lib/auth";
 import { str } from "@/lib/format";
@@ -20,14 +20,17 @@ const ROLE_SPACE_LABEL: Record<string, string> = {
   teacher: "l'Espace établissement, profil Enseignant", admin: "l'Espace établissement, profil Direction ou Administration",
 };
 
-/** Résout un identifiant (e-mail ou nom d'utilisateur) en adresse e-mail. */
-async function resolveEmail(identifier: string): Promise<string | null> {
+/**
+ * Résout un identifiant (e-mail ou nom d'utilisateur) en adresse e-mail. Pour un nom d'utilisateur,
+ * la base ne renvoie l'adresse que si le mot de passe est juste (fonction login_email) : aucune clé
+ * de service n'est nécessaire et les adresses ne fuient pas.
+ */
+async function resolveEmail(identifier: string, password: string): Promise<string | null> {
   if (identifier.includes("@")) return identifier;
-  const svc = createServiceClient();
-  const { data: p } = await svc.from("profiles").select("id").eq("username", identifier).maybeSingle();
-  if (!p) return null;
-  const { data: u } = await svc.auth.admin.getUserById(p.id);
-  return u.user?.email ?? null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("login_email", { p_username: identifier, p_password: password });
+  if (error) return null;
+  return (data as string | null) ?? null;
 }
 
 /**
@@ -68,7 +71,7 @@ export async function login(_: ActionState, form: FormData): Promise<ActionState
   if (Object.keys(fields).length) return { error: "Veuillez compléter le formulaire.", fields };
 
   // Connexion par identifiant (ex. matricule d'élève) : on retrouve l'e-mail côté serveur.
-  const email = await resolveEmail(identifier!);
+  const email = await resolveEmail(identifier!, password);
   if (!email) return { error: GENERIC };
 
   const store = await cookies();
@@ -105,7 +108,7 @@ export async function activateAccount(_: ActionState, form: FormData): Promise<A
   if (pwd !== confirm) fields.confirm = "Ressaisissez le même mot de passe.";
   if (Object.keys(fields).length) return { error: "Veuillez corriger le formulaire.", fields };
 
-  const email = await resolveEmail(identifier!);
+  const email = await resolveEmail(identifier!, temp);
   if (!email) return { error: "Identifiant ou mot de passe provisoire incorrect." };
   const store = await cookies();
   store.delete(CONTEXT_COOKIE);

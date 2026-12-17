@@ -1,9 +1,9 @@
 "use server";
+import { createLogin } from "@/lib/accounts";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSuperAdmin, type ActionState } from "@/lib/auth";
 import { humanError, str, tempPassword } from "@/lib/format";
-import { createServiceClient } from "@/lib/supabase/server";
 
 const fail = (fields: Record<string, string>): ActionState => ({ error: "Certains champs sont à corriger.", fields });
 
@@ -19,18 +19,13 @@ async function provisionSchool(supabase: Awaited<ReturnType<typeof requireSuperA
     school_type: v.school_type ?? "lycee", plan_id: v.plan_id ?? null, status: "essai", trial_ends_on: trialEnd,
   }).select("id").single();
   if (error) return { error };
-  const svc = createServiceClient();
   const y = new Date().getMonth() >= 7 ? new Date().getFullYear() : new Date().getFullYear() - 1;
-  await svc.from("academic_years").insert({ school_id: school.id, label: `${y}-${y + 1}`, starts_on: `${y}-10-01`, ends_on: `${y + 1}-07-31`, is_current: true });
-  const { data: existing } = await svc.rpc("user_id_by_email", { p_email: v.adminEmail });
-  let userId = existing as string | null;
-  let secret: string | undefined;
-  if (!userId) {
-    secret = tempPassword();
-    const { data, error: e } = await svc.auth.admin.createUser({ email: v.adminEmail, password: secret, email_confirm: true, user_metadata: { full_name: v.adminName } });
-    if (e) return { error: { message: "Établissement créé, mais le compte administrateur a échoué : " + e.message }, schoolId: school.id };
-    userId = data.user.id;
-  }
+  await supabase.from("academic_years").insert({ school_id: school.id, label: `${y}-${y + 1}`, starts_on: `${y}-10-01`, ends_on: `${y + 1}-07-31`, is_current: true });
+  const pwd = tempPassword();
+  const res = await createLogin(supabase, school.id, { email: v.adminEmail, password: pwd, fullName: v.adminName });
+  if ("error" in res) return { error: { message: "Établissement créé, mais le compte administrateur a échoué : " + res.error }, schoolId: school.id };
+  const userId = res.userId;
+  const secret = res.created ? pwd : undefined;
   const { error: mErr } = await supabase.from("memberships").insert({ school_id: school.id, user_id: userId, role: "admin", staff_title: v.adminTitle ?? "Proviseur" });
   if (mErr) return { error: mErr, schoolId: school.id };
   return { schoolId: school.id as string, secret, trialEnd };
@@ -104,7 +99,7 @@ export async function createInvoice(_: ActionState, f: FormData): Promise<Action
   if (!due) fields.due_on = "Obligatoire.";
   if (!(amount >= 0)) fields.amount_xof = "Montant invalide.";
   if (Object.keys(fields).length) return fail(fields);
-  const { data: seq } = await createServiceClient().rpc("next_invoice_number");
+  const { data: seq } = await supabase.rpc("super_next_invoice_number");
   const { error } = await supabase.from("invoices").insert({
     school_id: school, number: seq as string, label: str(f, "label") ?? "Abonnement ÉcoleConnect",
     period_start: start, period_end: end, due_on: due, amount_xof: Math.round(amount),

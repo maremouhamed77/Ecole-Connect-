@@ -1,10 +1,10 @@
 "use server";
+import { createLogin, freeUsername } from "@/lib/accounts";
 import { HEX_RE } from "@/lib/brand";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { DEMO_BLOCKED, isDemoUser, requireRole, type ActionState } from "@/lib/auth";
 import { humanError, str, tempPassword } from "@/lib/format";
-import { createServiceClient } from "@/lib/supabase/server";
 
 const admin = () => requireRole("admin");
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -212,36 +212,16 @@ export async function createAccount(_: ActionState, f: FormData): Promise<Action
   if (!person) return { error: "Fiche introuvable." };
   if (person.user_id) return { error: "Cette personne a déjà un compte." };
 
-  const svc = createServiceClient();
   const fullName = `${person.first_name} ${person.last_name}`;
-  let userId: string | null = null;
-  let secret: string | undefined;
-  let username: string | null = null;
-
-  if (person.email) {
-    const { data } = await svc.rpc("user_id_by_email", { p_email: person.email });
-    userId = data as string | null;
-  }
-  if (!userId) {
-    const base = kind === "student" ? slug(person.matricule) : slug(`${person.first_name}.${person.last_name}`);
-    username = base.slice(0, 34);
-    for (let i = 2; i < 50; i++) {
-      const { data: taken } = await svc.from("profiles").select("id").eq("username", username).maybeSingle();
-      if (!taken) break;
-      username = `${base.slice(0, 34)}${i}`;
-    }
-    secret = tempPassword();
-    const { data, error } = await svc.auth.admin.createUser({
-      email: person.email ?? `${username}@comptes.ecoleconnect.invalid`,
-      password: secret, email_confirm: true,
-      user_metadata: {
-        full_name: fullName, username,
-        civility: kind === "parent" ? person.civility : kind === "teacher" ? ({ M: "M", F: "Mme" } as Record<string, string>)[person.gender] ?? null : null,
-      },
-    });
-    if (error) return { error: "Création du compte impossible : " + error.message };
-    userId = data.user.id;
-  }
+  const username = await freeUsername(supabase, kind === "student" ? slug(person.matricule) : slug(`${person.first_name}.${person.last_name}`));
+  const pwd = tempPassword();
+  const res = await createLogin(supabase, schoolId, {
+    email: person.email ?? `${username}@comptes.ecoleconnect.invalid`, password: pwd, fullName, username,
+    civility: kind === "parent" ? person.civility : kind === "teacher" ? ({ M: "M", F: "Mme" } as Record<string, string>)[person.gender] ?? null : null,
+  });
+  if ("error" in res) return { error: "Création du compte impossible : " + res.error };
+  const userId = res.userId;
+  const secret = res.created ? pwd : undefined;
   const { error: mErr } = await supabase.from("memberships").upsert(
     { school_id: schoolId, user_id: userId, role: kind, active: true }, { onConflict: "school_id,user_id,role" });
   if (mErr) return { error: humanError(mErr) };
@@ -261,12 +241,10 @@ export async function resetAccountPassword(_: ActionState, f: FormData): Promise
   // Vérifie que ce compte appartient bien à l'établissement (lecture soumise à RLS)
   const { data: m } = await supabase.from("memberships").select("role").eq("school_id", schoolId).eq("user_id", userId);
   if (!m?.length) return { error: "Compte introuvable dans votre établissement." };
-  const svc = createServiceClient();
-  const { data: others } = await svc.from("memberships").select("school_id").eq("user_id", userId).neq("school_id", schoolId);
-  if (others?.length) return { error: "Ce compte est partagé avec un autre établissement : la personne doit utiliser « Mot de passe oublié »." };
   const secret = tempPassword();
-  const { error } = await svc.auth.admin.updateUserById(userId, { password: secret });
-  if (error) return { error: error.message };
+  const { error } = await supabase.rpc("school_reset_password", { p_school: schoolId, p_user: userId, p_password: secret });
+  if (error?.message.includes("partagé")) return { error: "Ce compte est partagé avec un autre établissement : la personne doit utiliser « Mot de passe oublié »." };
+  if (error) return { error: humanError(error) };
   return { ok: true, message: "Nouveau mot de passe provisoire généré.", secret };
 }
 
@@ -465,16 +443,11 @@ export async function addStaff(_: ActionState, f: FormData): Promise<ActionState
   if (!email || !EMAIL_RE.test(email)) fields.email = "Adresse e-mail valide obligatoire.";
   if (!title) fields.staff_title = "Choisissez une fonction.";
   if (Object.keys(fields).length) return fail(fields);
-  const svc = createServiceClient();
-  const { data: existing } = await svc.rpc("user_id_by_email", { p_email: email });
-  let userId = existing as string | null;
-  let secret: string | undefined;
-  if (!userId) {
-    secret = tempPassword();
-    const { data, error } = await svc.auth.admin.createUser({ email: email!, password: secret, email_confirm: true, user_metadata: { full_name: name, civility: civ(f) } });
-    if (error) return { error: "Création du compte impossible : " + error.message };
-    userId = data.user.id;
-  }
+  const pwd = tempPassword();
+  const res = await createLogin(supabase, schoolId, { email: email!, password: pwd, fullName: name!, civility: civ(f) });
+  if ("error" in res) return { error: "Création du compte impossible : " + res.error };
+  const userId = res.userId;
+  const secret = res.created ? pwd : undefined;
   const { error } = await supabase.from("memberships").upsert(
     { school_id: schoolId, user_id: userId, role: "admin", staff_title: title, active: true }, { onConflict: "school_id,user_id,role" });
   if (error) return { error: humanError(error) };
