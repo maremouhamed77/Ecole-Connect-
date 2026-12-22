@@ -20,6 +20,8 @@
 
 **Isolation des établissements** : chaque table porte `school_id` ; les règles RLS (`supabase/migrations`)
 garantissent qu'aucun utilisateur ne lit les données d'un autre établissement, même en appelant l'API directement.
+Un rattachement entre deux écoles (élève, parent, enseignant, classe, compte) est refusé par des déclencheurs dans la base.
+Tests d'intrusion entre deux écoles : `cd web && node --env-file=.env.local scripts/test-isolation.mjs` (base locale uniquement).
 Le Super Administrateur ne voit que des statistiques agrégées ; un accès exceptionnel doit être justifié,
 dure 2 h maximum, reste en lecture seule et apparaît dans le journal de l'établissement.
 
