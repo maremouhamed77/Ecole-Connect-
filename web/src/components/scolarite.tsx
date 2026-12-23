@@ -31,7 +31,7 @@ export function KidSwitcher({ kids, current, path }: { kids: Kid[]; current: Kid
         return (
           <Link key={k.id} href={`${path}?enfant=${k.id}`} aria-current={on ? "page" : undefined}
             className={"rounded-full px-4 py-1.5 text-sm font-medium transition duration-200 " + (on ? "bg-navy text-white" : "bg-white text-navy ring-1 ring-slate-200 hover:bg-sky-50")}>
-            {k.first_name}{k.matricule ? ` · N° ${k.matricule}` : ""} {k.className ? <span className={on ? "text-white/70" : "text-slate-400"}>· {k.className}</span> : null}
+            {k.first_name}{k.matricule ? ` · N° ${k.matricule}` : ""} {k.className ? <span className={on ? "text-white" : "text-slate-400"}>· {k.className}</span> : null}
           </Link>
         );
       })}

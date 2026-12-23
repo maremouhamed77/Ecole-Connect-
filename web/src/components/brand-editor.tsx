@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { ImageUp, RotateCcw } from "lucide-react";
 import { saveBranding } from "@/app/admin/actions";
-import { contrast, DEFAULT_BRAND } from "@/lib/brand";
+import { contrast, DEFAULT_BRAND, HEX_RE, MENU_CONTRAST, readable } from "@/lib/brand";
 import { Form, Submit } from "./form";
 
 const toHex = (r: number, g: number, b: number) => "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
@@ -75,8 +75,10 @@ export function BrandEditor({ primary, secondary, logoSrc, schoolName }: {
     img.src = url;
   }
 
-  const lowContrast = contrast(p, "#FFFFFF") < 3;
-  const lowContrastSide = contrast(s, "#FFFFFF") < 4.5;
+  const lowContrast = contrast(p, "#FFFFFF") < 4.5;
+  const lowContrastSide = contrast(s, "#FFFFFF") < MENU_CONTRAST;
+
+  const menu = HEX_RE.test(s) ? readable(s, MENU_CONTRAST) : DEFAULT_BRAND.secondary, action = HEX_RE.test(p) ? readable(p, 5) : DEFAULT_BRAND.primary;
 
   return (
     <Form action={saveBranding} className="grid gap-6 lg:grid-cols-[1fr_300px]">
@@ -118,7 +120,7 @@ export function BrandEditor({ primary, secondary, logoSrc, schoolName }: {
               <input type="color" value={p} onChange={(e) => setP(e.target.value.toUpperCase())} aria-label="Choisir la couleur principale" className="h-11 w-14 rounded-lg border border-slate-300" />
               <input id="f-brand_primary" name="brand_primary" value={p} onChange={(e) => setP(e.target.value)} className="input font-mono" />
             </div>
-            {lowContrast && <p className="mt-1 text-xs text-amber-700">Couleur trop claire : le texte blanc des boutons sera peu lisible.</p>}
+            {lowContrast && <p className="mt-1 text-xs text-amber-700">Couleur claire : elle sera un peu foncée pour que les boutons et les liens restent lisibles.</p>}
           </div>
           <div>
             <label htmlFor="f-brand_secondary" className="label">Couleur du menu et des titres</label>
@@ -126,7 +128,7 @@ export function BrandEditor({ primary, secondary, logoSrc, schoolName }: {
               <input type="color" value={s} onChange={(e) => setS(e.target.value.toUpperCase())} aria-label="Choisir la couleur du menu" className="h-11 w-14 rounded-lg border border-slate-300" />
               <input id="f-brand_secondary" name="brand_secondary" value={s} onChange={(e) => setS(e.target.value)} className="input font-mono" />
             </div>
-            {lowContrastSide && <p className="mt-1 text-xs text-amber-700">Choisissez une couleur foncée pour que le menu reste lisible.</p>}
+            {lowContrastSide && <p className="mt-1 text-xs text-amber-700">Couleur claire : elle sera foncée pour que le menu et les titres restent lisibles.</p>}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -138,7 +140,7 @@ export function BrandEditor({ primary, secondary, logoSrc, schoolName }: {
       </div>
       {/* Aperçu en direct */}
       <div aria-label="Aperçu" className="overflow-hidden rounded-2xl ring-1 ring-slate-200">
-        <div className="p-4 text-white" style={{ background: `linear-gradient(180deg, color-mix(in oklab, ${s}, black 45%), ${s})` }}>
+        <div className="p-4 text-white" style={{ background: menu }}>
           <div className="flex items-center gap-2">
             {preview
               // eslint-disable-next-line @next/next/no-img-element
@@ -148,10 +150,10 @@ export function BrandEditor({ primary, secondary, logoSrc, schoolName }: {
           </div>
           <ul className="mt-4 space-y-1 text-xs text-white/80"><li className="rounded-lg bg-white/10 px-2 py-1.5">Tableau de bord</li><li className="px-2 py-1.5">Élèves</li><li className="px-2 py-1.5">Classes</li></ul>
         </div>
-        <div className="space-y-3 bg-slate-50 p-4">
-          <p className="font-semibold" style={{ color: s }}>Aperçu</p>
-          <span className="inline-block rounded-xl px-4 py-2 text-sm font-semibold text-white" style={{ background: p }}>Bouton principal</span>
-          <p className="text-sm" style={{ color: p }}>Lien d&apos;exemple</p>
+        <div className="space-y-3 bg-[#F2F6FC] p-4">
+          <p className="font-semibold" style={{ color: menu }}>Aperçu</p>
+          <span className="inline-block rounded-xl px-4 py-2 text-sm font-semibold text-white" style={{ background: action }}>Bouton principal</span>
+          <p className="text-sm" style={{ color: action }}>Lien d&apos;exemple</p>
         </div>
       </div>
     </Form>

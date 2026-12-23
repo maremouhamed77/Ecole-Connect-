@@ -13,15 +13,15 @@ export default async function MonIdentifiant() {
   const ids = (data ?? []) as { login_no: string; label: string; role: string }[];
   if (!ids.length) redirect("/espace");
   return (
-    <div className="app-dark grid min-h-dvh place-items-center p-6">
+    <div className="app grid min-h-dvh place-items-center p-6">
       <div className="card w-full max-w-md p-8">
-        <Logo light />
-        <h1 className="mt-8 text-2xl font-bold text-white">{ids.length > 1 ? "Vos nouveaux identifiants" : "Votre nouvel identifiant"}</h1>
+        <Logo />
+        <h1 className="mt-8 text-2xl font-bold text-navy">{ids.length > 1 ? "Vos nouveaux identifiants" : "Votre nouvel identifiant"}</h1>
         <ul className="my-6 space-y-3">
           {ids.map((i) => (
             <li key={i.login_no} className="rounded-2xl bg-slate-100 px-4 py-4 text-center">
               <span className="block text-sm text-slate-600">{i.label}</span>
-              <strong className="mt-1 block text-xl font-bold whitespace-nowrap text-white tabular-nums">{i.login_no}</strong>
+              <strong className="mt-1 block text-xl font-bold whitespace-nowrap text-navy tabular-nums">{i.login_no}</strong>
             </li>
           ))}
         </ul>

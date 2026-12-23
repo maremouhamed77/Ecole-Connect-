@@ -7,7 +7,7 @@ export const metadata = { title: "Nouveau mot de passe" };
 
 export default function Reinit() {
   return (
-    <div className="flex min-h-dvh items-center justify-center p-6">
+    <div className="app flex min-h-dvh items-center justify-center p-6">
       <div className="card w-full max-w-sm">
         <Logo />
         <h1 className="mt-6 text-xl font-bold text-navy">Choisir un nouveau mot de passe</h1>

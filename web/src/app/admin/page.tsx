@@ -63,7 +63,7 @@ export default async function AdminDashboard() {
     <>
       <PageHeader title={hello((profile as { civility?: string | null })?.civility, lastNameOf(profile?.full_name || String(user.user_metadata?.full_name ?? "")))} subtitle={`${active.school_name} · Année scolaire ${year?.label ?? "non définie"}`} />
       {school && !school.onboarding_done && (
-        <Link href="/admin/configuration" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#16244F] to-[#3B0A14] p-5 text-white shadow-lg ring-1 ring-white/10">
+        <Link href="/admin/configuration" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-navy p-5 text-white shadow-lg ring-1 ring-white/10 dark:bg-gradient-to-r dark:from-[#16244F] dark:to-[#3B0A14]">
           <span><strong>Bienvenue sur ÉcoleConnect !</strong> Terminez la configuration de votre établissement (étape {school.onboarding_step} sur 10).</span>
           <span className="btn-accent">Continuer la configuration →</span>
         </Link>

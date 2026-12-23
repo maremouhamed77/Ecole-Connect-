@@ -18,6 +18,7 @@ import { loadSections } from "@/lib/vie-ecole";
 import { HomeShortcuts, MobileTabBar, ScrollTop } from "./quick-nav";
 import { brandStyle } from "@/lib/brand";
 import { adapt, isAdultSchool } from "@/lib/terms";
+import { THEME_COOKIE, themeOf } from "@/lib/theme";
 
 type Item = { href: string; label: string; group?: string };
 
@@ -227,14 +228,15 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
     email: s.user.email?.endsWith(".invalid") ? undefined : s.user.email,
     ids: myIds.map((i) => ({ no: i.login_no, label: i.label })),
     switchable: contexts > 1,
+    theme: themeOf((await cookies()).get(THEME_COOKIE)?.value),
   };
 
   return (
-    <div className="min-h-dvh bg-[#070E24]" style={{ ...brand, ["--space-from" as string]: theme.from, ["--space-to" as string]: theme.to }}>
+    <div className="min-h-dvh bg-page" style={{ ...brand, ["--space-from" as string]: theme.from, ["--space-to" as string]: theme.to }}>
       <div aria-hidden className="h-1 w-full" style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }} />
       {isDemo && <DemoBanner />}
       {/* Mobile */}
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#05070F] text-white lg:hidden">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-navy text-white lg:hidden dark:bg-[#05070F]">
         <AutoCloseDetails className="group">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-3 pr-[4.25rem] pl-4">
             {ms ? (
@@ -254,7 +256,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
         {studentNo && <p className="border-t border-white/10 bg-white/5 px-4 py-1 text-xs text-white/75">Identifiant <strong className="text-white tabular-nums">{studentNo}</strong></p>}
       </header>
       <div className="lg:flex">
-        <aside className="hidden w-64 shrink-0 border-r border-white/10 bg-gradient-to-b from-[#05070F] via-night to-navy flex-col gap-4 p-4 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh">
+        <aside className="hidden w-64 shrink-0 border-r border-white/10 bg-navy flex-col dark:bg-gradient-to-b dark:from-[#05070F] dark:via-night dark:to-navy gap-4 p-4 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh">
           {ms ? (
             <div className="flex items-center gap-3">
               {schoolMark(44)}
@@ -268,12 +270,12 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
           )}
           <span className="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-bold text-white" style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }}>{adapt(theme.label, ms?.school_type)}</span>
           <div data-menu className="-mr-3 min-h-0 flex-1 overflow-y-auto pr-3 [scrollbar-color:rgba(255,255,255,.2)_transparent] [scrollbar-width:thin]">{nav}</div>
-          {ms && <p className="flex items-center gap-1.5 text-[11px] text-white/40">Propulsé par <span className="font-semibold text-white/60">ÉcoleConnect</span></p>}
+          {ms && <p className="flex items-center gap-1.5 text-[11px] text-white/65">Propulsé par <span className="font-semibold text-white/80">ÉcoleConnect</span></p>}
         </aside>
-        <main className="app-dark min-h-dvh min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8">
+        <main className="app min-h-dvh min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8">
           {/* Ordinateur : barre collante, retour à gauche et profil à droite. Téléphone : seul le retour flotte, le profil est dans l'en-tête. */}
-          <div className={"pointer-events-none sticky z-20 mb-4 w-fit empty:hidden lg:pointer-events-auto lg:top-0 lg:-mx-8 lg:-mt-8 lg:mb-5 lg:flex lg:w-auto lg:items-center lg:border-b lg:border-white/10 lg:bg-[#070E24]/90 lg:px-8 lg:py-2.5 lg:backdrop-blur " + (studentNo ? "top-[94px]" : "top-[68px]")}>
-            <BackButton home={items0[0].href} className="pointer-events-auto bg-white px-4 py-2 text-navy shadow-lg shadow-black/30 ring-1 ring-slate-200 hover:brightness-125" />
+          <div className={"pointer-events-none sticky z-20 mb-4 w-fit empty:hidden lg:pointer-events-auto lg:top-0 lg:-mx-8 lg:-mt-8 lg:mb-5 lg:flex lg:w-auto lg:items-center lg:border-b lg:border-line lg:bg-page/90 lg:px-8 lg:py-2.5 lg:backdrop-blur " + (studentNo ? "top-[94px]" : "top-[68px]")}>
+            <BackButton home={items0[0].href} className="pointer-events-auto bg-white px-4 py-2 text-navy shadow-lg shadow-navy/10 ring-1 ring-slate-200 hover:bg-sky-50 dark:shadow-black/30 dark:hover:brightness-125" />
             <div className="ml-auto hidden lg:block"><ProfileMenu {...profile} /></div>
           </div>
           <HomeShortcuts home={items0[0].href} items={homeItems} theme={theme} recent={recent} />

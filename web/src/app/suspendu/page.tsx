@@ -3,7 +3,7 @@ import { Logo } from "@/components/ui";
 
 export default function Suspendu() {
   return (
-    <div className="flex min-h-dvh items-center justify-center p-6">
+    <div className="app flex min-h-dvh items-center justify-center p-6">
       <div className="card max-w-md">
         <Logo />
         <h1 className="mt-6 text-xl font-bold text-navy">Accès temporairement suspendu</h1>

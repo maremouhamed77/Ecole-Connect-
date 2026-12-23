@@ -29,21 +29,21 @@ export function InstallButton({ className = "" }: { className?: string }) {
     return () => window.removeEventListener("ec-installable", update);
   }, []);
   if (mode === "none") return null;
-  if (mode === "installed") return <p className={"text-sm text-emerald-400 " + className}>Application installée sur cet appareil.</p>;
+  if (mode === "installed") return <p className={"text-sm text-emerald-700 " + className}>Application installée sur cet appareil.</p>;
   return (
     <div className={className}>
       <button type="button" onClick={async () => {
         if (mode === "prompt" && deferred) { await deferred.prompt(); deferred = null; setMode("none"); } else setHelp(true);
-      }} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#E11D2E] px-5 py-3 font-bold text-white shadow-lg shadow-[#E11D2E]/30 hover:brightness-110">
+      }} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-electric px-5 py-3 font-bold text-white hover:brightness-110">
         <Download size={18} aria-hidden /> Installer l&apos;application
       </button>
       {help && (
-        <div role="dialog" aria-label="Installer sur iPhone" className="mt-3 rounded-2xl bg-[#0E1A38] p-4 text-sm text-white ring-1 ring-white/15">
+        <div role="dialog" aria-label="Installer sur iPhone" className="mt-3 rounded-2xl bg-panel p-4 text-sm text-fg ring-1 ring-line">
           <div className="flex items-start justify-between gap-3">
             <p className="font-bold">Sur iPhone (Safari)</p>
-            <button type="button" onClick={() => setHelp(false)} aria-label="Fermer" className="cursor-pointer text-white/60 hover:text-white"><X size={18} /></button>
+            <button type="button" onClick={() => setHelp(false)} aria-label="Fermer" className="cursor-pointer text-fg-soft hover:text-fg"><X size={18} /></button>
           </div>
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-white/80">
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-fg-soft">
             <li>Touchez le bouton Partager <Share size={14} aria-hidden className="inline" /> en bas de l&apos;écran.</li>
             <li>Choisissez « Sur l&apos;écran d&apos;accueil ».</li>
             <li>Touchez « Ajouter » : l&apos;icône ÉcoleConnect apparaît avec vos autres applications.</li>
