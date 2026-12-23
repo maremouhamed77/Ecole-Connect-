@@ -13,8 +13,10 @@ import { fmtDate } from "@/lib/format";
 import { classOptions, currentYear } from "@/lib/school";
 import { isAdultSchool } from "@/lib/terms";
 import { DocButtons } from "@/components/doc-buttons";
-import { FollowupForm, FollowupList, Reasons } from "@/components/followup";
-import type { Alert, Followup } from "@/lib/suivi";
+import { AdviceList, FollowupForm, FollowupList, Reasons } from "@/components/followup";
+import { advise, type SubjectRow } from "@/lib/conseils";
+import { todayDakar } from "@/lib/distance";
+import { DEFAULT_RULES, stateOf, type Alert, type Followup, type Rules } from "@/lib/suivi";
 
 export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ cree?: string }> }) {
   const { id } = await params;
@@ -23,16 +25,20 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
   const { data: s } = await supabase.from("students").select("*").eq("id", id).eq("school_id", schoolId).maybeSingle();
   if (!s) notFound();
   const year = await currentYear(supabase, schoolId);
-  const [classes, { data: enr }, { data: links }, { data: allParents }, { data: al }, { data: fu }, { data: sc }] = await Promise.all([
+  const [classes, { data: enr }, { data: links }, { data: allParents }, { data: al }, { data: fu }, { data: sc }, { data: rulesRow }, { data: subj }] = await Promise.all([
     classOptions(supabase, schoolId, year?.id),
     supabase.from("enrollments").select("*, classes(name), academic_years(label)").eq("student_id", id).order("enrolled_on", { ascending: false }),
     supabase.from("student_parents").select("relationship, parents(*)").eq("student_id", id),
     supabase.from("parents").select("id, first_name, last_name, phone").eq("school_id", schoolId).order("last_name").limit(1000),
     supabase.rpc("student_alerts", { p_school: schoolId, p_student: id }),
-    supabase.from("student_followups").select("id, student_id, action, note, snooze_until, created_by, created_name, created_at").eq("student_id", id).order("created_at", { ascending: false }),
+    supabase.from("student_followups").select("id, student_id, action, note, advice, snooze_until, created_by, created_name, created_at").eq("student_id", id).order("created_at", { ascending: false }),
     supabase.from("schools").select("period_type").eq("id", schoolId).single(),
+    supabase.from("followup_rules").select("absence_days, lates, drop_points, low_average").eq("school_id", schoolId).maybeSingle(),
+    supabase.rpc("student_subjects", { p_school: schoolId, p_students: [id] }),
   ]);
-  const alert = ((al ?? []) as Alert[])[0];
+  const alert = ((al ?? []) as Alert[])[0], adult = isAdultSchool(active.school_type), history = (fu ?? []) as Followup[];
+  const advice = alert?.reasons.length && stateOf(history[0], todayDakar()) !== "classe"
+    ? advise({ alert, subjects: (subj ?? []) as SubjectRow[], history, rules: (rulesRow ?? DEFAULT_RULES) as Rules, today: todayDakar(), adult }) : null;
   const current = enr?.find((e) => e.academic_year_id === year?.id);
   const linkedIds = new Set((links ?? []).map((l) => (l.parents as unknown as { id: string }).id));
 
@@ -147,11 +153,12 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
               <p className="text-xs text-slate-500">PDF déjà rempli, numéroté et inscrit au <Link href="/admin/documents#registre" className="link">registre</Link>.</p>
             </section>
           )}
-          <section className="card space-y-3">
+          <section id="suivi" className="card space-y-3">
             <h2 className="font-semibold text-navy">Suivi</h2>
             {alert?.reasons.length ? <Reasons a={alert} periodType={sc?.period_type} /> : <p className="text-sm text-slate-600">Rien à signaler sur les absences, les retards ou les notes.</p>}
-            <FollowupList list={(fu ?? []) as Followup[]} me={user.id} />
-            <details><summary className="btn-secondary btn-sm w-fit">Noter une action</summary><div className="mt-3"><FollowupForm studentId={id} adult={isAdultSchool(active.school_type)} /></div></details>
+            {advice && <AdviceList studentId={id} advice={advice} adult={adult} />}
+            <FollowupList list={history} me={user.id} />
+            <details><summary className="btn-secondary btn-sm w-fit">Noter une action</summary><div className="mt-3"><FollowupForm studentId={id} adult={adult} /></div></details>
           </section>
           <section className="card space-y-3">
             <h2 className="font-semibold text-navy">Dossier</h2>

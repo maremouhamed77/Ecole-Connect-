@@ -45,6 +45,11 @@ const newSup = async () => { const p = await open(); await login(p, supId, PWD);
 await Promise.all([...[["lycee", false, "Seconde", "Seconde A"], ["superieur", true, "Licence 1", "L1 Gestion"], ["autre", false, null, null]].map(([type, mobile, levels, first]) => t(`${type} : préparer l'école puis créer une classe`, async () => {
   const { id, pwd } = await create(await newSup(), `N${type.slice(0, 3).toUpperCase()}-${run}`, type);
   const p = await open(mobile); await login(p, id, pwd);
+  // Sans élève, l'accueil et la page de suivi expliquent où s'afficheront les actions conseillées
+  await p.goto(B + "/admin"); await p.getByRole("heading", { name: "Actions conseillées" }).waitFor();
+  await p.locator('section[aria-labelledby="actions-conseillees"]').getByRole("link", { name: "Voir un exemple" }).click(); await p.waitForURL(/suivi/);
+  await p.getByText("Exemple, élève fictif").waitFor(); must(!(await p.getByRole("button", { name: "C'est fait" }).count()), "exemple cliquable");
+  await p.screenshot({ path: `${out}/${type}-0-suivi.png`, fullPage: true });
   for (const u of ["notes", "bulletins", "emplois-du-temps", "finances"]) {
     await p.goto(`${B}/admin/${u}`); must(await p.locator('main a[href="/admin/classes"]').filter({ visible: true }).count(), `${u} : aucune issue`);
   }
