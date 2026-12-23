@@ -27,6 +27,8 @@ const [admin, prof, parent, eleve] = await Promise.all([login("proviseur"), logi
 const tag = Date.now().toString(36);
 
 console.log("Bulletins");
+// Deux élèves s'appellent Awa Diop : le numéro d'identifiant les distingue
+const pick = async (p) => p.selectOption("#eleve", await p.locator("#eleve option", { hasText: "N° DEMO-LYC-0049" }).first().getAttribute("value"));
 await t("enseignant : saisit une appréciation", async () => {
   await prof.goto(B + "/enseignant/bulletins");
   const opt = (await prof.$$eval("#cours option", (o) => o.map((x) => [x.value, x.textContent]))).find(([, l]) => l.startsWith("1ère S1"));
@@ -67,7 +69,7 @@ console.log("Messagerie");
 await t("parent : écrit à un enseignant", async () => {
   await parent.goto(B + "/parent/messages"); await parent.waitForSelector("text=Certificat de scolarité"); await shot(parent, "parent-messages");
   await parent.click("a:has-text('Nouveau message')"); await parent.waitForSelector("#eleve");
-  await parent.selectOption("#eleve", { label: "DIOP Awa" }); await parent.click("button:has-text('Continuer')"); await parent.waitForSelector("#f-to");
+  await pick(parent); await parent.click("button:has-text('Continuer')"); await parent.waitForSelector("#f-to");
   const v = await parent.$$eval("#f-to option", (o) => o.find((x) => /NDIAYE/.test(x.textContent))?.value); await parent.selectOption("#f-to", v);
   await parent.fill("#f-subject", `Rendez-vous ${tag}`); await parent.fill("#f-body", "Bonjour, puis-je vous rencontrer samedi ?");
   await shot(parent, "parent-nouveau-message"); await parent.click("button:has-text('Envoyer')");
@@ -83,7 +85,7 @@ await t("parent : reçoit la réponse ; la direction ne la voit pas", async () =
   await admin.goto(B + "/admin/messages"); await admin.waitForSelector("text=Certificat de scolarité"); must(!(await admin.isVisible(`text=Rendez-vous ${tag}`)), "conversation privée visible"); await shot(admin, "admin-messages");
 });
 await t("direction : écrit à un parent", async () => {
-  await admin.goto(B + "/admin/messages/nouveau"); await admin.selectOption("#eleve", { label: "DIOP Awa" }); await admin.click("button:has-text('Continuer')");
+  await admin.goto(B + "/admin/messages/nouveau"); await pick(admin); await admin.click("button:has-text('Continuer')");
   await admin.waitForSelector("#f-to"); await admin.fill("#f-subject", "Convocation"); await admin.fill("#f-body", "Merci de passer au secrétariat."); await admin.click("form button:has-text('Envoyer')");
   await admin.waitForSelector("text=Merci de passer au secrétariat.");
 });

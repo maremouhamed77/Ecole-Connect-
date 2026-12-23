@@ -4,6 +4,7 @@ import { Badge, Empty, PageHeader } from "@/components/ui";
 import { nbPeriods, note2, type BulletinData } from "@/lib/bulletin";
 import { avgTone, PERIOD_LABEL } from "@/lib/scolarite";
 import { teacherContext } from "../distance-data";
+import { StudentNo } from "@/components/student-no";
 
 export const metadata = { title: "Bulletins" };
 
@@ -22,11 +23,11 @@ export default async function TeacherBulletins({ searchParams }: { searchParams:
     supabase.rpc("preview_bulletins", { p_class: classId, p_period: period }),
     supabase.from("bulletin_comments").select("student_id, comment").eq("class_id", classId).eq("period", period).eq("subject_id", subjectId),
     supabase.from("bulletin_periods").select("published_at").eq("class_id", classId).eq("period", period).maybeSingle(),
-    supabase.from("enrollments").select("students(id, first_name, last_name)").eq("class_id", classId).eq("status", "actif"),
+    supabase.from("enrollments").select("students(id, first_name, last_name, matricule)").eq("class_id", classId).eq("status", "actif"),
   ]);
   const lineOf = new Map(((live ?? []) as { student_id: string; data: BulletinData }[]).map((x) => [x.student_id, x.data.subjects.find((l) => l.subject === subject?.name)]));
   const comOf = new Map((com ?? []).map((c) => [c.student_id, c.comment as string]));
-  const students = ((enr ?? []).map((e) => e.students) as unknown as { id: string; first_name: string; last_name: string }[])
+  const students = ((enr ?? []).map((e) => e.students) as unknown as { id: string; first_name: string; last_name: string; matricule: string }[])
     .sort((a, b) => a.last_name.localeCompare(b.last_name) || a.first_name.localeCompare(b.first_name));
   const closed = !!state?.published_at;
   return (
@@ -50,7 +51,7 @@ export default async function TeacherBulletins({ searchParams }: { searchParams:
                 <li key={s.id} className="card grid gap-3 md:grid-cols-[240px_1fr] md:items-center">
                   <input type="hidden" name="eleve" value={s.id} />
                   <div>
-                    <p className="font-semibold text-navy">{s.last_name.toUpperCase()} {s.first_name}</p>
+                    <p className="font-semibold text-navy">{s.last_name.toUpperCase()} {s.first_name}<StudentNo value={s.matricule} /></p>
                     <p className="text-sm text-slate-500"><strong className={"tabular-nums " + avgTone(l?.avg ?? null)}>{note2(l?.avg)}</strong>/20{l ? ` · classe ${note2(l.class_avg)}` : " · pas de note"}</p>
                   </div>
                   {closed ? <p className="text-sm text-slate-600">{comOf.get(s.id) ?? "Sans appréciation."}</p>

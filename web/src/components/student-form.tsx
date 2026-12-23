@@ -8,7 +8,7 @@ export function StudentForm({ student, classes }: { student?: S; classes?: { id:
     <Form action={saveStudent} className="space-y-4">
       {v.id && <input type="hidden" name="id" value={v.id} />}
       <div className="grid gap-4 sm:grid-cols-3">
-        <Field name="matricule" label="Matricule" required defaultValue={v.matricule} placeholder="ex. 2026-0145" />
+        <Field name="matricule" label="Numéro d'identifiant (matricule)" required defaultValue={v.matricule} placeholder="ex. 2026-0145" hint="Sert aussi à se connecter." />
         <Field name="first_name" label="Prénom(s)" required defaultValue={v.first_name} />
         <Field name="last_name" label="Nom" required defaultValue={v.last_name} />
         <Field name="gender" label="Sexe">

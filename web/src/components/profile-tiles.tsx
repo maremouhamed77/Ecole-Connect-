@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
   ArrowRight, BookOpenCheck, Building2, CalendarDays, ClipboardCheck, ClipboardList, GraduationCap, HeartHandshake,
-  Camera, FileSpreadsheet, ListChecks, LogIn, Megaphone, MessageCircle, Play, ShieldCheck, Tag, Wrench, NotebookPen, ScrollText, School, Users, Video, type LucideIcon,
+  Camera, FileSpreadsheet, ListChecks, Megaphone, MessageCircle, Play, ShieldCheck, Tag, Wrench, NotebookPen, ScrollText, School, Users, Video, type LucideIcon,
 } from "lucide-react";
 import { PROFILES } from "@/lib/profiles";
 
@@ -13,14 +13,13 @@ export const FEATURE_ICON: Record<string, LucideIcon> = {
 
 const EXTRAS: [string, string, string, LucideIcon][] = [
   ["/fonctionnalites/communication", "Actualités", "Annonces et agenda de l'école", Megaphone],
-  ["/#ecoles", "Galerie", "Photos des écoles de Dakar", Camera],
+  ["/presentation#ecoles", "Galerie", "Photos des écoles de Dakar", Camera],
   ["/services", "Services", "Inscription, import, tarifs, aide", Wrench],
   ["/demo", "Démonstration", "Essayer en un clic", Play],
 ];
 export const SERVICES: [string, string, string, LucideIcon][] = [
-  ["/inscription/ecole", "Inscrire mon établissement", "Essai gratuit, espace prêt en quelques minutes.", School],
+  ["/super-admin/etablissements", "Inscrire un établissement", "Créer son espace et ouvrir sa période d'essai.", School],
   ["/fonctionnalites/eleves", "Import Excel", "Importer la liste des élèves depuis un fichier.", FileSpreadsheet],
-  ["/espaces", "Mon espace", "Parent, élève ou établissement : se connecter ou créer son compte.", LogIn],
   ["/tarifs", "Tarifs", "Selon le nombre d'élèves, accès familles inclus.", Tag],
   ["/securite", "Sécurité des données", "Qui voit quoi, avec les preuves.", ShieldCheck],
   ["/contact", "Contact et aide", "Une question, un devis, une formation.", MessageCircle],

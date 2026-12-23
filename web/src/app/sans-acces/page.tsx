@@ -1,4 +1,4 @@
-import { logout } from "@/app/actions/auth";
+import { LogoutButton } from "@/components/logout-button";
 import { Logo } from "@/components/ui";
 
 export default function SansAcces() {
@@ -10,7 +10,7 @@ export default function SansAcces() {
         <p className="mt-2 text-sm text-slate-600">
           Votre compte n&apos;est rattaché à aucun établissement. Contactez le secrétariat de votre établissement.
         </p>
-        <form action={logout} className="mt-6"><button className="btn-secondary">Se déconnecter</button></form>
+        <LogoutButton formClassName="mt-6" />
       </div>
     </div>
   );

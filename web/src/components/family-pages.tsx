@@ -15,10 +15,11 @@ import { daysAgoIso, fmtShort, sessionState, todayDakar, type SessionRow, type W
 import { SESSION_SELECT } from "./distance";
 import { fmtDateTime } from "@/lib/format";
 import { hello as helloAdult, lastNameOf } from "@/lib/civilite";
+import { kidName } from "@/lib/family";
+import { adapt, isAdultSchool } from "@/lib/terms";
 
 type Props = { role: FamilyRole; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-const kidName = (k: { first_name: string; last_name: string }) => `${k.first_name} ${k.last_name.toUpperCase()}`;
 
 function NoKid({ role }: { role: FamilyRole }) {
   return <Empty>{role === "parent" ? "Aucun enfant inscrit dans une classe cette année. Contactez le secrétariat." : "Vous n'êtes inscrit dans aucune classe cette année. Contactez le secrétariat."}</Empty>;
@@ -28,6 +29,7 @@ function NoKid({ role }: { role: FamilyRole }) {
 export async function FamilyHome({ role, searchParams }: Props) {
   const sp = await searchParams;
   const { supabase, kids, kid, base, schoolId, active, profile } = await familyContext(role, sp.enfant);
+  const canJustify = role === "parent" || isAdultSchool(active.school_type);
   const q = kid && kids.length > 1 ? `?enfant=${kid.id}` : "";
   const me = role === "parent"
     ? (await supabase.from("parents").select("last_name, civility").eq("school_id", schoolId).eq("user_id", profile?.id ?? "").maybeSingle()).data
@@ -61,13 +63,13 @@ export async function FamilyHome({ role, searchParams }: Props) {
 
   return (
     <>
-      <PageHeader title={hello} subtitle={`${role === "parent" ? `Scolarité de ${kidName(kid)}` : "Votre scolarité"} · ${kid.className} · ${active.school_name}`} />
+      <PageHeader title={hello} subtitle={`${role === "parent" ? `Scolarité de ${kidName(kid)}` : kidName(kid)} · ${kid.className} · ${active.school_name}`} />
       <KidSwitcher kids={kids} current={kid} path={base} />
 
       {toJustify.length > 0 && (
         <Link href={`${base}/vie-scolaire${q}`} className="mb-5 flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200 transition hover:bg-amber-100">
           <AlertTriangle size={18} aria-hidden className="shrink-0" />
-          <span><strong>{toJustify.length} absence(s) à justifier.</strong> {role === "parent" ? "Indiquez le motif en ligne." : "Demandez à vos parents de la justifier."}</span>
+          <span><strong>{toJustify.length} absence(s) à justifier.</strong> {canJustify ? "Indiquez le motif en ligne." : "Demandez à vos parents de la justifier."}</span>
         </Link>
       )}
 
@@ -216,7 +218,9 @@ export async function FamilyTimetable({ role, searchParams }: Props) {
 // ------------------------------------------------------------------ Vie scolaire
 export async function FamilyAttendance({ role, searchParams }: Props) {
   const sp = await searchParams;
-  const { supabase, kids, kid, base } = await familyContext(role, sp.enfant);
+  const { supabase, kids, kid, base, active } = await familyContext(role, sp.enfant);
+  // Après le bac, l'étudiant justifie lui-même (justify_attendance l'accepte, my_family_student_ids)
+  const canJustify = role === "parent" || isAdultSchool(active.school_type);
   if (!kid) return (<><PageHeader title="Vie scolaire" /><NoKid role={role} /></>);
   const rows = await loadAttendance(supabase, kid.id);
   const abs = rows.filter((r) => r.kind === "absence"), late = rows.filter((r) => r.kind === "retard");
@@ -244,12 +248,12 @@ export async function FamilyAttendance({ role, searchParams }: Props) {
                       {a.kind === "retard" ? `${a.minutes ?? "?"} min de retard${a.starts ? ` au cours de ${hhmm(a.starts)}` : ""}` : a.starts ? `de ${hhmm(a.starts)} à ${hhmm(a.ends)}` : "Journée"}
                     </p>
                     {a.reason && <p className="mt-1 text-slate-600">Motif retenu : {a.reason}</p>}
-                    {a.family_reason && <p className="mt-1 text-slate-600">Motif transmis par la famille : {a.family_reason}</p>}
+                    {a.family_reason && <p className="mt-1 text-slate-600">{adapt("Motif transmis par la famille", active.school_type)} : {a.family_reason}</p>}
                   </div>
                 </div>
                 {a.justified ? <Badge tone="green">Justifiée</Badge> : a.family_reason ? <Badge tone="amber">En attente de validation</Badge> : <Badge tone="red">{a.kind === "absence" ? "À justifier" : "Non justifié"}</Badge>}
               </div>
-              {role === "parent" && !a.justified && !a.family_reason && (
+              {canJustify && !a.justified && !a.family_reason && (
                 <Form action={justifyAbsence} className="mt-3 flex flex-wrap items-end gap-2">
                   <input type="hidden" name="id" value={a.id} />
                   <Field name="reason" label="Motif" placeholder="ex. Rendez-vous médical, certificat remis au secrétariat" className="min-w-64 flex-1" />

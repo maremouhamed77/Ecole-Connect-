@@ -1,25 +1,21 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { HeroCarousel } from "@/components/hero-carousel";
 import { Logo } from "@/components/ui";
+import { PHOTOS } from "@/lib/photos";
 
+// Aucune légende : ces photos ne disent rien de ce que contient l'application.
+const SLIDES = [PHOTOS.etudiant, PHOTOS.classe, PHOTOS.lecture, PHOTOS.eleves, PHOTOS.ecole].map((src) => ({ src, alt: "" }));
+
+/** Seules pages visibles sans connexion : les photos à gauche, le formulaire à droite. */
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-2">
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-navy p-12 text-white lg:flex">
-        <Logo size={44} light />
-        <div>
-          <h2 className="text-4xl font-bold leading-tight">Une école connectée,<br /><span className="text-sky">une éducation mieux suivie.</span></h2>
-          <p className="mt-4 max-w-md text-white/70">
-            Administration, enseignants, parents et élèves réunis sur une seule plateforme de gestion scolaire.
-          </p>
-        </div>
-        <p className="text-xs text-white/40">© ÉcoleConnect · Sénégal</p>
-        <div className="pointer-events-none absolute -right-24 -bottom-24 h-96 w-96 rounded-full border-[40px] border-sky/10" />
+    <div className="flex min-h-dvh flex-col bg-white lg:grid lg:grid-cols-[1.15fr_1fr]">
+      <section className="relative h-44 shrink-0 overflow-hidden bg-gradient-to-br from-ink via-night to-navy sm:h-60 lg:h-auto">
+        <HeroCarousel slides={SLIDES} />
       </section>
-      <section className="flex items-center justify-center p-6">
+      <section className="relative flex flex-1 flex-col items-center px-6 py-8 lg:justify-center lg:py-12">
         <div className="w-full max-w-sm">
-          <Link href="/" className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-navy hover:underline"><ArrowLeft size={16} aria-hidden /> Retour au site</Link>
-          <div className="mb-8 lg:hidden"><Logo size={40} /></div>
+          <Link href="/" aria-label="ÉcoleConnect, page de connexion" className="mb-8 inline-block lg:mb-10"><Logo size={44} /></Link>
           {children}
         </div>
       </section>

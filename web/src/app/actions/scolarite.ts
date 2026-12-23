@@ -120,7 +120,7 @@ export async function saveGrades(_: ActionState, f: FormData): Promise<ActionSta
   if (empty.length) await t.supabase.from("grades").delete().eq("evaluation_id", ev.id).in("student_id", empty);
   revalidatePath(`/enseignant/notes/${ev.id}`);
   revalidatePath("/enseignant/notes");
-  return { ok: true, message: `${rows.length} note(s) enregistrée(s). Les familles les voient tout de suite.` };
+  return { ok: true, message: `${rows.length} note(s) enregistrée(s), visibles tout de suite.` };
 }
 
 export async function deleteEvaluation(_: ActionState, f: FormData) {
@@ -152,7 +152,7 @@ export async function saveRollCall(_: ActionState, f: FormData): Promise<ActionS
     if (!e) n++; else if (e.code !== "23505") return { error: humanError(e) };
   }
   revalidatePath("/", "layout");
-  return { ok: true, message: `Appel enregistré : ${n} absence(s) ou retard(s) signalé(s) aux familles.` };
+  return { ok: true, message: `Appel enregistré : ${n} absence(s) ou retard(s) signalé(s).` };
 }
 
 /** Validation par la vie scolaire (justifiée ou non, avec le motif retenu). */

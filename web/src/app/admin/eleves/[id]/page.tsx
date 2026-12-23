@@ -12,6 +12,7 @@ import { requireRole } from "@/lib/auth";
 import { ALL_STAFF, OFFICE } from "@/lib/staff";
 import { fmtDate } from "@/lib/format";
 import { classOptions, currentYear } from "@/lib/school";
+import { isAdultSchool } from "@/lib/terms";
 
 export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ cree?: string }> }) {
   const { id } = await params;
@@ -20,7 +21,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
   const staff = active.staff_role!;
   const { data: s } = await supabase.from("students").select("*").eq("id", id).eq("school_id", schoolId).maybeSingle();
   if (!s) notFound();
-  if (!OFFICE.includes(staff)) return <StudentCard supabase={supabase} schoolId={schoolId} student={s} staff={staff} />;
+  if (!OFFICE.includes(staff)) return <StudentCard supabase={supabase} schoolId={schoolId} student={s} staff={staff} schoolType={active.school_type} />;
   const year = await currentYear(supabase, schoolId);
   const [classes, { data: enr }, { data: links }, { data: allParents }, { data: medical }] = await Promise.all([
     classOptions(supabase, schoolId, year?.id),
@@ -36,7 +37,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
     <>
       <Link href="/admin/eleves" className="link text-sm">← Élèves</Link>
       <PageHeader title={`${s.first_name} ${s.last_name.toUpperCase()}`}
-        subtitle={`Matricule ${s.matricule} · ${current ? (current.classes as unknown as { name: string }).name : "sans classe"} · ${year?.label ?? ""}`}
+        subtitle={`N° d'identifiant ${s.matricule} · ${current ? (current.classes as unknown as { name: string }).name : "sans classe"} · ${year?.label ?? ""}`}
         actions={<>
           {s.status === "archive" ? <Badge tone="red">Archivé</Badge> : <Badge tone="green">Actif</Badge>}
         </>} />
@@ -82,7 +83,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
             </table>
           </section>
 
-          <section className="card">
+          {!isAdultSchool(active.school_type) && <section className="card">
             <h2 className="font-semibold text-navy">Parents et tuteurs</h2>
             <ul className="mt-3 divide-y divide-slate-100">
               {(links ?? []).map((l) => {
@@ -131,7 +132,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
                 <Submit className="btn-secondary">Ajouter le parent</Submit>
               </Form>
             </div>
-          </section>
+          </section>}
         </div>
 
         <div className="space-y-6">

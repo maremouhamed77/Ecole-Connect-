@@ -3,6 +3,7 @@ import { KidSwitcher } from "./scolarite";
 import { Empty, PageHeader } from "./ui";
 import { familyContext, type FamilyRole } from "@/lib/family-data";
 import { loadStudentFees } from "@/lib/finances";
+import { kidName } from "@/lib/family";
 
 /** Frais de scolarité vus par le responsable. Consultation seule : le paiement se fait auprès de l'école. */
 export async function FamilyFinances({ role, searchParams }: { role: FamilyRole; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -12,7 +13,7 @@ export async function FamilyFinances({ role, searchParams }: { role: FamilyRole;
   const fees = await loadStudentFees(supabase, schoolId, kid.id);
   return (
     <>
-      <PageHeader title="Frais de scolarité" subtitle={`${kid.first_name} ${kid.last_name.toUpperCase()}${fees.year ? ` · ${fees.year.label}` : ""}`} />
+      <PageHeader title="Frais de scolarité" subtitle={`${kidName(kid)}${fees.year ? ` · ${fees.year.label}` : ""}`} />
       <KidSwitcher kids={kids} current={kid} path={`${base}/finances`} />
       {fees.balance && <BalanceCards b={fees.balance} />}
       <div className="grid gap-6 *:min-w-0 xl:grid-cols-2">

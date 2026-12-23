@@ -129,18 +129,14 @@ async function main() {
   const sco = await user(`unipro.scolarite@${DOMAIN}`, "Scolarité UNIPRO (démo)", "unipro.scolarite");
   await member(S, sco, "admin", "Service scolarité");
 
-  // Un étudiant et un parent fictifs avec compte
+  // Un étudiant fictif avec compte (pas de parents après le bac)
   const gi = classes.find((c) => c.name === "L2 Génie Informatique");
   const st = all.find((s) => s.class_id === gi.id);
   check(await db.from("students").update({ first_name: "Aïssatou", last_name: "Ndiaye", gender: "F" }).eq("id", st.id), "étudiante");
   const eu = await user(`unipro.etudiant@${DOMAIN}`, "Aïssatou Ndiaye", "unipro.etudiant");
   await member(S, eu, "student");
   check(await db.from("students").update({ user_id: eu, email: `unipro.etudiant@${DOMAIN}` }).eq("id", st.id), "lien étudiant");
-  const pu = await user(`unipro.parent@${DOMAIN}`, "Moustapha Ndiaye", "unipro.parent");
-  await member(S, pu, "parent");
-  const p = check(await db.from("parents").insert({ school_id: S, user_id: pu, first_name: "Moustapha", last_name: "Ndiaye", email: `unipro.parent@${DOMAIN}`, profession: "Fonctionnaire" }).select().single(), "parent");
-  check(await db.from("student_parents").insert({ student_id: st.id, parent_id: p.id, relationship: "père" }), "lien parent");
 
-  console.log(`UNIPRO (démo) créé : ${classes.length} classes, ${n} étudiants fictifs. Comptes : unipro.direction / unipro.enseignant / unipro.etudiant / unipro.parent — mot de passe ${PASSWORD}`);
+  console.log(`UNIPRO (démo) créé : ${classes.length} classes, ${n} étudiants fictifs. Comptes : unipro.direction / unipro.enseignant / unipro.etudiant — mot de passe ${PASSWORD}`);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

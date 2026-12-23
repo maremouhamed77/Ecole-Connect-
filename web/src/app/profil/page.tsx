@@ -15,6 +15,9 @@ export default async function Profil() {
   if (!s) redirect("/connexion");
   const space = s.active?.role ?? (s.profile?.is_super_admin ? "super" : null);
   if (!space) redirect("/espace");
+  const { data: me } = space === "student" && s.active
+    ? await s.supabase.from("students").select("matricule").eq("school_id", s.active.school_id).eq("user_id", s.user.id).limit(1).maybeSingle()
+    : { data: null };
   return (
     <Shell space={space}>
       <PageHeader title="Mon profil" subtitle={s.memberships.map((m) => `${m.staff_title ?? ROLE_LABEL[m.role]} · ${m.school_name}`).join(" — ")} />
@@ -23,7 +26,8 @@ export default async function Profil() {
           <h2 className="mb-3 font-semibold text-navy">Informations</h2>
           <dl className="mb-4 space-y-1 text-sm">
             <div><dt className="inline text-slate-500">E-mail : </dt><dd className="inline">{s.user.email?.endsWith(".invalid") ? "—" : s.user.email}</dd></div>
-            {s.profile?.username && <div><dt className="inline text-slate-500">Identifiant : </dt><dd className="inline font-mono">{s.profile.username}</dd></div>}
+            {me && <div><dt className="inline text-slate-500">Numéro d&apos;identifiant : </dt><dd className="inline font-semibold tabular-nums">{me.matricule}</dd></div>}
+            {!me && s.profile?.username && <div><dt className="inline text-slate-500">Identifiant : </dt><dd className="inline font-mono">{s.profile.username}</dd></div>}
           </dl>
           <Form action={updateProfile} className="space-y-3">
             {s.active?.role !== "student" && <CivilityField defaultValue={s.profile?.civility} />}<Field name="full_name" label="Prénom et nom" required defaultValue={s.profile?.full_name} />

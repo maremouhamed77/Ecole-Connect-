@@ -3,14 +3,14 @@ import { AutoCloseDetails } from "./auto-close-details";
 import { SPACE_THEME, spaceBadges } from "@/lib/badges";
 import {
   BarChart3, BookOpen, CalendarDays, ClipboardCheck, FileText, GraduationCap, HeartHandshake, Home, Inbox, KeyRound,
-  LayoutDashboard, LifeBuoy, ListChecks, LogOut, Megaphone, NotebookPen, Receipt, ScrollText, Settings, ShieldCheck, Tags, UserCog,
+  LayoutDashboard, LifeBuoy, ListChecks, Megaphone, NotebookPen, Presentation, Receipt, ScrollText, Settings, ShieldCheck, Tags, UserCog,
   Users, Wand2, School, Video, ClipboardList, MessageSquare, Wallet, type LucideIcon,
 } from "lucide-react";
-import { logout } from "@/app/actions/auth";
 import { getSession, ROLE_LABEL, type Role } from "@/lib/auth";
 import { DemoBanner, Logo } from "./ui";
 import { MotionProvider } from "./motion";
 import { BackButton } from "./back-button";
+import { LogoutButton } from "./logout-button";
 import { HomeShortcuts, MobileTabBar, ScrollTop } from "./quick-nav";
 import { brandStyle } from "@/lib/brand";
 import { adapt, isAdultSchool } from "@/lib/terms";
@@ -37,7 +37,7 @@ const ICON: Record<string, LucideIcon> = {
   "/eleve": Home,
   "/super-admin": BarChart3, "/super-admin/demandes": Inbox, "/super-admin/etablissements": School,
   "/super-admin/factures": Receipt, "/super-admin/abonnements": Tags, "/super-admin/assistance": LifeBuoy,
-  "/super-admin/acces-support": ShieldCheck, "/super-admin/journal": ListChecks,
+  "/super-admin/acces-support": ShieldCheck, "/super-admin/journal": ListChecks, "/presentation": Presentation,
 };
 // Barre d'onglets mobile : les 5 pages les plus utilisées par profil (libellés courts).
 const TABS: Record<Role | "super", [string, string][]> = {
@@ -117,6 +117,7 @@ const NAV: Record<Role | "super", Item[]> = {
     { href: "/super-admin/assistance", label: "Assistance" },
     { href: "/super-admin/acces-support", label: "Accès support" },
     { href: "/super-admin/journal", label: "Journal technique" },
+    { href: "/presentation", label: "Présentation commerciale" },
   ],
 };
 
@@ -145,7 +146,12 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
   const schoolName = space === "super" ? "Plateforme ÉcoleConnect" : s.active?.school_name ?? s.memberships.find((m) => m.role === space)?.school_name;
   const isDemo = space === "super" ? s.user.email?.endsWith("@demo.ecoleconnect.test") : (s.active?.school_code ?? s.memberships[0]?.school_code ?? "").startsWith("DEMO");
   const ms = space === "super" ? null : (s.active ?? s.memberships.find((m) => m.role === space) ?? null);
-  const items = items0.map((i) => ({ ...i, label: adapt(i.label, ms?.school_type) }));
+  if (space === "admin" && isAdultSchool(ms?.school_type)) items0 = items0.filter((i) => i.href !== "/admin/parents"); // pas de parents après le bac
+  // Le numéro d'identifiant de l'élève reste affiché sur toutes ses pages
+  const studentNo = space === "student" && ms
+    ? (await s.supabase.from("students").select("matricule").eq("school_id", ms.school_id).eq("user_id", s.user.id).limit(1).maybeSingle()).data?.matricule as string | undefined
+    : undefined;
+  const items = items0.map((i) => ({ ...i, label: adapt(i.label, ms?.school_type), group: i.group && adapt(i.group, ms?.school_type) }));
   const brand = ms ? brandStyle(ms.brand_primary, ms.brand_secondary) : undefined;
   const schoolLogo = ms?.logo_version ? `/logo/${ms.school_id}?v=${ms.logo_version}` : null;
   const initials = (schoolName ?? "").replace(/[^A-Za-zÀ-ÿ0-9 -]/g, "").split(/[\s-]+/).filter((w) => w.length > 2 || /^[A-Z0-9]+$/.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "É";
@@ -161,7 +167,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
   });
   const tabs = ((staff && STAFF_TABS[staff]) ?? TABS[space]).map(([href, label]) => {
     const I = ICON[href] ?? LayoutDashboard;
-    return { href, label, icon: <I size={18} strokeWidth={1.9} aria-hidden />, badge: badges[href] };
+    return { href, label: adapt(label, ms?.school_type), icon: <I size={18} strokeWidth={1.9} aria-hidden />, badge: badges[href] };
   });
   const contexts = s.memberships.length + (s.profile?.is_super_admin ? 1 : 0);
 
@@ -188,7 +194,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
       <Link href="/profil" className="block truncate font-medium text-white hover:underline">{s.profile?.full_name || s.user.email}</Link>
       <p className="text-xs text-white/60">{space === "super" ? "Super Administrateur" : (s.active?.staff_title ?? (staff ? STAFF_LABEL[staff] : adapt(ROLE_LABEL[space], ms?.school_type)))}</p>
       {contexts > 1 && <Link href="/choisir-espace" className="block text-xs text-sky hover:underline">Changer d&apos;espace</Link>}
-      <form action={logout}><button className="flex items-center gap-1.5 text-xs text-white/70 hover:text-white"><LogOut size={14} aria-hidden /> Se déconnecter</button></form>
+      <LogoutButton className="w-full rounded-xl bg-[#E11D2E]/20 px-3 py-2.5 text-sm font-semibold text-white ring-1 ring-[#E11D2E]/60 transition hover:bg-[#E11D2E]" />
     </div>
   );
 
@@ -199,12 +205,12 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
       {/* Mobile */}
       <header className="sticky top-0 z-20 border-b border-white/10 bg-[#05070F] text-white lg:hidden">
         <AutoCloseDetails className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-3 pr-[9rem] pl-4">
             {ms ? (
               <span className="flex min-w-0 items-center gap-2">{schoolMark(32)}<span className="truncate text-sm font-semibold">{schoolName}</span></span>
             ) : <Logo size={30} light />}
             <span className="flex shrink-0 items-center gap-2">
-              <span className="hidden rounded-full px-2.5 py-1 text-[11px] font-bold text-white min-[380px]:inline" style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }}>{theme.label.replace("Espace ", "")}</span>
+              <span className="hidden rounded-full px-2.5 py-1 text-[11px] font-bold text-white sm:inline" style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }}>{adapt(theme.label, ms?.school_type).replace("Espace ", "")}</span>
               <span className="rounded-md bg-white/10 px-3 py-1.5 text-sm">Menu</span>
             </span>
           </summary>
@@ -214,9 +220,12 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
             {footer}
           </div>
         </AutoCloseDetails>
+        {/* Hors du menu : toujours visible, un seul geste */}
+        <LogoutButton label="Déconnexion" formClassName="absolute top-3 right-4" className="h-8 w-[7.5rem] rounded-md bg-[#E11D2E] text-[13px] font-semibold text-white" />
+        {studentNo && <p className="border-t border-white/10 bg-white/5 px-4 py-1 text-xs text-white/75">N° d&apos;identifiant <strong className="text-white tabular-nums">{studentNo}</strong></p>}
       </header>
       <div className="lg:flex">
-        <aside className="hidden w-68 shrink-0 border-r border-white/10 bg-gradient-to-b from-[#05070F] via-night to-navy flex-col gap-6 p-5 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto">
+        <aside className="hidden w-68 shrink-0 border-r border-white/10 bg-gradient-to-b from-[#05070F] via-night to-navy flex-col gap-6 p-5 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh">
           {ms ? (
             <div className="flex items-center gap-3">
               {schoolMark(44)}
@@ -228,12 +237,16 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
               <p className="-mt-3 text-xs text-white/60">{schoolName}</p>
             </>
           )}
-          <span className="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-bold text-white" style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }}>{theme.label}</span>
-          <div className="flex-1">{nav}</div>
+          <span className="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-bold text-white" style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }}>{adapt(theme.label, ms?.school_type)}</span>
+          {studentNo && <p className="-mt-2 rounded-xl bg-white/10 px-3 py-2 text-xs text-white/70">N° d&apos;identifiant<strong className="block text-base text-white tabular-nums">{studentNo}</strong></p>}
+          <div className="-mr-3 min-h-0 flex-1 overflow-y-auto pr-3 [scrollbar-color:rgba(255,255,255,.2)_transparent] [scrollbar-width:thin]">{nav}</div>
           {footer}
           {ms && <p className="-mt-3 flex items-center gap-1.5 text-[11px] text-white/40">Propulsé par <span className="font-semibold text-white/60">ÉcoleConnect</span></p>}
         </aside>
-        <main className="app-dark min-h-dvh min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8"><BackButton home={items0[0].href} className="mb-4" />
+        <main className="app-dark min-h-dvh min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8">
+          <div className={"pointer-events-none sticky z-10 mb-4 w-fit empty:hidden lg:top-4 " + (studentNo ? "top-[94px]" : "top-[68px]")}>
+            <BackButton home={items0[0].href} className="pointer-events-auto bg-white px-4 py-2 text-navy shadow-lg shadow-black/30 ring-1 ring-slate-200 hover:brightness-125" />
+          </div>
           <HomeShortcuts home={items0[0].href} items={shortcuts} theme={theme} />
           <MotionProvider>{children}</MotionProvider></main>
       </div>

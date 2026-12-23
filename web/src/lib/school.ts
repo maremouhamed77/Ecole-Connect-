@@ -21,7 +21,7 @@ export async function currentClasses(supabase: SupabaseClient, schoolId: string)
   return ((data ?? []) as { id: string; name: string }[]).map((c) => ({ id: c.id, name: c.name }));
 }
 
-/** Élèves actifs visibles, pour les listes de choix : toutes les pages (1 000 lignes au plus par appel), homonymes distingués par matricule. */
+/** Élèves actifs visibles, pour les listes de choix : toutes les pages (1 000 lignes au plus par appel), avec leur numéro d'identifiant. */
 export async function studentOptions(supabase: SupabaseClient, schoolId: string) {
   const all: { id: string; first_name: string; last_name: string; matricule: string }[] = [];
   for (let from = 0; ; from += 1000) {
@@ -30,8 +30,5 @@ export async function studentOptions(supabase: SupabaseClient, schoolId: string)
     all.push(...(data ?? []));
     if ((data ?? []).length < 1000) break;
   }
-  const name = (s: (typeof all)[number]) => `${s.last_name.toUpperCase()} ${s.first_name}`;
-  const seen = new Map<string, number>();
-  for (const s of all) seen.set(name(s), (seen.get(name(s)) ?? 0) + 1);
-  return all.map((s) => ({ ...s, label: seen.get(name(s))! > 1 ? `${name(s)} (${s.matricule})` : name(s) }));
+  return all.map((s) => ({ ...s, label: `${s.last_name.toUpperCase()} ${s.first_name} · N° ${s.matricule}` }));
 }

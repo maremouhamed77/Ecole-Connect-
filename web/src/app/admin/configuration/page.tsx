@@ -8,12 +8,14 @@ import { Badge, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
 import { ONBOARDING_STEPS } from "@/lib/templates";
+import { adapt } from "@/lib/terms";
 
 export const metadata = { title: "Assistant de configuration" };
 
 export default async function Wizard({ searchParams }: { searchParams: Promise<{ etape?: string }> }) {
   const sp = await searchParams;
   const { supabase, schoolId, active } = await requireRole("admin");
+  const tr = (x: string) => adapt(x, active.school_type);
   const { data: school } = await supabase.from("schools").select("*").eq("id", schoolId).single();
   const reached = school.onboarding_done ? ONBOARDING_STEPS.length : school.onboarding_step;
   const step = Math.min(ONBOARDING_STEPS.length, Math.max(1, Number(sp.etape ?? reached)));
@@ -60,7 +62,7 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
         {step === 1 && (
           <Form action={saveSchoolInfo} className="grid gap-4 sm:grid-cols-2">
             <Field name="name" label="Nom officiel" required defaultValue={school.name} className="sm:col-span-2" />
-            <Field name="school_type" label="Type">
+            <Field name="school_type" label="Type" hint="Enseignement supérieur et formation professionnelle : pas d'espace parent.">
               <select id="f-school_type" name="school_type" defaultValue={school.school_type} className="input">
                 <option value="college">Collège</option><option value="lycee">Lycée</option><option value="superieur">Enseignement supérieur</option><option value="formation_pro">Formation professionnelle</option><option value="autre">Autre</option>
               </select>
@@ -184,7 +186,7 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
           </div>
         )}
 
-        {step === 8 && (<div><p className="text-sm">{students ?? 0} élève(s) actif(s) enregistré(s).</p><ImportStudents /></div>)}
+        {step === 8 && (<div><p className="text-sm">{students ?? 0} {tr("élève(s) actif(s) enregistré(s).")}</p><ImportStudents /></div>)}
 
         {step === 9 && (
           <div className="grid gap-6 lg:grid-cols-2">
@@ -195,9 +197,9 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
               ) : <p className="mt-2 text-sm text-slate-600">Seule la direction ajoute un membre de l&apos;équipe.</p>}
             </div>
             <div className="rounded-xl bg-sky-50 p-4 text-sm">
-              <h3 className="font-semibold text-navy">Enseignants, élèves et parents</h3>
+              <h3 className="font-semibold text-navy">{tr("Enseignants, élèves et parents")}</h3>
               <p className="mt-2 text-slate-600">Générez les identifiants classe par classe et imprimez la fiche à distribuer.</p>
-              <Link href="/admin/acces" className="btn-primary btn-sm mt-3">Générer les accès élèves et parents</Link>
+              <Link href="/admin/acces" className="btn-primary btn-sm mt-3">{tr("Générer les accès élèves et parents")}</Link>
               <p className="mt-3 text-slate-600">Les comptes enseignants se créent depuis chaque <Link className="link" href="/admin/enseignants">fiche enseignant</Link>.</p>
             </div>
           </div>

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { Badge, PageHeader } from "@/components/ui";
+import { adapt, isAdultSchool } from "@/lib/terms";
 import { fmtDate } from "@/lib/format";
 import { ATT_KIND, fmtDay } from "@/lib/scolarite";
 import { currentYear } from "@/lib/school";
@@ -10,7 +11,7 @@ type Student = { id: string; first_name: string; last_name: string; matricule: s
 type Parent = { id: string; civility: string | null; first_name: string; last_name: string; phone: string | null; email: string | null };
 
 /** Fiche élève en consultation, pour le surveillant et le comptable. */
-export async function StudentCard({ supabase, schoolId, student: s, staff }: { supabase: SupabaseClient; schoolId: string; student: Student; staff: StaffRole }) {
+export async function StudentCard({ supabase, schoolId, student: s, staff, schoolType }: { supabase: SupabaseClient; schoolId: string; student: Student; staff: StaffRole; schoolType: string | null }) {
   const life = ATTENDANCE_STAFF.includes(staff);
   const year = await currentYear(supabase, schoolId);
   const [{ data: enr }, { data: links }, { data: medical }, { data: att }] = await Promise.all([
@@ -26,8 +27,8 @@ export async function StudentCard({ supabase, schoolId, student: s, staff }: { s
   ];
   return (
     <>
-      <Link href="/admin/eleves" className="link text-sm">← Élèves</Link>
-      <PageHeader title={`${s.first_name} ${s.last_name.toUpperCase()}`} subtitle={`Matricule ${s.matricule} · ${cls}${year ? ` · ${year.label}` : ""}`}
+      <Link href="/admin/eleves" className="link text-sm">← {adapt("Élèves", schoolType)}</Link>
+      <PageHeader title={`${s.first_name} ${s.last_name.toUpperCase()}`} subtitle={`N° d'identifiant ${s.matricule} · ${cls}${year ? ` · ${year.label}` : ""}`}
         actions={<>
           {s.status === "archive" && <Badge tone="red">Archivé</Badge>}
           {FEES_STAFF.includes(staff) && <Link href={`/admin/finances/${s.id}`} className="btn-primary">Frais et paiements</Link>}
@@ -39,7 +40,7 @@ export async function StudentCard({ supabase, schoolId, student: s, staff }: { s
         </section>
       )}
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card">
+        {!isAdultSchool(schoolType) && <section className="card">
           <h2 className="font-semibold text-navy">Parents et tuteurs</h2>
           <ul className="mt-3 divide-y divide-slate-100 text-sm">
             {(links ?? []).map((l) => {
@@ -53,7 +54,7 @@ export async function StudentCard({ supabase, schoolId, student: s, staff }: { s
             })}
             {!links?.length && <li className="py-2 text-slate-500">Aucun parent rattaché.</li>}
           </ul>
-        </section>
+        </section>}
         <section className="card">
           <h2 className="font-semibold text-navy">Informations personnelles</h2>
           <dl className="mt-3 grid grid-cols-2 gap-4 text-sm">

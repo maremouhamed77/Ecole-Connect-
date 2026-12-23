@@ -59,7 +59,7 @@ export async function publishBulletins(_: ActionState, f: FormData): Promise<Act
   const { data, error } = await supabase.rpc("publish_bulletins", { p_class: classId, p_period: period });
   if (error) return { error: humanError(error) };
   revalidatePath("/admin/bulletins");
-  return { ok: true, message: `${data} bulletin(s) publié(s) : les familles peuvent les télécharger.` };
+  return { ok: true, message: `${data} bulletin(s) publié(s) : ils peuvent être téléchargés.` };
 }
 export async function reopenBulletins(_: ActionState, f: FormData): Promise<ActionState> {
   const { supabase } = await requireRole("admin");

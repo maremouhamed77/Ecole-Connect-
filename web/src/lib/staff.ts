@@ -4,8 +4,8 @@ export type StaffRole = "direction" | "administration" | "surveillant" | "compta
 export const STAFF_ROLES: { key: StaffRole; label: string; can: string }[] = [
   { key: "direction", label: "Direction", can: "Accès complet : gère aussi l'équipe et les suppressions définitives." },
   { key: "administration", label: "Administration scolaire", can: "Élèves, classes, notes, bulletins, absences, messages et frais." },
-  { key: "surveillant", label: "Surveillance", can: "Absences et retards. Consulte les élèves, leurs familles, les notes médicales et les emplois du temps." },
-  { key: "comptable", label: "Comptabilité", can: "Frais, paiements, reçus et factures. Consulte les élèves et leurs familles." },
+  { key: "surveillant", label: "Surveillance", can: "Absences et retards. Consulte les élèves, les notes médicales et les emplois du temps." },
+  { key: "comptable", label: "Comptabilité", can: "Frais, paiements, reçus et factures. Consulte les élèves." },
 ];
 export const STAFF_LABEL = Object.fromEntries(STAFF_ROLES.map((r) => [r.key, r.label])) as Record<StaffRole, string>;
 export const isStaffRole = (v: unknown): v is StaffRole => STAFF_ROLES.some((r) => r.key === v);

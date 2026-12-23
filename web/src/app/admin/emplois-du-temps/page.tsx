@@ -6,12 +6,14 @@ import { requireRole } from "@/lib/auth";
 import { ATTENDANCE_STAFF, OFFICE } from "@/lib/staff";
 import { SLOT_SELECT, WEEKDAYS, type Slot } from "@/lib/scolarite";
 import { currentClasses } from "@/lib/school";
+import { adapt } from "@/lib/terms";
 
 export const metadata = { title: "Emplois du temps" };
 
 export default async function AdminTimetable({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const { supabase, schoolId, active } = await requireRole("admin", ATTENDANCE_STAFF);
+  const tr = (x: string) => adapt(x, active.school_type);
   const canEdit = OFFICE.includes(active.staff_role!);
   const classes = await currentClasses(supabase, schoolId);
   if (!classes.length) return (<><PageHeader title="Emplois du temps" /><Empty>Créez d&apos;abord vos classes de l&apos;année en cours.</Empty></>);
@@ -28,7 +30,7 @@ export default async function AdminTimetable({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title="Emplois du temps" subtitle="Semaine type de chaque classe : élèves, parents et enseignants la voient dans leur espace." />
+      <PageHeader title="Emplois du temps" subtitle={tr("Semaine type de chaque classe : élèves, parents et enseignants la voient dans leur espace.")} />
       <form method="get" className="mb-5 flex flex-wrap items-end gap-3">
         <div>
           <label htmlFor="classe" className="label">Classe</label>

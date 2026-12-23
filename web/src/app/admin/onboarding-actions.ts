@@ -6,6 +6,7 @@ import { DEMO_BLOCKED, isDemoUser, requireRole, type ActionState } from "@/lib/a
 import { humanError, str, tempPassword } from "@/lib/format";
 import { classOptions, currentYear } from "@/lib/school";
 import { COEFS, ONBOARDING_STEPS, SUBJECTS, TEMPLATES } from "@/lib/templates";
+import { isAdultSchool } from "@/lib/terms";
 
 const admin = () => requireRole("admin");
 
@@ -125,11 +126,12 @@ function slug(s: string) {
  * Renvoie une fiche d'identifiants à imprimer (aucun SMS n'est envoyé tant que le service n'est pas connecté).
  */
 export async function generateClassAccounts(_: CredState, f: FormData): Promise<CredState> {
-  const { supabase, schoolId } = await admin();
+  const { supabase, schoolId, active } = await admin();
   if (await isDemoUser()) return { error: DEMO_BLOCKED };
   const classId = str(f, "class_id");
   if (!classId) return { error: "Choisissez une classe." };
-  const withParents = f.get("parents") === "on";
+  const adult = isAdultSchool(active.school_type);
+  const withParents = !adult && f.get("parents") === "on";
   const classes = await classOptions(supabase, schoolId);
   const cls = classes.find((c) => c.id === classId);
   if (!cls) return { error: "Classe introuvable." };
@@ -148,10 +150,11 @@ export async function generateClassAccounts(_: CredState, f: FormData): Promise<
     if ("error" in res) { creds.push({ name: `${p.first_name} ${p.last_name}`, role: kind, login: "—", password: null, note: "Échec : " + res.error }); return; }
     const userId = res.userId;
     const password = res.created ? pwd : null;
-    const login = res.created ? username : (p.email ?? username);
+    // Un élève se connecte avec son numéro d'identifiant (login_email le reconnaît)
+    const login = kind === "student" ? p.matricule! : res.created ? username : (p.email ?? username);
     await supabase.from("memberships").upsert({ school_id: schoolId, user_id: userId, role: kind, active: true }, { onConflict: "school_id,user_id,role" });
     await supabase.from(kind === "student" ? "students" : "parents").update({ user_id: userId }).eq("id", p.id);
-    creds.push({ name: `${p.first_name} ${p.last_name.toUpperCase()}`, role: kind === "student" ? "Élève" : "Parent", login, password,
+    creds.push({ name: `${p.first_name} ${p.last_name.toUpperCase()}`, role: kind === "student" ? (adult ? "Étudiant" : "Élève") : "Parent", login, password,
       note: password ? undefined : "Compte existant rattaché (mot de passe inchangé)" });
   }
 
@@ -164,7 +167,7 @@ export async function generateClassAccounts(_: CredState, f: FormData): Promise<
   const failed = creds.filter((c) => c.login === "—").length;
   return {
     ok: true, className: cls.name, creds,
-    message: creds.length ? `${creds.length - failed} accès créé(s) pour ${cls.name}${failed ? `, ${failed} en échec (voir la fiche)` : ""}.` : `Tous les élèves${withParents ? " et parents" : ""} de ${cls.name} ont déjà un accès.`,
+    message: creds.length ? `${creds.length - failed} accès créé(s) pour ${cls.name}${failed ? `, ${failed} en échec (voir la fiche)` : ""}.` : `Tous les ${adult ? "étudiants" : "élèves"}${withParents ? " et parents" : ""} de ${cls.name} ont déjà un accès.`,
   };
 }
 

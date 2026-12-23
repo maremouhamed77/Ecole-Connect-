@@ -10,7 +10,7 @@ export const metadata = { title: "Parents" };
 export default async function Parents({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const sp = await searchParams;
   const { supabase, schoolId } = await requireRole("admin");
-  let q = supabase.from("parents").select("*, student_parents(students(id, first_name, last_name))").eq("school_id", schoolId);
+  let q = supabase.from("parents").select("*, student_parents(students(id, first_name, last_name, matricule))").eq("school_id", schoolId);
   if (sp.q) {
     const s = sp.q.replace(/[,()%]/g, " ").trim();
     q = q.or(`first_name.ilike.%${s}%,last_name.ilike.%${s}%,phone.ilike.%${s}%`);
@@ -38,12 +38,12 @@ export default async function Parents({ searchParams }: { searchParams: Promise<
             <thead><tr><th>Nom</th><th>Téléphone</th><th>Enfants</th><th>Compte</th></tr></thead>
             <tbody>
               {data.map((p) => {
-                const kids = (p.student_parents ?? []).map((x: { students: { id: string; first_name: string; last_name: string } }) => x.students);
+                const kids = (p.student_parents ?? []).map((x: { students: { id: string; first_name: string; last_name: string; matricule: string } }) => x.students);
                 return (
                   <tr key={p.id}>
                     <td><Link href={`/admin/parents/${p.id}`} className="link">{p.last_name.toUpperCase()} {p.first_name}</Link></td>
                     <td>{p.phone ?? "—"}</td>
-                    <td className="text-sm">{kids.map((k: { id: string; first_name: string }) => k.first_name).join(", ") || "—"}</td>
+                    <td className="text-sm">{kids.map((k: { first_name: string; matricule: string }) => `${k.first_name} (N° ${k.matricule})`).join(", ") || "—"}</td>
                     <td>{p.user_id ? <Badge tone="green">Actif</Badge> : <Badge>Aucun</Badge>}</td>
                   </tr>
                 );

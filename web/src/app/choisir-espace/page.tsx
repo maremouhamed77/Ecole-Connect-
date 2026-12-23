@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { logout, switchContext } from "@/app/actions/auth";
+import { switchContext } from "@/app/actions/auth";
+import { LogoutButton } from "@/components/logout-button";
 import { getSession, ROLE_LABEL } from "@/lib/auth";
 import { Badge, Logo } from "@/components/ui";
 
@@ -35,7 +36,7 @@ export default async function Choisir() {
             </form>
           ))}
         </div>
-        <form action={logout} className="mt-6"><button className="link text-sm">Se déconnecter</button></form>
+        <LogoutButton formClassName="mt-6" className="btn-secondary w-full" />
       </div>
     </div>
   );

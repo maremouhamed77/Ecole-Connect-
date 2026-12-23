@@ -4,7 +4,13 @@
 
 Écosystème EdTech pour le Sénégal : **site commercial** + **plateforme SaaS multi-établissements**, sur le même backend.
 
-- Site public : accueil, fonctionnalités, pour qui, tarifs (lus dans la base), démonstration en un clic, à propos, contact.
+- **Site privé** : sans connexion, seule la page de connexion est visible (photos à gauche, identifiant et mot de passe à droite), avec
+  « mot de passe oublié » et « première connexion ». Les pages commerciales (`/presentation`, tarifs, démonstration…) et les captures
+  (`/site/*`) demandent une connexion ; les pages ne s'ouvrent qu'au Super Administrateur, qui crée aussi les établissements.
+- **Numéro d'identifiant** : l'élève se connecte avec son matricule (`login_email`) et ce numéro est affiché sur toutes ses pages, ses
+  devoirs, l'appel, les notes et les bulletins.
+- **Après le bac** (`superieur`, `formation_pro`) : pas d'espace parent, ni à l'écran ni en base (`has_role`, `my_schools`).
+  Migration `20261224000018_acces_prive.sql`, test `tests/e2e/prive.mjs`.
 - Parcours complet : demande sur le site → traitement par le Super Admin (statuts) → création de l'établissement en essai →
   identifiants → assistant de configuration en 10 étapes → génération des accès élèves/parents par classe → abonnement et factures.
 - Plateforme : espaces Administration, Enseignant, Parent, Élève et Super Administrateur.
@@ -98,7 +104,7 @@ cd ../tests/e2e && npm i playwright exceljs && node e2e.mjs && node journey.mjs
 modifie ni ne se supprime, il s'annule avec un motif ; une conversation n'est lisible que par ses deux côtés. Les écritures passent
 par des fonctions SQL (`publish_bulletins`, `record_fee_payment`, `send_message`…), jamais par les tables.
 
-**Environnement de démonstration** : `DEMO_LOGIN_ENABLED=true` active la connexion en un clic sur /demo. À n'activer que sur un
+**Environnement de démonstration** : `DEMO_LOGIN_ENABLED=true` active la connexion en un clic sur /demo (Super Administrateur). À n'activer que sur un
 déploiement de démo séparé (projet Supabase distinct), jamais en production.
 
 Intégrations en attente (non simulées) : Wave / Orange Money, SMS, Firebase Cloud Messaging, e-mails transactionnels (SMTP).

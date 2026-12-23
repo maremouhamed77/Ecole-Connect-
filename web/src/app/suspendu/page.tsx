@@ -1,4 +1,4 @@
-import { logout } from "@/app/actions/auth";
+import { LogoutButton } from "@/components/logout-button";
 import { Logo } from "@/components/ui";
 
 export default function Suspendu() {
@@ -11,7 +11,7 @@ export default function Suspendu() {
           L&apos;accès de votre établissement à ÉcoleConnect est suspendu. Les données sont conservées en sécurité.
           Merci de contacter la direction de votre établissement.
         </p>
-        <form action={logout} className="mt-6"><button className="btn-secondary">Se déconnecter</button></form>
+        <LogoutButton formClassName="mt-6" />
       </div>
     </div>
   );

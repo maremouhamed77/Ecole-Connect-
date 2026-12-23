@@ -2,13 +2,14 @@ import { addStaff, setMembershipActive, setStaffRole } from "@/app/admin/actions
 import { ConfirmAction, Form, Submit } from "@/components/form";
 import { AccessSelect, StaffFields } from "@/components/staff-fields";
 import { Badge, PageHeader } from "@/components/ui";
+import { adapt } from "@/lib/terms";
 import { requireRole } from "@/lib/auth";
 import { STAFF_LABEL, STAFF_ROLES, type StaffRole } from "@/lib/staff";
 
 export const metadata = { title: "Équipe administrative" };
 
 export default async function Staff() {
-  const { supabase, schoolId, user } = await requireRole("admin", ["direction"]);
+  const { supabase, schoolId, user, active } = await requireRole("admin", ["direction"]);
   const { data: ms } = await supabase.from("memberships").select("*").eq("school_id", schoolId).eq("role", "admin").order("created_at");
   const ids = (ms ?? []).map((m) => m.user_id);
   const { data: profiles } = await supabase.from("profiles").select("id, full_name").in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
@@ -48,7 +49,7 @@ export default async function Staff() {
             <Submit>Créer l&apos;accès</Submit>
           </Form>
           <dl className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-sm">
-            {STAFF_ROLES.map((r) => <div key={r.key}><dt className="font-semibold text-navy">{r.label}</dt><dd className="text-slate-600">{r.can}</dd></div>)}
+            {STAFF_ROLES.map((r) => <div key={r.key}><dt className="font-semibold text-navy">{r.label}</dt><dd className="text-slate-600">{adapt(r.can, active.school_type)}</dd></div>)}
           </dl>
         </section>
       </div>
