@@ -13,13 +13,14 @@ import { MotionProvider } from "./motion";
 import { BackButton } from "./back-button";
 import { LogoutButton } from "./logout-button";
 import { NavDropdown } from "./nav-dropdown";
+import { NavLink, NavSections, type NavSection } from "./nav-menu";
 import { LifeIcon } from "./life-icon";
 import { loadSections } from "@/lib/vie-ecole";
 import { HomeShortcuts, MobileTabBar, ScrollTop } from "./quick-nav";
 import { brandStyle } from "@/lib/brand";
 import { adapt, isAdultSchool } from "@/lib/terms";
 
-type Item = { href: string; label: string; soon?: boolean; group?: string };
+type Item = { href: string; label: string; group?: string };
 
 // Icônes vectorielles (Lucide) associées aux entrées de menu
 const ICON: Record<string, LucideIcon> = {
@@ -168,7 +169,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
   const theme = SPACE_THEME[space === "student" && isAdultSchool(ms?.school_type) ? "adult" : space];
   const missingDocs = docs.filter((d) => d.status === "manquant").length;
   const badges: Record<string, number> = { ...await spaceBadges(s, space, ms?.school_id ?? null), "/parent/documents": missingDocs, "/eleve/documents": missingDocs };
-  const shortcuts = items.slice(1).filter((i) => !i.soon).map((i) => {
+  const shortcuts = items.slice(1).map((i) => {
     const I = ICON[i.href] ?? LayoutDashboard;
     return { href: i.href, label: i.label, icon: <I size={24} strokeWidth={1.9} aria-hidden />, badge: badges[i.href] };
   });
@@ -183,27 +184,30 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
   const homeItems = recent ? [...shortcuts].sort((a, b) => rank(a.href) - rank(b.href)) : shortcuts;
   const contexts = s.memberships.length + (s.profile?.is_super_admin ? 1 : 0);
 
-  const nav = (
-    <nav className="space-y-0.5">
-      {items.map((i) => {
-        const Icon = ICON[i.href] ?? LayoutDashboard;
-        return (
-        <div key={i.href}>
-        {i.group && <p className="mt-4 mb-1 px-3 text-[11px] font-semibold tracking-wider text-white/45 uppercase">{i.group}</p>}
-        {i.href.endsWith("/vie-ecole") ? (
-          <NavDropdown href={i.href} label={i.label} icon={<Icon size={17} strokeWidth={1.8} aria-hidden />} badge={badges[i.href]} all={space === "admin" ? "Tout voir et gérer" : "Tout voir"}
-            links={life.map((l) => ({ href: `${i.href}/${l.slug}`, label: adapt(l.title, ms?.school_type), icon: <LifeIcon name={l.icon} size={15} /> }))} />
-        ) : <Link href={i.href}
-          className={"flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition duration-200 hover:bg-white/10 " + (i.soon ? "text-white/45" : "text-white/90")}>
-          <span className="flex items-center gap-2.5"><Icon size={17} strokeWidth={1.8} aria-hidden />{i.label}</span>
-          {!!badges[i.href] && <span className="min-w-5 rounded-full bg-[#E11D2E] px-1.5 text-center text-[11px] font-bold text-white">{badges[i.href] > 99 ? "99+" : badges[i.href]}</span>}
-          {i.soon && <span className="rounded bg-white/10 px-1.5 text-[10px] uppercase tracking-wide">bientôt</span>}
-        </Link>}
-        </div>
-        );
-      })}
-    </nav>
-  );
+  const entry = (i: Item) => {
+    const Icon = ICON[i.href] ?? LayoutDashboard;
+    const icon = <Icon size={17} strokeWidth={1.8} aria-hidden />;
+    return i.href.endsWith("/vie-ecole") ? (
+      <NavDropdown key={i.href} href={i.href} label={i.label} icon={icon} badge={badges[i.href]} all={space === "admin" ? "Tout voir et gérer" : "Tout voir"}
+        links={life.map((l) => ({ href: `${i.href}/${l.slug}`, label: adapt(l.title, ms?.school_type), icon: <LifeIcon name={l.icon} size={15} /> }))} />
+    ) : <NavLink key={i.href} href={i.href} label={i.label} icon={icon} badge={badges[i.href]} exact={i.href === items0[0].href} />;
+  };
+  // Une entrée avec `group` ouvre une section repliable ; les suivantes s'y rangent jusqu'à la prochaine
+  const top: Item[] = [], groups: { title: string; items: Item[] }[] = [];
+  for (const i of items) {
+    if (i.group) groups.push({ title: i.group, items: [i] });
+    else (groups.at(-1)?.items ?? top).push(i);
+  }
+  const sections: NavSection[] = groups.map((g) => ({
+    key: g.title.normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase(), title: g.title,
+    badge: g.items.reduce((n, i) => n + (badges[i.href] ?? 0), 0),
+    links: g.items.map((i) => ({ href: i.href, label: i.label })), content: g.items.map(entry),
+  }));
+  const menuCookie = `ec_menu_${space}_${s.user.id}`;
+  const menuChoice = (await cookies()).get(menuCookie)?.value;
+  // Première visite : tout est réduit pour l'administration (menu long), tout est ouvert dans les autres espaces
+  const initialOpen = menuChoice !== undefined ? menuChoice.split(",") : space === "admin" ? [] : sections.map((x) => x.key);
+  const nav = <NavSections top={top.length ? <div className="space-y-0.5">{top.map(entry)}</div> : null} sections={sections} initialOpen={initialOpen} cookie={menuCookie} />;
   const footer = (
     <div className="space-y-2 border-t border-white/10 pt-4 text-sm">
       <Link href="/profil" className="block truncate font-medium text-white hover:underline">{s.profile?.full_name || s.user.email}</Link>

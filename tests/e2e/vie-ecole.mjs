@@ -1,7 +1,7 @@
 // « Vie de l'école » dans le navigateur : liste déroulante propre à chaque école, inscriptions, idées, photos.
 // Usage : BASE=http://localhost:3000 OUT=/tmp/captures node --env-file=web/.env.local tests/e2e/vie-ecole.mjs
 // (base locale, données de démonstration fraîches : le script modifie les rubriques des deux écoles fictives)
-import { ident } from "./espace.mjs";
+import { ident, unfoldMenu } from "./espace.mjs";
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 const B = process.env.BASE ?? "http://localhost:3000", out = process.env.OUT ?? "/tmp/e2e-vie-ecole", API = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -58,7 +58,7 @@ await t("école Y : 3 rubriques, autres noms", async () => {
 });
 await t("la liste déroulante diffère d'une école à l'autre", async () => {
   await adminX.goto(B + "/admin"); await adminY.goto(B + "/admin");
-  await menu(adminX).click(); await menu(adminY).click();
+  await unfoldMenu(adminX); await unfoldMenu(adminY); await menu(adminX).click(); await menu(adminY).click();
   const [x, y] = [await list(adminX), await list(adminY)];
   must(x.length === 7 && x.includes("Journal du lycée"), "X : " + x); must(y.length === 4 && y.includes("Stages en entreprise") && !y.includes("Journal du lycée"), "Y : " + y);
   for (const p of [adminX, adminY]) must(await p.locator("aside li a").last().evaluate((a) => { const r = a.getBoundingClientRect(), m = a.closest("[data-menu]").getBoundingClientRect(); return r.bottom <= m.bottom + 1; }), "la liste ouverte dépasse du menu");
