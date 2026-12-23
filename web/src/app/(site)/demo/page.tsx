@@ -103,6 +103,16 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ i
                   <DemoEnter label={`Entrer comme ${s.title.toLowerCase()}`} />
                   <span className="text-sm text-white/50">Aucune inscription demandée</span>
                 </div>
+                {s.role === "admin" && (
+                  <div className="mt-6 border-t border-white/10 pt-5">
+                    <p className="text-sm text-white/60">Chaque membre de l&apos;équipe a son propre accès :</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {[["surveillant", "Entrer comme surveillant"], ["comptable", "Entrer comme comptable"]].map(([role, label]) => (
+                        <button key={role} name="role" value={role} className="rounded-full px-4 py-2 text-sm font-semibold ring-1 ring-white/25 transition hover:bg-white/10">{label}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
               <div className={`relative hidden min-h-80 lg:block ${i % 2 ? "lg:order-1" : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}

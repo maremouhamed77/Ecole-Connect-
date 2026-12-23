@@ -28,8 +28,9 @@ const [admin, prof, parent, eleve] = await Promise.all([login("proviseur"), logi
 const tag = Date.now().toString(36);
 
 console.log("Bulletins");
-// Deux élèves s'appellent Awa Diop : le numéro d'identifiant les distingue
-const pick = async (p) => p.selectOption("#eleve", await p.locator("#eleve option", { hasText: "N° DEMO-LYC-0049" }).first().getAttribute("value"));
+// Deux élèves s'appellent Awa Diop : le numéro d'identifiant les distingue (il change à chaque remise à zéro)
+const awaNo = (await ident("eleve.awa")).replace(/^ELV-\d{4}-/, "");
+const pick = async (p) => p.selectOption("#eleve", await p.locator("#eleve option", { hasText: `N° ${awaNo}` }).first().getAttribute("value"));
 await t("enseignant : saisit une appréciation", async () => {
   await prof.goto(B + "/enseignant/bulletins");
   const opt = (await prof.$$eval("#cours option", (o) => o.map((x) => [x.value, x.textContent]))).find(([, l]) => l.startsWith("1ère S1"));

@@ -8,6 +8,7 @@ import { requireRole } from "@/lib/auth";
 import { familyKids } from "@/lib/family";
 import { fmtShort } from "@/lib/distance";
 import { SPACE, type Conversation, type Message, type Space } from "@/lib/messages";
+import { studentOptions } from "@/lib/school";
 import { adapt, isAdultSchool } from "@/lib/terms";
 
 async function context(space: Space) {
@@ -106,11 +107,7 @@ export async function NewConversation({ space, searchParams }: { space: Space; s
     students = await familyKids(supabase, schoolId, space === "eleve" ? { userId: user.id } : undefined);
   } else {
     // RLS : la direction voit tous ses élèves, l'enseignant seulement ceux de ses classes
-    for (let from = 0; ; from += 1000) {
-      const { data } = await supabase.from("students").select("id, first_name, last_name, matricule").eq("school_id", schoolId).eq("status", "actif").order("last_name").order("first_name").order("id").range(from, from + 999);
-      students.push(...(data ?? []));
-      if ((data ?? []).length < 1000) break;
-    }
+    students = await studentOptions(supabase, schoolId);
   }
   const student = students.find((s) => s.id === sp.eleve) ?? (side === "famille" && students.length === 1 ? students[0] : undefined);
   if (student && side === "famille") {

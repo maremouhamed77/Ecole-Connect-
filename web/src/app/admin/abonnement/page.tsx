@@ -1,12 +1,13 @@
 import { Badge, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { FEES_STAFF } from "@/lib/staff";
 import { fmtDate, fmtXof } from "@/lib/format";
 import { INVOICE_STATUS, PAYMENT_METHODS, SCHOOL_STATUS } from "@/lib/labels";
 
 export const metadata = { title: "Abonnement et factures" };
 
 export default async function Subscription() {
-  const { supabase, schoolId } = await requireRole("admin");
+  const { supabase, schoolId } = await requireRole("admin", FEES_STAFF);
   const [{ data: s }, { data: invoices }] = await Promise.all([
     supabase.from("schools").select("status, trial_ends_on, subscription_starts_on, subscription_ends_on, plans(name, monthly_price_xof)").eq("id", schoolId).single(),
     supabase.from("invoices").select("*").eq("school_id", schoolId).order("period_start", { ascending: false }),

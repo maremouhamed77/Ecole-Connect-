@@ -6,9 +6,11 @@ import { familyLogins } from "@/lib/accounts";
 import { AccountBox } from "@/components/account-box";
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { History } from "@/components/history";
+import { StudentCard } from "@/components/student-card";
 import { StudentForm } from "@/components/student-form";
 import { Badge, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { ALL_STAFF, OFFICE } from "@/lib/staff";
 import { fmtDate } from "@/lib/format";
 import { classOptions, currentYear } from "@/lib/school";
 import { isAdultSchool } from "@/lib/terms";
@@ -16,15 +18,18 @@ import { isAdultSchool } from "@/lib/terms";
 export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ cree?: string }> }) {
   const { id } = await params;
   const { cree } = await searchParams;
-  const { supabase, schoolId, active } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin", ALL_STAFF);
+  const staff = active.staff_role!;
   const { data: s } = await supabase.from("students").select("*").eq("id", id).eq("school_id", schoolId).maybeSingle();
   if (!s) notFound();
+  if (!OFFICE.includes(staff)) return <StudentCard supabase={supabase} schoolId={schoolId} student={s} staff={staff} schoolType={active.school_type} />;
   const year = await currentYear(supabase, schoolId);
-  const [classes, { data: enr }, { data: links }, { data: allParents }] = await Promise.all([
+  const [classes, { data: enr }, { data: links }, { data: allParents }, { data: medical }] = await Promise.all([
     classOptions(supabase, schoolId, year?.id),
     supabase.from("enrollments").select("*, classes(name), academic_years(label)").eq("student_id", id).order("enrolled_on", { ascending: false }),
     supabase.from("student_parents").select("relationship, parents(*)").eq("student_id", id),
     supabase.from("parents").select("id, first_name, last_name, phone").eq("school_id", schoolId).order("last_name").limit(1000),
+    supabase.from("student_medical").select("notes").eq("student_id", id).maybeSingle(),
   ]);
   const current = enr?.find((e) => e.academic_year_id === year?.id);
   const linkedIds = new Set((links ?? []).map((l) => (l.parents as unknown as { id: string }).id));
@@ -43,7 +48,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
         <div className="min-w-0 space-y-6 xl:col-span-2">
           <section className="card">
             <h2 className="mb-4 font-semibold text-navy">Informations personnelles</h2>
-            <StudentForm student={s} />
+            <StudentForm student={{ ...s, medical_notes: medical?.notes ?? null }} />
           </section>
 
           <section className="card">
@@ -139,10 +144,10 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
             {s.status === "actif"
               ? <ConfirmAction action={setStudentStatus} label="Archiver l'élève" confirmLabel="Confirmer l'archivage" hidden={{ id, status: "archive" }} />
               : <ConfirmAction action={setStudentStatus} label="Réactiver" className="btn-secondary btn-sm" hidden={{ id, status: "actif" }} />}
-            <div>
+            {staff === "direction" && <div>
               <ConfirmAction action={deleteStudent} label="Supprimer définitivement" confirmLabel="Oui, supprimer le dossier" hidden={{ id }} />
-              <p className="mt-1 text-xs text-slate-400">Réservé au chef d&apos;établissement.</p>
-            </div>
+              <p className="mt-1 text-xs text-slate-400">Réservé à la direction.</p>
+            </div>}
           </section>
           <History supabase={supabase} entityId={id} />
         </div>

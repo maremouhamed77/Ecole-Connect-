@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge, Empty, PageHeader } from "@/components/ui";
 import { ImportStudents } from "@/components/import-students";
 import { requireRole } from "@/lib/auth";
+import { ALL_STAFF, OFFICE } from "@/lib/staff";
 import { fmtDate } from "@/lib/format";
 import { classOptions, currentYear } from "@/lib/school";
 
@@ -12,8 +13,9 @@ const PAGE = 50;
 type SP = { q?: string; classe?: string; statut?: string; sexe?: string; page?: string; supprime?: string };
 export default async function Students({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const { supabase, schoolId, active } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin", ALL_STAFF);
   const t = (x: string) => adapt(x, active?.school_type);
+  const canEdit = OFFICE.includes(active.staff_role!);
   const year = await currentYear(supabase, schoolId);
   const classes = await classOptions(supabase, schoolId, year?.id);
   const { data: enr } = year
@@ -45,16 +47,16 @@ export default async function Students({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader title={t("Élèves")} subtitle={t(`${count ?? 0} élève(s) · année ${year?.label ?? "—"}`)}
-        actions={<>
+        actions={canEdit && <>
           <a href={`/admin/eleves/export?${exportQs}`} className="btn-secondary">Exporter (Excel)</a>
           <Link href="/admin/eleves/nouveau" className="btn-primary">{t("+ Ajouter un élève")}</Link>
         </>} />
       {sp.supprime && <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Dossier supprimé.</p>}
 
-      <details className="card mb-4">
+      {canEdit && <details className="card mb-4">
         <summary className="cursor-pointer font-semibold text-navy">{t("Importer une liste d'élèves depuis Excel")}</summary>
         <ImportStudents />
-      </details>
+      </details>}
 
       <form className="card mb-4 grid gap-3 sm:grid-cols-5" role="search">
         <input name="q" defaultValue={sp.q} placeholder="Nom, prénom ou matricule" className="input sm:col-span-2" />

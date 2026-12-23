@@ -2,7 +2,9 @@ import { hello, lastNameOf } from "@/lib/civilite";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { PageHeader, Stat } from "@/components/ui";
+import { AttendanceDashboard, FeesDashboard } from "@/components/staff-dashboard";
 import { requireRole } from "@/lib/auth";
+import { ALL_STAFF } from "@/lib/staff";
 import { adapt, isAdultSchool } from "@/lib/terms";
 import { describeLog } from "@/lib/audit";
 import { fmtDate, fmtDateTime } from "@/lib/format";
@@ -10,7 +12,10 @@ import { fmtDate, fmtDateTime } from "@/lib/format";
 export const metadata = { title: "Tableau de bord" };
 
 export default async function AdminDashboard() {
-  const { supabase, schoolId, active, user, profile } = await requireRole("admin");
+  const ctx = await requireRole("admin", ALL_STAFF);
+  if (ctx.active.staff_role === "surveillant") return <AttendanceDashboard ctx={ctx} />;
+  if (ctx.active.staff_role === "comptable") return <FeesDashboard ctx={ctx} />;
+  const { supabase, schoolId, active, user, profile } = ctx;
   const t = (x: string) => adapt(x, active?.school_type);
   const c = (t: string, f?: (q: any) => any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
     let q = supabase.from(t).select("*", { count: "exact", head: true }).eq("school_id", schoolId);

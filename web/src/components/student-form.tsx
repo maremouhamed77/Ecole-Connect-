@@ -22,7 +22,7 @@ export function StudentForm({ student, classes }: { student?: S; classes?: { id:
         <Field name="phone" label="Téléphone" defaultValue={v.phone} placeholder="+221 …" />
         <Field name="email" label="E-mail (facultatif)" type="email" defaultValue={v.email} />
         <Field name="previous_school" label="Établissement précédent" defaultValue={v.previous_school} className="sm:col-span-2" />
-        <Field name="medical_notes" label="Informations médicales utiles (confidentiel)" defaultValue={v.medical_notes} className="sm:col-span-3" />
+        <Field name="medical_notes" label="Informations médicales (lues seulement par la direction, l'administration et la surveillance)" defaultValue={v.medical_notes} className="sm:col-span-3" />
         {classes && (
           <>
             <Field name="class_id" label="Classe (année en cours)">

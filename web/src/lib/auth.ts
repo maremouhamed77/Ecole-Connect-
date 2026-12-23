@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "./supabase/server";
 import { CONTEXT_COOKIE } from "./supabase/cookies";
+import { OFFICE, type StaffRole } from "./staff";
 
 export type Role = "admin" | "teacher" | "parent" | "student";
 export type Membership = {
@@ -14,6 +15,8 @@ export type Membership = {
   logo_url: string | null;
   role: Role;
   staff_title: string | null;
+  /** Niveau d'accès dans l'équipe, seulement pour le rôle « admin ». */
+  staff_role: StaffRole | null;
   brand_primary: string;
   brand_secondary: string;
   logo_version: number | null;
@@ -38,12 +41,15 @@ export const getSession = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return null;
-  const [{ data: profile }, { data: memberships }] = await Promise.all([
+  const [{ data: profile }, { data: memberships }, staff] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", data.user.id).single(),
     supabase.rpc("my_schools"),
+    supabase.from("memberships").select("school_id, staff_role").eq("user_id", data.user.id).eq("role", "admin"),
   ]);
   const ctx = (await cookies()).get(CONTEXT_COOKIE)?.value;
-  const list = (memberships ?? []) as Membership[];
+  if (staff.error) throw new Error("Lecture des accès impossible");
+  const staffRole = new Map(staff.data.map((m) => [m.school_id, m.staff_role as StaffRole]));
+  const list = ((memberships ?? []) as Membership[]).map((m) => ({ ...m, staff_role: m.role === "admin" ? staffRole.get(m.school_id) ?? null : null }));
   const active =
     list.find((m) => `${m.school_id}:${m.role}` === ctx) ?? (list.length === 1 ? list[0] : null);
   return {
@@ -66,8 +72,18 @@ export async function homeFor(): Promise<string> {
   return "/sans-acces";
 }
 
-/** Garde d'accès d'un espace : redirige si le rôle ne correspond pas. */
-export async function requireRole(role: Role) {
+/**
+ * Garde d'accès d'un espace : redirige si le rôle ne correspond pas.
+ * Dans l'espace Administration, une page est réservée à la direction et à l'administration
+ * tant qu'elle ne nomme pas d'autres membres de l'équipe.
+ */
+export async function requireRole(role: Role, staff: StaffRole[] = OFFICE) {
+  const s = await openSpace(role);
+  if (role === "admin" && !(s.active.staff_role && staff.includes(s.active.staff_role))) redirect(s.active.staff_role ? "/admin" : "/sans-acces");
+  return s;
+}
+
+async function openSpace(role: Role) {
   const s = await getSession();
   if (!s) redirect("/");
   if (!s.active || s.active.role !== role) {

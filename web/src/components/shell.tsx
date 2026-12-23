@@ -14,6 +14,7 @@ import { LogoutButton } from "./logout-button";
 import { HomeShortcuts, MobileTabBar, ScrollTop } from "./quick-nav";
 import { brandStyle } from "@/lib/brand";
 import { adapt, isAdultSchool } from "@/lib/terms";
+import { canOpen, STAFF_LABEL, type StaffRole } from "@/lib/staff";
 
 type Item = { href: string; label: string; soon?: boolean; group?: string };
 
@@ -45,6 +46,10 @@ const TABS: Record<Role | "super", [string, string][]> = {
   parent: [["/parent", "Accueil"], ["/parent/notes", "Notes"], ["/parent/emploi-du-temps", "Emploi du t."], ["/parent/vie-scolaire", "Absences"], ["/parent/informations", "Infos"]],
   student: [["/eleve", "Accueil"], ["/eleve/notes", "Notes"], ["/eleve/emploi-du-temps", "Emploi du t."], ["/eleve/travail-a-distance", "Devoirs"], ["/eleve/informations", "Infos"]],
   super: [["/super-admin", "Accueil"], ["/super-admin/demandes", "Demandes"], ["/super-admin/etablissements", "Écoles"], ["/super-admin/factures", "Factures"], ["/super-admin/assistance", "Assistance"]],
+};
+const STAFF_TABS: Partial<Record<StaffRole, [string, string][]>> = {
+  surveillant: [["/admin", "Accueil"], ["/admin/absences", "Absences"], ["/admin/eleves", "Élèves"], ["/admin/emplois-du-temps", "Emploi du t."]],
+  comptable: [["/admin", "Accueil"], ["/admin/finances", "Finances"], ["/admin/eleves", "Élèves"], ["/admin/abonnement", "Factures"]],
 };
 const NAV: Record<Role | "super", Item[]> = {
   admin: [
@@ -119,6 +124,18 @@ const NAV: Record<Role | "super", Item[]> = {
 export async function Shell({ space, children }: { space: Role | "super"; children: React.ReactNode }) {
   const s = (await getSession())!;
   let items0 = NAV[space];
+  const staff = space === "admin" ? (s.active ?? s.memberships.find((m) => m.role === "admin"))?.staff_role ?? null : null;
+  if (staff) {
+    // Une entrée masquée transmet son titre de groupe à la suivante
+    let group: string | undefined;
+    items0 = items0.flatMap((i) => {
+      group = i.group ?? group;
+      if (!canOpen(i.href, staff)) return [];
+      const item = { ...i, group };
+      group = undefined;
+      return [item];
+    });
+  }
   if (space === "student") {
     // Les délégués de classe ont en plus le cahier de la classe
     const { data: dl } = await s.supabase.rpc("my_delegate_class_ids");
@@ -149,7 +166,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
     const I = ICON[i.href] ?? LayoutDashboard;
     return { href: i.href, label: i.label, icon: <I size={24} strokeWidth={1.9} aria-hidden />, badge: badges[i.href] };
   });
-  const tabs = TABS[space].map(([href, label]) => {
+  const tabs = ((staff && STAFF_TABS[staff]) ?? TABS[space]).map(([href, label]) => {
     const I = ICON[href] ?? LayoutDashboard;
     return { href, label: adapt(label, ms?.school_type), icon: <I size={18} strokeWidth={1.9} aria-hidden />, badge: badges[href] };
   });
@@ -176,7 +193,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
   const footer = (
     <div className="space-y-2 border-t border-white/10 pt-4 text-sm">
       <Link href="/profil" className="block truncate font-medium text-white hover:underline">{s.profile?.full_name || s.user.email}</Link>
-      <p className="text-xs text-white/60">{space === "super" ? "Super Administrateur" : (s.active?.staff_title ?? adapt(ROLE_LABEL[space], ms?.school_type))}</p>
+      <p className="text-xs text-white/60">{space === "super" ? "Super Administrateur" : (s.active?.staff_title ?? (staff ? STAFF_LABEL[staff] : adapt(ROLE_LABEL[space], ms?.school_type)))}</p>
       {!studentNo && loginNo && <p className="text-xs text-white/60">Identifiant <strong className="whitespace-nowrap text-white tabular-nums">{loginNo}</strong></p>}
       {contexts > 1 && <Link href="/choisir-espace" className="block text-xs text-sky hover:underline">Changer d&apos;espace</Link>}
       <LogoutButton className="w-full rounded-xl bg-[#E11D2E]/20 px-3 py-2.5 text-sm font-semibold text-white ring-1 ring-[#E11D2E]/60 transition hover:bg-[#E11D2E]" />

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { DEMO_BLOCKED, isDemoUser, requireRole, type ActionState } from "@/lib/auth";
 import { humanError, str, tempPassword } from "@/lib/format";
+import { isStaffRole, STAFF_LABEL } from "@/lib/staff";
 import { isAdultSchool } from "@/lib/terms";
 
 const admin = () => requireRole("admin");
@@ -40,16 +41,22 @@ export async function saveStudent(_: ActionState, f: FormData): Promise<ActionSt
     matricule: matricule!.toUpperCase(), first_name: str(f, "first_name")!, last_name: str(f, "last_name")!,
     gender, birth_date: birth, birth_place: str(f, "birth_place"), address: str(f, "address"),
     phone: str(f, "phone"), email: str(f, "email")?.toLowerCase() ?? null,
-    previous_school: str(f, "previous_school"), medical_notes: str(f, "medical_notes"),
+    previous_school: str(f, "previous_school"),
   };
+  const medical = str(f, "medical_notes");
+  if (medical && medical.length > 2000) return fail({ medical_notes: "2 000 caractères au plus." });
   if (id) {
     const { error } = await supabase.from("students").update(row).eq("id", id).eq("school_id", schoolId);
     if (error) return { error: humanError(error) };
+    const mErr = await saveMedical(supabase, schoolId, id, medical);
+    if (mErr) return { error: "Fiche enregistrée, sauf les informations médicales : " + mErr };
     revalidatePath(`/admin/eleves/${id}`);
     return { ok: true, message: "Fiche élève enregistrée." };
   }
   const { data, error } = await supabase.from("students").insert({ ...row, school_id: schoolId }).select("id").single();
   if (error) return error.code === "23505" ? fail({ matricule: "Ce matricule existe déjà." }) : { error: humanError(error) };
+  const mErr = medical ? await saveMedical(supabase, schoolId, data.id, medical) : null;
+  if (mErr) return { error: "Élève créé, mais les informations médicales n'ont pas été enregistrées : " + mErr };
   const classId = str(f, "class_id");
   if (classId) {
     const r = await enroll(supabase, schoolId, data.id, classId, str(f, "kind") ?? "inscription");
@@ -59,6 +66,16 @@ export async function saveStudent(_: ActionState, f: FormData): Promise<ActionSt
 }
 
 type Sb = Awaited<ReturnType<typeof admin>>["supabase"];
+/** Notes médicales : table à part, invisible des enseignants et des familles. N'écrit que si le texte change. */
+async function saveMedical(supabase: Sb, schoolId: string, studentId: string, notes: string | null) {
+  const { data: old, error } = await supabase.from("student_medical").select("notes").eq("student_id", studentId).maybeSingle();
+  if (error) return humanError(error);
+  if ((old?.notes ?? null) === notes) return null;
+  const { error: e } = notes
+    ? await supabase.from("student_medical").upsert({ student_id: studentId, school_id: schoolId, notes }, { onConflict: "student_id" })
+    : await supabase.from("student_medical").delete().eq("student_id", studentId);
+  return e ? humanError(e) : null;
+}
 async function enroll(supabase: Sb, schoolId: string, studentId: string, classId: string, kind: string) {
   const { data: cls } = await supabase.from("classes").select("academic_year_id").eq("id", classId).single();
   if (!cls) return "classe introuvable";
@@ -92,8 +109,7 @@ export async function setStudentStatus(_: ActionState, f: FormData): Promise<Act
 
 export async function deleteStudent(_: ActionState, f: FormData): Promise<ActionState> {
   const { supabase, schoolId, active } = await admin();
-  if (!["Proviseur", "Directeur", "Directrice"].includes(active.staff_title ?? ""))
-    return { error: "Seul le chef d'établissement peut supprimer définitivement un dossier. Archivez-le plutôt." };
+  if (active.staff_role !== "direction") return { error: "Seule la direction peut supprimer définitivement un dossier. Archivez-le plutôt." };
   const { error } = await supabase.from("students").delete().eq("id", str(f, "id")!).eq("school_id", schoolId);
   if (error) return { error: humanError(error) };
   redirect("/admin/eleves?supprime=1");
@@ -253,6 +269,7 @@ export async function resetAccountPassword(_: ActionState, f: FormData): Promise
   if (!m?.length) return { error: "Compte introuvable dans votre établissement." };
   const secret = tempPassword();
   const { error } = await supabase.rpc("school_reset_password", { p_school: schoolId, p_user: userId, p_password: secret });
+  if (error?.message.includes("Seule la direction")) return { error: error.message + "." };
   if (error?.message.includes("partagé")) return { error: "Ce compte est partagé avec un autre établissement : la personne doit utiliser « Mot de passe oublié »." };
   if (error) return { error: humanError(error) };
   return { ok: true, message: "Nouveau mot de passe provisoire généré.", secret };
@@ -453,8 +470,10 @@ export async function deleteRef(_: ActionState, f: FormData): Promise<ActionStat
 }
 
 // ------------------------------------------------------------------ Équipe administrative
+const direction = () => requireRole("admin", ["direction"]);
+
 export async function addStaff(_: ActionState, f: FormData): Promise<ActionState> {
-  const { supabase, schoolId } = await admin();
+  const { supabase, schoolId, user } = await direction();
   if (await isDemoUser()) return { error: DEMO_BLOCKED };
   const email = str(f, "email")?.toLowerCase();
   const name = str(f, "full_name");
@@ -463,6 +482,9 @@ export async function addStaff(_: ActionState, f: FormData): Promise<ActionState
   if (!name) fields.full_name = "Nom complet obligatoire.";
   if (!email || !EMAIL_RE.test(email)) fields.email = "Adresse e-mail valide obligatoire.";
   if (!title) fields.staff_title = "Choisissez une fonction.";
+  const access = str(f, "staff_role");
+  if (!isStaffRole(access)) fields.staff_role = "Choisissez un accès.";
+  if (email && email === user.email) fields.email = "C'est votre propre adresse.";
   if (Object.keys(fields).length) return fail(fields);
   const pwd = tempPassword();
   const res = await createLogin(supabase, schoolId, { email: email!, password: pwd, fullName: name!, civility: civ(f) });
@@ -470,7 +492,7 @@ export async function addStaff(_: ActionState, f: FormData): Promise<ActionState
   const userId = res.userId;
   const secret = res.created ? pwd : undefined;
   const { error } = await supabase.from("memberships").upsert(
-    { school_id: schoolId, user_id: userId, role: "admin", staff_title: title, active: true }, { onConflict: "school_id,user_id,role" });
+    { school_id: schoolId, user_id: userId, role: "admin", staff_title: title, staff_role: access, active: true }, { onConflict: "school_id,user_id,role" });
   if (error) return { error: humanError(error) };
   revalidatePath("/admin/utilisateurs");
   return secret
@@ -479,7 +501,8 @@ export async function addStaff(_: ActionState, f: FormData): Promise<ActionState
 }
 
 export async function setMembershipActive(_: ActionState, f: FormData): Promise<ActionState> {
-  const { supabase, schoolId, user } = await admin();
+  const { supabase, schoolId, user } = await direction();
+  if (await isDemoUser()) return { error: DEMO_BLOCKED };
   const id = str(f, "id")!;
   const active = str(f, "active") === "true";
   const { data: m } = await supabase.from("memberships").select("user_id").eq("id", id).single();
@@ -488,4 +511,17 @@ export async function setMembershipActive(_: ActionState, f: FormData): Promise<
   if (error) return { error: humanError(error) };
   revalidatePath("/admin/utilisateurs");
   return { ok: true, message: active ? "Accès réactivé." : "Accès désactivé." };
+}
+
+export async function setStaffRole(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId, user } = await direction();
+  if (await isDemoUser()) return { error: DEMO_BLOCKED };
+  const access = str(f, "staff_role");
+  if (!isStaffRole(access)) return { error: "Accès inconnu." };
+  const { data, error } = await supabase.from("memberships").update({ staff_role: access })
+    .eq("id", str(f, "id")!).eq("school_id", schoolId).eq("role", "admin").neq("user_id", user.id).select("id");
+  if (error) return { error: humanError(error) };
+  if (!data.length) return { error: "Cet accès ne peut pas être modifié." };
+  revalidatePath("/admin/utilisateurs");
+  return { ok: true, message: `Accès : ${STAFF_LABEL[access]}.` };
 }
