@@ -18,15 +18,15 @@ export function NavDropdown({ href, label, icon, badge, all, links }: { href: st
   useEffect(() => {
     if (open) revealInMenu(box.current);
   }, [open]);
-  const row = (on: boolean) => "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] transition duration-200 hover:bg-white/10 hover:text-white " + (on ? "bg-white/10 font-semibold text-white" : "text-white/75");
+  const row = (on: boolean) => "flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs lg:py-1.5 transition duration-200 hover:bg-white/10 hover:text-white " + (on ? "bg-white/10 font-semibold text-white" : "text-white/75");
   return (
     <div ref={box}>
       <button type="button" onClick={() => setChoice(!open)} aria-expanded={open} aria-controls={id}
-        className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm text-white/90 transition duration-200 hover:bg-white/10">
-        <span className="flex items-center gap-2.5">{icon}{label}</span>
+        className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[13px] lg:py-1.5 text-white/90 origin-left transition duration-200 hover:scale-105 hover:bg-white/10 motion-reduce:transform-none">
+        <span className="flex items-center gap-2.5"><span className="shrink-0 text-(--c,currentColor)">{icon}</span>{label}</span>
         <span className="flex items-center gap-2">
           <NavBadge n={badge} />
-          <ChevronDown size={16} aria-hidden className={"transition duration-200 " + (open ? "rotate-180" : "")} />
+          <ChevronDown size={14} aria-hidden className={"transition duration-200 " + (open ? "rotate-180" : "")} />
         </span>
       </button>
       <ul id={id} hidden={!open} className="mt-1 mb-2 ml-5 space-y-0.5 border-l border-white/15 pl-2">

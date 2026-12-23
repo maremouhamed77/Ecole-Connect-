@@ -1,5 +1,4 @@
 import { cookies } from "next/headers";
-import Link from "next/link";
 import { AutoCloseDetails } from "./auto-close-details";
 import { SPACE_THEME, spaceBadges } from "@/lib/badges";
 import {
@@ -11,7 +10,7 @@ import { getSession, ROLE_LABEL, type Role } from "@/lib/auth";
 import { DemoBanner, Logo } from "./ui";
 import { MotionProvider } from "./motion";
 import { BackButton } from "./back-button";
-import { LogoutButton } from "./logout-button";
+import { ProfileMenu } from "./profile-menu";
 import { NavDropdown } from "./nav-dropdown";
 import { NavLink, NavSections, type NavSection } from "./nav-menu";
 import { LifeIcon } from "./life-icon";
@@ -52,6 +51,11 @@ const TABS: Record<Role | "super", [string, string][]> = {
   parent: [["/parent", "Accueil"], ["/parent/notes", "Notes"], ["/parent/emploi-du-temps", "Emploi du t."], ["/parent/vie-scolaire", "Absences"], ["/parent/informations", "Infos"]],
   student: [["/eleve", "Accueil"], ["/eleve/notes", "Notes"], ["/eleve/emploi-du-temps", "Emploi du t."], ["/eleve/travail-a-distance", "Devoirs"], ["/eleve/informations", "Infos"]],
   super: [["/super-admin", "Accueil"], ["/super-admin/demandes", "Demandes"], ["/super-admin/etablissements", "Écoles"], ["/super-admin/factures", "Factures"], ["/super-admin/assistance", "Assistance"]],
+};
+// Une couleur par section du menu, la même dans tous les espaces pour un même sujet
+const SECTION_COLOR: Record<string, string> = {
+  atraiter: "#FB7B2C", etablissement: "#4C8DFF", viescolaire: "#22C55E", familles: "#F062A6", adistance: "#22D3EE", administration: "#A78BFA",
+  mescours: "#4C8DFF", scolarite: "#4C8DFF", ecole: "#F062A6", deleguedeclasse: "#FB7B2C",
 };
 const NAV: Record<Role | "super", Item[]> = {
   admin: [
@@ -179,7 +183,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
 
   const entry = (i: Item) => {
     const Icon = ICON[i.href] ?? LayoutDashboard;
-    const icon = <Icon size={17} strokeWidth={1.8} aria-hidden />;
+    const icon = <Icon size={16} strokeWidth={1.8} aria-hidden />;
     return i.href.endsWith("/vie-ecole") ? (
       <NavDropdown key={i.href} href={i.href} label={i.label} icon={icon} badge={badges[i.href]} all={space === "admin" ? "Tout voir et gérer" : "Tout voir"}
         links={life.map((l) => ({ href: `${i.href}/${l.slug}`, label: adapt(l.title, ms?.school_type), icon: <LifeIcon name={l.icon} size={15} /> }))} />
@@ -191,8 +195,9 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
     if (i.group) groups.push({ title: i.group, items: [i] });
     else (groups.at(-1)?.items ?? top).push(i);
   }
+  const slug = (t: string) => t.normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase();
   const sections: NavSection[] = groups.map((g) => ({
-    key: g.title.normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase(), title: g.title,
+    key: slug(g.title), title: g.title, color: SECTION_COLOR[slug(g.title)] ?? theme.from,
     badge: g.items.reduce((n, i) => n + (badges[i.href] ?? 0), 0),
     links: g.items.map((i) => ({ href: i.href, label: i.label })), content: g.items.map(entry),
   }));
@@ -201,15 +206,15 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
   // Première visite : tout est réduit pour l'administration (menu long), tout est ouvert dans les autres espaces
   const initialOpen = menuChoice !== undefined ? menuChoice.split(",") : space === "admin" ? [] : sections.map((x) => x.key);
   const nav = <NavSections top={top.length ? <div className="space-y-0.5">{top.map(entry)}</div> : null} sections={sections} initialOpen={initialOpen} cookie={menuCookie} />;
-  const footer = (
-    <div className="space-y-2 border-t border-white/10 pt-4 text-sm">
-      <Link href="/profil" className="block truncate font-medium text-white hover:underline">{s.profile?.full_name || s.user.email}</Link>
-      <p className="text-xs text-white/60">{space === "super" ? "Super Administrateur" : (s.active?.staff_title ?? adapt(ROLE_LABEL[space], ms?.school_type))}</p>
-      {!studentNo && loginNo && <p className="text-xs text-white/60">Identifiant <strong className="whitespace-nowrap text-white tabular-nums">{loginNo}</strong></p>}
-      {contexts > 1 && <Link href="/choisir-espace" className="block text-xs text-sky hover:underline">Changer d&apos;espace</Link>}
-      <LogoutButton className="w-full rounded-xl bg-[#E11D2E]/20 px-3 py-2.5 text-sm font-semibold text-white ring-1 ring-[#E11D2E]/60 transition hover:bg-[#E11D2E]" />
-    </div>
-  );
+  // Qui est connecté : dans le bouton de profil en haut à droite, jamais dans le menu
+  const myIds = ((ids ?? []) as { login_no: string; label: string; role: string; school_id: string | null }[]).filter((i) => i.role === space && i.school_id === (ms?.school_id ?? null));
+  const profile = {
+    name: s.profile?.full_name || s.user.email || "Mon compte",
+    role: space === "super" ? "Super Administrateur" : (s.active?.staff_title ?? adapt(ROLE_LABEL[space], ms?.school_type)),
+    email: s.user.email?.endsWith(".invalid") ? undefined : s.user.email,
+    ids: myIds.map((i) => ({ no: i.login_no, label: i.label })),
+    switchable: contexts > 1,
+  };
 
   return (
     <div className="min-h-dvh bg-[#070E24]" style={{ ...brand, ["--space-from" as string]: theme.from, ["--space-to" as string]: theme.to }}>
@@ -218,7 +223,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
       {/* Mobile */}
       <header className="sticky top-0 z-20 border-b border-white/10 bg-[#05070F] text-white lg:hidden">
         <AutoCloseDetails className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-3 pr-[9rem] pl-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-3 pr-[4.25rem] pl-4">
             {ms ? (
               <span className="flex min-w-0 items-center gap-2">{schoolMark(32)}<span className="truncate text-sm font-semibold">{schoolName}</span></span>
             ) : <Logo size={30} light />}
@@ -230,15 +235,13 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
           <div className="space-y-4 px-4 pb-4">
             <p className="text-xs text-white/60">{schoolName}</p>
             {nav}
-            {footer}
           </div>
         </AutoCloseDetails>
-        {/* Hors du menu : toujours visible, un seul geste */}
-        <LogoutButton label="Déconnexion" formClassName="absolute top-3 right-4" className="h-8 w-[7.5rem] rounded-md bg-[#E11D2E] text-[13px] font-semibold text-white" />
+        <div className="absolute top-2.5 right-4"><ProfileMenu {...profile} compact /></div>
         {studentNo && <p className="border-t border-white/10 bg-white/5 px-4 py-1 text-xs text-white/75">Identifiant <strong className="text-white tabular-nums">{studentNo}</strong></p>}
       </header>
       <div className="lg:flex">
-        <aside className="hidden w-68 shrink-0 border-r border-white/10 bg-gradient-to-b from-[#05070F] via-night to-navy flex-col gap-6 p-5 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh">
+        <aside className="hidden w-64 shrink-0 border-r border-white/10 bg-gradient-to-b from-[#05070F] via-night to-navy flex-col gap-4 p-4 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh">
           {ms ? (
             <div className="flex items-center gap-3">
               {schoolMark(44)}
@@ -251,14 +254,14 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
             </>
           )}
           <span className="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-bold text-white" style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }}>{adapt(theme.label, ms?.school_type)}</span>
-          {studentNo && <p className="-mt-2 rounded-xl bg-white/10 px-3 py-2 text-xs text-white/70">Identifiant<strong className="block text-sm break-all text-white tabular-nums">{studentNo}</strong></p>}
           <div data-menu className="-mr-3 min-h-0 flex-1 overflow-y-auto pr-3 [scrollbar-color:rgba(255,255,255,.2)_transparent] [scrollbar-width:thin]">{nav}</div>
-          {footer}
-          {ms && <p className="-mt-3 flex items-center gap-1.5 text-[11px] text-white/40">Propulsé par <span className="font-semibold text-white/60">ÉcoleConnect</span></p>}
+          {ms && <p className="flex items-center gap-1.5 text-[11px] text-white/40">Propulsé par <span className="font-semibold text-white/60">ÉcoleConnect</span></p>}
         </aside>
         <main className="app-dark min-h-dvh min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8">
-          <div className={"pointer-events-none sticky z-10 mb-4 w-fit empty:hidden lg:top-4 " + (studentNo ? "top-[94px]" : "top-[68px]")}>
+          {/* Ordinateur : barre collante, retour à gauche et profil à droite. Téléphone : seul le retour flotte, le profil est dans l'en-tête. */}
+          <div className={"pointer-events-none sticky z-20 mb-4 w-fit empty:hidden lg:pointer-events-auto lg:top-0 lg:-mx-8 lg:-mt-8 lg:mb-5 lg:flex lg:w-auto lg:items-center lg:border-b lg:border-white/10 lg:bg-[#070E24]/90 lg:px-8 lg:py-2.5 lg:backdrop-blur " + (studentNo ? "top-[94px]" : "top-[68px]")}>
             <BackButton home={items0[0].href} className="pointer-events-auto bg-white px-4 py-2 text-navy shadow-lg shadow-black/30 ring-1 ring-slate-200 hover:brightness-125" />
+            <div className="ml-auto hidden lg:block"><ProfileMenu {...profile} /></div>
           </div>
           <HomeShortcuts home={items0[0].href} items={homeItems} theme={theme} recent={recent} />
           <MotionProvider>{children}</MotionProvider></main>

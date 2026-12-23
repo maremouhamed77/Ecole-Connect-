@@ -19,3 +19,10 @@ export const unfoldMenu = async (p, box = "aside") => {
   const all = p.locator(box).getByRole("button", { name: "Tout dérouler" });
   for (let n = 0; n < 40 && await all.count(); n++) { await all.click(); await p.waitForTimeout(150); }
 };
+// Bouton de profil en haut à droite, puis « Se déconnecter » (réessaie tant que la page n'est pas prête).
+export const profileButton = (p) => p.getByRole("button", { name: /^Mon profil : / }).filter({ visible: true });
+export const logout = async (p) => {
+  const out = p.getByRole("button", { name: "Se déconnecter" }).filter({ visible: true });
+  for (let n = 0; n < 40 && !(await out.count()); n++) { await profileButton(p).click(); await p.waitForTimeout(150); }
+  await out.click();
+};
