@@ -34,6 +34,27 @@ await t("élèves à suivre : chaque élève a une raison chiffrée", async () =
   must(await admin.getByText(/Moyenne passée de/).count(), "baisse absente");
   await shot(admin, "2-eleves-a-suivre"); await tel.goto(B + "/admin/suivi"); await shot(tel, "3-eleves-a-suivre-telephone");
 });
+await t("actions conseillées : sur l'accueil et sur chaque élève", async () => {
+  must(await admin.locator("main ol li").getByText(/^1\. /).count() > 0, "aucun conseil");
+  await tel.goto(B + "/admin"); await tel.getByRole("heading", { name: "Actions conseillées" }).scrollIntoViewIfNeeded(); await shot(tel, "3b-accueil-conseils-telephone");
+  must(await tel.locator('section[aria-labelledby="actions-conseillees"] li').count() > 0, "accueil vide");
+});
+await t("un message conseillé s'ouvre déjà rédigé, sans être envoyé", async () => {
+  await admin.goto(B + "/admin/suivi?etat=en_suivi"); await admin.getByRole("link", { name: "Préparer le message à la famille" }).first().click(); await admin.waitForURL(/modele=/);
+  must(await admin.getByRole("link", { name: "Créer les accès" }).count() || await admin.locator("#f-body").count(), "ni message ni explication");
+  // Élève dont un parent a un compte
+  const K = process.env.SUPABASE_SERVICE_ROLE_KEY, [kid] = await (await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/student_parents?select=students!inner(id,first_name),parents!inner(user_id,schools!inner(code))&parents.user_id=not.is.null&parents.schools.code=eq.DEMO-LYC&limit=1", { headers: { apikey: K, authorization: "Bearer " + K } })).json();
+  await admin.goto(`${B}/admin/messages/nouveau?eleve=${kid.students.id}&modele=rencontre`); const name = kid.students.first_name;
+  const body = await admin.locator("#f-body").inputValue(); must(body.startsWith("Bonjour,") && body.includes(name) && body.includes("Cordialement"), "message : " + body); must((await admin.locator("#f-subject").inputValue()).includes(name), "objet vide"); await shot(admin, "3c-message-prepare");
+});
+await t("« C'est fait » : le conseil est noté et n'est plus proposé", async () => {
+  await admin.goto(B + "/admin/suivi"); const li = admin.locator("main ul.space-y-4 > li").first(), name = await li.locator("h2 a").innerText();
+  const title = (await li.locator("ol li strong").first().innerText()).replace(/^1\. /, "");
+  await li.getByRole("button", { name: "C'est fait" }).first().click(); await admin.waitForTimeout(1500);
+  await admin.goto(B + "/admin/suivi?etat=en_suivi"); const f = admin.locator("main ul.space-y-4 > li").filter({ hasText: name });
+  must(await f.locator("ul li", { hasText: title }).count(), "pas dans le suivi"); must(!(await f.locator("ol li strong", { hasText: title }).count()), "encore conseillé");
+  await shot(admin, "3d-conseil-fait");
+});
 await t("noter un appel : l'élève passe en suivi", async () => {
   const li = admin.locator("main ul.space-y-4 > li").first(), name = await li.locator("h2 a").innerText();
   await li.getByText("Noter une action").click(); await li.locator("textarea").fill("Famille jointe, rendez-vous lundi.");

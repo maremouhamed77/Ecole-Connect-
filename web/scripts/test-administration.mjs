@@ -86,6 +86,13 @@ try {
   a = await of(s1);
   const [bul] = must(await A.admin.rpc("preview_bulletins", { p_class: A.c1.id, p_period: 1 }), "bulletin").filter((x) => x.student_id === s1);
   t("moyenne basse, identique à celle du bulletin", a?.reasons.join() === "moyenne" && Number(a.average) === Number(bul.data.general), JSON.stringify([a, bul.data.general]));
+  const subs = must(await A.admin.rpc("student_subjects", { p_school: A.id, p_students: [s1] }), "matières"), math = subs.find((x) => x.subject === "Maths");
+  t("notes par matière : élève, classe, avant et après", subs.length === 2 && math.teacher === "Prof A" && [math.average, math.class_average, math.recent_avg, math.previous_avg].map(Number).join() === "2,8.5,2,2", JSON.stringify(subs));
+  for (const [n, c] of [["un enseignant", A.teacher], ["un parent", A.parent], ["un élève", A.e[0]], ["l'école B", B.admin], ["un visiteur", client()]]) refused(`${n} n'a pas les notes par matière`, await c.rpc("student_subjects", { p_school: A.id, p_students: [s1] }));
+  none("B ne lit pas les notes d'un élève de A sous son propre nom", { data: must(await B.admin.rpc("student_subjects", { p_school: B.id, p_students: [s1] }), "x") });
+  const adv = must(await A.admin.from("student_followups").insert({ ...A.sid, student_id: s2, action: "note", advice: "soutien", note: "Soutien" }).select().single(), "conseil");
+  t("le conseil suivi est gardé", adv.advice === "soutien");
+  refused("un conseil mal formé est refusé", await A.admin.from("student_followups").insert({ ...A.sid, student_id: s2, action: "note", advice: "<b>", note: "x" }));
   for (const [n, c] of [["un enseignant", A.teacher], ["un parent", A.parent], ["un élève", A.e[0]], ["l'école B", B.admin], ["un visiteur", client()]]) refused(`${n} n'a pas les signalements`, await c.rpc("student_alerts", { p_school: A.id }));
   none("B ne lit rien de A en demandant son élève", { data: must(await B.admin.rpc("student_alerts", { p_school: B.id, p_student: s1 }), "x") });
 
