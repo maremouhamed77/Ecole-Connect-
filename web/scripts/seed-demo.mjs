@@ -248,6 +248,8 @@ async function main() {
   }), "facture");
   await seedDistance(lyc.id);
   await seedVieScolaire(lyc.id);
+  const { error: em } = await db.rpc("demo_modules", { p_school: lyc.id }); // bulletins, frais, messages
+  if (em) throw em;
   await db.from("schools").update({ onboarding_done: true, onboarding_step: 10 }).eq("is_demo", true);
 
   console.log("Données de démonstration créées. Mot de passe de tous les comptes :", PASSWORD);

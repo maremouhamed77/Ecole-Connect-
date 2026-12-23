@@ -32,12 +32,12 @@ export function Form({
     <Ctx.Provider value={state}><PendingCtx.Provider value={pending}>
       <form ref={ref} action={formAction} onSubmit={onSubmit} className={className} noValidate>
         {state.error && (
-          <div role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">
+          <div role="alert" className="col-span-full mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">
             {state.error}
           </div>
         )}
         {state.ok && state.message && (
-          <div role="status" className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200">
+          <div role="status" className="col-span-full mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200">
             {state.message}
             {state.secret && (
               <div className="mt-2">

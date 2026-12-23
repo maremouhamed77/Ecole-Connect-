@@ -2,9 +2,9 @@ import Link from "next/link";
 import { AutoCloseDetails } from "./auto-close-details";
 import { SPACE_THEME, spaceBadges } from "@/lib/badges";
 import {
-  BarChart3, BookOpen, CalendarDays, ClipboardCheck, CreditCard, FileText, GraduationCap, HeartHandshake, Home, Inbox, KeyRound,
+  BarChart3, BookOpen, CalendarDays, ClipboardCheck, FileText, GraduationCap, HeartHandshake, Home, Inbox, KeyRound,
   LayoutDashboard, LifeBuoy, ListChecks, LogOut, Megaphone, NotebookPen, Receipt, ScrollText, Settings, ShieldCheck, Tags, UserCog,
-  Users, Wand2, School, Video, ClipboardList, type LucideIcon,
+  Users, Wand2, School, Video, ClipboardList, MessageSquare, Wallet, type LucideIcon,
 } from "lucide-react";
 import { logout } from "@/app/actions/auth";
 import { getSession, ROLE_LABEL, type Role } from "@/lib/auth";
@@ -13,15 +13,17 @@ import { MotionProvider } from "./motion";
 import { BackButton } from "./back-button";
 import { HomeShortcuts, MobileTabBar, ScrollTop } from "./quick-nav";
 import { brandStyle } from "@/lib/brand";
-import { adapt } from "@/lib/terms";
+import { adapt, isAdultSchool } from "@/lib/terms";
 
 type Item = { href: string; label: string; soon?: boolean; group?: string };
 
 // Icônes vectorielles (Lucide) associées aux entrées de menu
 const ICON: Record<string, LucideIcon> = {
+  "/admin/bulletins": FileText, "/enseignant/bulletins": FileText, "/parent/bulletins": FileText, "/eleve/bulletins": FileText,
+  "/admin/messages": MessageSquare, "/enseignant/messages": MessageSquare, "/parent/messages": MessageSquare, "/eleve/messages": MessageSquare,
+  "/admin/finances": Wallet, "/parent/finances": Wallet, "/eleve/finances": Wallet,
   "/admin": LayoutDashboard, "/admin/eleves": GraduationCap, "/admin/enseignants": Users, "/admin/parents": HeartHandshake,
-  "/admin/classes": School, "/admin/matieres": BookOpen, "/admin/bientot/notes": NotebookPen, "/admin/bientot/absences": ClipboardCheck,
-  "/admin/bientot/emplois-du-temps": CalendarDays, "/admin/bientot/finances": CreditCard, "/admin/bientot/notifications": Megaphone,
+  "/admin/classes": School, "/admin/matieres": BookOpen,
   "/admin/configuration": Wand2, "/admin/acces": KeyRound, "/admin/utilisateurs": UserCog, "/admin/parametres": Settings,
   "/admin/journal": ScrollText, "/admin/emplois-du-temps": CalendarDays, "/admin/notes": NotebookPen, "/admin/absences": ClipboardCheck, "/admin/communication": Megaphone,
   "/enseignant/emploi-du-temps": CalendarDays, "/enseignant/appel": ClipboardCheck, "/enseignant/notes": NotebookPen,
@@ -29,11 +31,10 @@ const ICON: Record<string, LucideIcon> = {
   "/eleve/notes": NotebookPen, "/eleve/delegue": ListChecks, "/eleve/emploi-du-temps": CalendarDays, "/eleve/vie-scolaire": ClipboardCheck, "/eleve/informations": Megaphone, "/admin/cours-en-ligne": Video, "/admin/travail-a-distance": ClipboardList,
   "/enseignant/cours-en-ligne": Video, "/enseignant/travail-a-distance": ClipboardList, "/eleve/cours-en-ligne": Video,
   "/eleve/travail-a-distance": ClipboardList, "/parent/cours-en-ligne": Video, "/parent/travail-a-distance": ClipboardList, "/admin/abonnement": Receipt, "/admin/assistance": LifeBuoy,
-  "/enseignant": LayoutDashboard, "/enseignant/bientot/absences": ClipboardCheck, "/enseignant/bientot/notes": NotebookPen,
-  "/enseignant/bientot/devoirs": FileText, "/enseignant/bientot/emplois-du-temps": CalendarDays,
-  "/parent": Home, "/parent/bientot/notes": NotebookPen, "/parent/bientot/absences": ClipboardCheck, "/parent/bientot/finances": CreditCard,
-  "/parent/bientot/notifications": Megaphone, "/eleve": Home, "/eleve/bientot/notes": NotebookPen, "/eleve/bientot/emplois-du-temps": CalendarDays,
-  "/eleve/bientot/devoirs": FileText, "/super-admin": BarChart3, "/super-admin/demandes": Inbox, "/super-admin/etablissements": School,
+  "/enseignant": LayoutDashboard,
+  "/parent": Home,
+  "/eleve": Home,
+  "/super-admin": BarChart3, "/super-admin/demandes": Inbox, "/super-admin/etablissements": School,
   "/super-admin/factures": Receipt, "/super-admin/abonnements": Tags, "/super-admin/assistance": LifeBuoy,
   "/super-admin/acces-support": ShieldCheck, "/super-admin/journal": ListChecks,
 };
@@ -55,8 +56,11 @@ const NAV: Record<Role | "super", Item[]> = {
     { href: "/admin/matieres", label: "Matières" },
     { group: "Vie scolaire", href: "/admin/emplois-du-temps", label: "Emplois du temps" },
     { href: "/admin/notes", label: "Notes" },
+    { href: "/admin/bulletins", label: "Bulletins" },
     { href: "/admin/absences", label: "Absences et retards" },
+    { group: "Familles", href: "/admin/messages", label: "Messages" },
     { href: "/admin/communication", label: "Informations et agenda" },
+    { href: "/admin/finances", label: "Finances" },
     { group: "À distance", href: "/admin/cours-en-ligne", label: "Cours en ligne" },
     { href: "/admin/travail-a-distance", label: "Travail à distance" },
     { group: "Administration", href: "/admin/configuration", label: "Assistant de configuration" },
@@ -72,21 +76,27 @@ const NAV: Record<Role | "super", Item[]> = {
     { group: "Mes cours", href: "/enseignant/emploi-du-temps", label: "Emploi du temps" },
     { href: "/enseignant/appel", label: "Faire l'appel" },
     { href: "/enseignant/notes", label: "Notes" },
+    { href: "/enseignant/bulletins", label: "Bulletins" },
+    { href: "/enseignant/messages", label: "Messages" },
     { group: "À distance", href: "/enseignant/cours-en-ligne", label: "Cours en ligne" },
     { href: "/enseignant/travail-a-distance", label: "Travail à distance" },
   ],
   parent: [
     { href: "/parent", label: "Accueil" },
     { group: "Scolarité", href: "/parent/notes", label: "Notes" },
+    { href: "/parent/bulletins", label: "Bulletins" },
     { href: "/parent/emploi-du-temps", label: "Emploi du temps" },
     { href: "/parent/travail-a-distance", label: "Travail à faire" },
     { href: "/parent/cours-en-ligne", label: "Cours en ligne" },
     { group: "Vie scolaire", href: "/parent/vie-scolaire", label: "Absences et retards" },
+    { group: "École", href: "/parent/messages", label: "Messages" },
     { href: "/parent/informations", label: "Informations et agenda" },
+    { href: "/parent/finances", label: "Frais de scolarité" },
   ],
   student: [
     { href: "/eleve", label: "Accueil" },
     { group: "Scolarité", href: "/eleve/notes", label: "Mes notes" },
+    { href: "/eleve/bulletins", label: "Mes bulletins" },
     { href: "/eleve/emploi-du-temps", label: "Emploi du temps" },
     { href: "/eleve/travail-a-distance", label: "Travail à faire" },
     { href: "/eleve/cours-en-ligne", label: "Cours en ligne" },
@@ -113,6 +123,8 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
     const { data: dl } = await s.supabase.rpc("my_delegate_class_ids");
     if ((dl as unknown[] | null)?.length) items0 = [items0[0], { group: "Délégué de classe", href: "/eleve/delegue", label: "Cahier de la classe" }, ...items0.slice(1)];
   }
+  // Dans le supérieur, l'étudiant gère lui-même ses échanges et ses frais
+  if (space === "student" && isAdultSchool(s.active?.school_type)) items0 = [...items0, { group: "École", href: "/eleve/messages", label: "Messages" }, { href: "/eleve/finances", label: "Frais de scolarité" }];
   const schoolName = space === "super" ? "Plateforme ÉcoleConnect" : s.active?.school_name ?? s.memberships.find((m) => m.role === space)?.school_name;
   const isDemo = space === "super" ? s.user.email?.endsWith("@demo.ecoleconnect.test") : (s.active?.school_code ?? s.memberships[0]?.school_code ?? "").startsWith("DEMO");
   const ms = space === "super" ? null : (s.active ?? s.memberships.find((m) => m.role === space) ?? null);

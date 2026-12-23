@@ -5,3 +5,6 @@ export function adapt(text: string, schoolType?: string | null): string {
     .replace(/Élèves/g, "Étudiants").replace(/élèves/g, "étudiants")
     .replace(/Élève/g, "Étudiant").replace(/élève/g, "étudiant");
 }
+
+/** Étudiants majeurs : ils gèrent eux-mêmes leurs frais et leurs échanges avec l'établissement (même règle en base). */
+export const isAdultSchool = (schoolType?: string | null) => schoolType === "superieur" || schoolType === "formation_pro";
