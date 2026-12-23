@@ -1,15 +1,17 @@
-import { addRef, addYear, deleteRef, setCurrentYear, updateSchool } from "@/app/admin/actions";
+import { addRef, addYear, deleteRef, setCurrentYear, setLevelCycle, updateSchool } from "@/app/admin/actions";
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { Badge, PageHeader } from "@/components/ui";
 import { BrandEditor } from "@/components/brand-editor";
 import { requireRole } from "@/lib/auth";
 import { fmtDate, fmtXof } from "@/lib/format";
-import { adapt } from "@/lib/terms";
+import { CYCLES } from "@/lib/identifiants";
+import { adapt, isAdultSchool } from "@/lib/terms";
 
 export const metadata = { title: "Paramètres de l'établissement" };
 
 export default async function Settings() {
   const { supabase, schoolId, active } = await requireRole("admin");
+  const adult = isAdultSchool(active.school_type);
   const tr = (x: string) => adapt(x, active.school_type);
   const [{ data: s }, { data: years }, { data: levels }, { data: series }] = await Promise.all([
     supabase.from("schools").select("*, plans(name, monthly_price_xof)").eq("id", schoolId).single(),
@@ -90,9 +92,19 @@ export default async function Settings() {
         </section>
         <section className="card">
           <h2 className="font-semibold text-navy">Niveaux</h2>
+          {adult && <p className="mt-1 text-xs text-slate-500">Le cycle donne la lettre de l&apos;identifiant des étudiants (ETU-L, ETU-M…). Il est reconnu d&apos;après le nom du niveau, corrigez-le si besoin.</p>}
           <ul className="mt-3 space-y-1 text-sm">
             {levels?.map((l) => (
-              <li key={l.id} className="flex items-center justify-between">{l.sort_order}. {l.name}
+              <li key={l.id} className="flex flex-wrap items-center justify-between gap-x-3">{l.sort_order}. {l.name}
+                {adult && (
+                  <Form action={setLevelCycle} className="order-last mb-2 flex w-full items-center gap-1">
+                    <input type="hidden" name="id" value={l.id} />
+                    <select name="cycle" aria-label={`Cycle de ${l.name}`} defaultValue={l.cycle ?? "L"} className="input min-w-0 flex-1 py-1 text-xs">
+                      {Object.entries(CYCLES).map(([k, v]) => <option key={k} value={k}>{k} : {v}</option>)}
+                    </select>
+                    <Submit className="btn-secondary btn-sm">OK</Submit>
+                  </Form>
+                )}
                 <ConfirmAction action={deleteRef} label="Supprimer" hidden={{ id: l.id, kind: "level" }} />
               </li>
             ))}

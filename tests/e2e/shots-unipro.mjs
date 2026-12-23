@@ -1,7 +1,8 @@
+import { espace, ident } from "./espace.mjs";
 import { chromium } from "playwright";
 const B = "http://localhost:3000", out = "/home/user/e2e/unipro";
 const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
-async function login(p, id) { await p.goto(B + "/connexion"); await p.fill("#f-identifier", id); await p.fill("#f-password", "Demo2026!"); await p.click("button[type=submit]"); await p.waitForLoadState("networkidle"); }
+async function login(p, id) { await p.goto(B + espace(id)); await p.fill("#f-identifier", ident(id)); await p.fill("#f-password", "Demo2026!"); await p.click("button[type=submit]"); await p.waitForLoadState("networkidle"); }
 async function desk(id, pages) {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await ctx.newPage();
   await login(p, id);

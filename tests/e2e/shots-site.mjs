@@ -1,10 +1,11 @@
+import { espace, ident } from "./espace.mjs";
 import { chromium } from "playwright";
 const B = "http://127.0.0.1:3000", D = "demo.ecoleconnect.test", out = "../../web/public/site";
 const b = await chromium.launch({ args: ["--no-sandbox"] });
 async function as(id, mobile) {
   const c = await b.newContext(mobile ? { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
   const p = await c.newPage();
-  await p.goto(B + "/connexion"); await p.fill("#f-identifier", id); await p.fill("#f-password", "Demo2026!");
+  await p.goto(B + espace(id)); await p.fill("#f-identifier", ident(id)); await p.fill("#f-password", "Demo2026!");
   await p.click("button[type=submit]"); await p.waitForLoadState("networkidle"); return p;
 }
 const snap = (p, f) => p.screenshot({ path: `${out}/${f}`, type: "jpeg", quality: 72 });

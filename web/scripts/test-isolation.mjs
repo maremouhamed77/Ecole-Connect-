@@ -261,6 +261,69 @@ try {
   await Promise.all(Array.from({ length: 12 }, (_, i) => tryLogin(`faux${i}`, `num-${run}`)));
   r = await tryLogin(PWD, `num-${run}`); t("après 10 échecs, le numéro est bloqué quelques minutes", !r.data);
 
+  console.log("\nIdentifiants : le préfixe ouvre l'espace, le code désigne l'établissement");
+  {
+    const look = async (login, pass) => { const x = await anon.rpc("login_lookup", { p_login: login, p_password: pass }); if (x.error) throw new Error(x.error.message); return x.data; };
+    const info = async (X) => ({ ...(await svc.from("schools").select("enroll_no").eq("id", X.id).single()).data, ...(await svc.from("school_codes").select("code").eq("school_id", X.id).single()).data });
+    const [iA, iB] = [await info(A), await info(B)], n = `fam/${run}`, other = `autre-${run}`;
+    t("chaque établissement a un code de 4 chiffres et une inscription année-rang", [iA, iB].every((x) => /^\d{4}$/.test(x.code) && /^\d{2}-\d{3,4}$/.test(x.enroll_no)) && iA.code !== iB.code && iA.enroll_no !== iB.enroll_no, JSON.stringify([iA, iB]));
+    const [kid, mum, dad] = [await user("enfant"), await user("mere"), await user("pere")];
+    for (const [u, p] of [[kid, "Enfant2026!"], [mum, "Mere2026!!"], [dad, "Pere2026!!"]]) must(await svc.auth.admin.updateUserById(u.id, { password: p }), "mot de passe");
+    must(await svc.from("memberships").insert([[kid, "student"], [mum, "parent"], [dad, "parent"]].map(([u, role]) => ({ school_id: A.id, user_id: u.id, role }))), "accès");
+    must(await svc.from("students").update({ matricule: n, user_id: kid.id }).eq("id", A.student.id), "numéro");
+    must(await svc.from("students").update({ matricule: other }).eq("id", A.student2.id), "frère");
+    for (const u of [mum, dad]) { const pa = await one("parents", { school_id: A.id, user_id: u.id, first_name: u.username, last_name: "Test" });
+      must(await svc.from("student_parents").insert([A.student.id, A.student2.id].map((student_id) => ({ student_id, parent_id: pa.id }))), "lien"); }
+    const ELV = `ELV-${iA.code}-${n}`, PAR = `PAR-${iA.code}-${n}`;
+    r = await look(ELV, "Enfant2026!"); t("ELV ouvre l'espace élève de son établissement", r?.email === kid.email && r.ctx === `${A.id}:student`, JSON.stringify(r));
+    t("minuscules, espaces et tirets oubliés sont acceptés", (await look(` elv ${iA.code}${n.replace("/", " ")} `, "Enfant2026!"))?.email === kid.email);
+    t("l'élève n'entre pas avec le préfixe PAR", (await look(PAR, "Enfant2026!")) === null);
+    r = await look(PAR, "Mere2026!!"); t("PAR ouvre l'espace parent, chaque parent avec son mot de passe", r?.email === mum.email && r.ctx === `${A.id}:parent` && (await look(PAR, "Pere2026!!"))?.email === dad.email, JSON.stringify(r));
+    t("le numéro d'un autre de ses enfants marche aussi", (await look(`PAR-${iA.code}-${other}`, "Mere2026!!"))?.email === mum.email);
+    t("un parent n'entre pas avec le préfixe ELV", (await look(ELV, "Mere2026!!")) === null);
+    t("le numéro seul ou avec le code d'une autre école n'ouvre rien", (await look(n, "Enfant2026!")) === null && (await look(`ELV-${iB.code}-${n}`, "Enfant2026!")) === null);
+    await Promise.all(Array.from({ length: 12 }, (_, i) => look(ELV, `faux${i}`)));
+    t("trop d'essais côté élève bloquent l'élève, pas ses parents", (await look(ELV, "Enfant2026!")) === null && (await look(PAR, "Mere2026!!"))?.email === mum.email);
+    must(await svc.auth.admin.updateUserById(dad.id, { password: "Mere2026!!" }), "même mot de passe");
+    r = await look(PAR, "Mere2026!!"); t("deux parents avec le même mot de passe : personne n'entre à la place de l'autre", r?.ambiguous === true && !r.email, JSON.stringify(r));
+    must(await svc.auth.admin.updateUserById(dad.id, { password: "Pere2026!!" }), "retour");
+
+    must(await svc.from("students").update({ matricule: n, user_id: null }).eq("id", B.student.id), "même numéro à B");
+    const kidB = await user("enfantb"); must(await svc.from("memberships").insert({ school_id: B.id, user_id: kidB.id, role: "student" }), "accès");
+    must(await svc.from("students").update({ user_id: kidB.id }).eq("id", B.student.id), "lien");
+    must(await svc.auth.admin.updateUserById(kid.id, { password: PWD }), "même mot de passe"); await svc.from("login_throttle").delete().eq("user_id", kid.id);
+    t("même numéro et même mot de passe dans deux écoles : le code les départage", (await look(ELV, PWD))?.email === kid.email && (await look(`ELV-${iB.code}-${n}`, PWD))?.email === kidB.email);
+
+    const no = async (u, X) => (await svc.from("memberships").select("login_no").eq("user_id", u.id).eq("school_id", X.id).single()).data.login_no;
+    const [pn, an] = [await no(A.teacherU, A), await no(A.admin, A)];
+    t("PROF suit le code, ADM suit le type, l'année et le rang", pn.startsWith(`PROF-${iA.code}-`) && new RegExp(`^ADM-[A-Z]{3}-${iA.enroll_no}$`).test(an), JSON.stringify([pn, an]));
+    t("un élève ou un parent n'a pas d'identifiant du personnel", !(await no(kid, A)) && !(await no(mum, A)));
+    r = await look(pn.toLowerCase(), PWD); t("PROF ouvre l'espace enseignant", r?.email === A.teacherU.email && r.ctx === `${A.id}:teacher`, JSON.stringify(r));
+    t("une adresse e-mail est refusée", (await look(A.teacherU.email, PWD)) === null);
+    must(await svc.from("profiles").update({ legacy_login: true }).eq("id", A.admin.id), "ancien compte");
+    t("ancien compte : l'e-mail marche en attendant", (await look(A.admin.email, PWD))?.legacy === true && (await look(A.admin.email, PWD))?.legacy === true);
+    r = await look(an, PWD); t("ADM ouvre l'administration", r?.email === A.admin.email && r.ctx === `${A.id}:admin`, JSON.stringify(r));
+    t("ensuite l'e-mail est refusé", (await look(A.admin.email, PWD)) === null);
+    const adm2 = await user("adjoint"); must(await svc.from("memberships").insert({ school_id: A.id, user_id: adm2.id, role: "admin", login_no: "ADM-LYC-99-999" }), "adjoint");
+    t("un deuxième administrateur reçoit le suffixe -2, sans pouvoir le choisir", (await no(adm2, A)) === an + "-2", await no(adm2, A));
+    const { data: sA } = await svc.from("schools").select("school_type").eq("id", A.id).single();
+    must(await svc.from("schools").update({ school_type: "college" }).eq("id", A.id), "type");
+    t("l'établissement change de type : ADM suit et l'ancien identifiant marche encore", (await no(A.admin, A)) === `ADM-COL-${iA.enroll_no}` && (await look(an, PWD))?.email === A.admin.email);
+    must(await svc.from("schools").update({ school_type: sA.school_type }).eq("id", A.id), "retour du type");
+    must(await svc.from("memberships").update({ active: false }).eq("user_id", adm2.id), "retrait");
+    t("un accès retiré n'ouvre plus rien", (await look(an + "-2", PWD)) === null);
+
+    const self = await as(A.teacherU), boss = await as(A.admin);
+    for (const patch of [{ login_no: "PLT-99999" }, { legacy_login: true }, { username: n }]) t(`on ne modifie pas soi-même ${Object.keys(patch)[0]}`, !!(await self.from("profiles").update(patch).eq("id", A.teacherU.id)).error);
+    await boss.from("memberships").update({ login_no: "PROF-0000-1" }).eq("user_id", A.teacherU.id); t("un administrateur ne choisit pas un identifiant", (await no(A.teacherU, A)) === pn);
+    await boss.from("schools").update({ enroll_no: "26-000" }).eq("id", A.id); t("ni l'inscription de son établissement", (await info(A)).enroll_no === iA.enroll_no);
+    r = await boss.from("school_codes").select("code"); t("il ne lit que le code de son établissement", r.data?.length === 1 && r.data[0].code === iA.code, JSON.stringify(r.data));
+    t("et ne peut pas le modifier", !!(await boss.from("school_codes").update({ code: "7777" }).eq("school_id", A.id)).error && !!(await boss.from("school_codes").insert({ code: "7777" })).error);
+    t("sans connexion, les codes sont invisibles", !(await anon.from("school_codes").select("code")).data?.length && !(await anon.rpc("my_login_ids")).data?.length);
+    r = await self.rpc("my_login_ids"); t("chacun ne voit que ses identifiants", r.data?.length === 1 && r.data[0].login_no === pn, JSON.stringify(r.data));
+    must(await svc.from("students").update({ user_id: null, matricule: "1" }).eq("id", B.student.id), "retour");
+  }
+
   console.log("\nPas d'espace parent après le bac");
   r = await parentB.from("students").select("id"); t("au lycée, le parent voit son enfant", r.data?.length === 1);
   for (const type of ["superieur", "formation_pro"]) {
@@ -269,6 +332,15 @@ try {
     const seen = await Promise.all(["students", "enrollments", "bulletins", "fee_payments", "announcements", "conversations"].map((x) => parentB.from(x).select("*").eq("school_id", B.id)));
     t(`${type} : le parent ne lit plus rien par l'API`, seen.every((x) => !x.data?.length));
     r = await (await as(elB, PWD + "B")).from("students").select("id"); t(`${type} : l'étudiant garde son dossier`, r.data?.length === 1);
+    const mine = async () => (await (await as(elB, PWD + "B")).rpc("my_login_ids")).data?.[0]?.login_no, code = (await svc.from("school_codes").select("code").eq("school_id", B.id).single()).data.code;
+    const lv = (await svc.from("classes").select("level_id").eq("id", B.cls.id).single()).data.level_id, seen2 = [];
+    for (const [name, L] of [["Licence 3", "L"], ["Master 1", "M"], ["Doctorat 1", "D"], ["Certificat", "F"]]) {
+      must(await svc.from("levels").update({ name }).eq("id", lv), "niveau"); const no = await mine(); seen2.push(no);
+      t(`${type} : ${name} donne ETU-${L}`, no === `ETU-${L}-${code}-num-${run}`, no);
+    }
+    await svc.from("login_throttle").delete().eq("user_id", elB.id); // bloqué par le test des 10 échecs
+    const inn = async (l) => (await anon.rpc("login_lookup", { p_login: l, p_password: PWD + "B" })).data?.email === elB.email;
+    t(`${type} : l'ancienne lettre, ou aucune, continue d'ouvrir le même compte`, (await inn(seen2[0])) && (await inn(seen2[3])) && (await inn(seen2[0].replace("-L-", "-"))));
   }
 } finally {
   if (schoolIds.length) {

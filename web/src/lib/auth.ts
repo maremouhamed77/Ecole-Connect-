@@ -58,7 +58,7 @@ export const getSession = cache(async () => {
 /** Page d'accueil selon le profil. */
 export async function homeFor(): Promise<string> {
   const s = await getSession();
-  if (!s) return "/connexion";
+  if (!s) return "/";
   if (s.active) return s.active.status === "suspendu" ? "/suspendu" : ROLE_HOME[s.active.role];
   if (s.memberships.length > 1) return "/choisir-espace";
   if (s.profile?.is_super_admin) return "/super-admin";
@@ -69,7 +69,7 @@ export async function homeFor(): Promise<string> {
 /** Garde d'accès d'un espace : redirige si le rôle ne correspond pas. */
 export async function requireRole(role: Role) {
   const s = await getSession();
-  if (!s) redirect("/connexion");
+  if (!s) redirect("/");
   if (!s.active || s.active.role !== role) {
     const match = s.memberships.filter((m) => m.role === role);
     if (match.length !== 1) redirect(await homeFor());
@@ -82,7 +82,7 @@ export async function requireRole(role: Role) {
 
 export async function requireSuperAdmin() {
   const s = await getSession();
-  if (!s) redirect("/connexion");
+  if (!s) redirect("/");
   if (!s.profile?.is_super_admin) redirect(await homeFor());
   return s;
 }

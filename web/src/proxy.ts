@@ -3,8 +3,8 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/env";
 import { NextResponse, type NextRequest } from "next/server";
 import { REMEMBER_COOKIE, sessionCookieOptions } from "@/lib/supabase/cookies";
 
-// Site privé : sans connexion, on ne voit que la page de connexion et ce qui sert à se connecter.
-const PUBLIC = ["/", "/connexion", "/activation", "/mot-de-passe-oublie", "/auth", "/manifest.webmanifest", "/sw.js"];
+// Site privé : sans connexion, on ne voit que ce qui sert à se connecter ou à créer son compte.
+const PUBLIC = ["/", "/compte", "/nouvel-etablissement", "/mot-de-passe-oublie", "/auth", "/manifest.webmanifest", "/sw.js"];
 
 // Rafraîchit la session Supabase à chaque requête et renvoie vers la connexion si besoin.
 // La vérification des droits se fait ensuite dans chaque page ET dans la base (RLS).
@@ -32,7 +32,7 @@ export async function proxy(request: NextRequest) {
   const isPublic = PUBLIC.some((p) => path === p || (p !== "/" && path.startsWith(p + "/")));
   if (!data?.claims && !isPublic) {
     const url = request.nextUrl.clone();
-    url.pathname = "/connexion";
+    url.pathname = "/";
     url.search = "";
     return NextResponse.redirect(url);
   }

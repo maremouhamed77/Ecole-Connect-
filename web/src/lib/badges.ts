@@ -4,11 +4,12 @@ import type { Side } from "./messages";
 
 type S = NonNullable<Awaited<ReturnType<typeof getSession>>>;
 
-/** Couleur de chaque espace : la même que sa tuile sur l'accueil du site. */
-export const SPACE_THEME: Record<Role | "super", { from: string; to: string; label: string }> = {
+/** Couleur de chaque espace (l'étudiant d'après le bac a la sienne) : la même que sa tuile sur l'accueil du site. */
+export const SPACE_THEME: Record<Role | "super" | "adult", { from: string; to: string; label: string }> = {
   parent: { from: "#2563EB", to: "#7C5CFF", label: "Espace parent" },
   student: { from: "#19C3B1", to: "#2563EB", label: "Espace élève" },
-  teacher: { from: "#10B981", to: "#19C3B1", label: "Espace enseignant" },
+  adult: { from: "#B45309", to: "#F59E0B", label: "Espace étudiant" },
+  teacher: { from: "#059669", to: "#19C3B1", label: "Espace enseignant" },
   admin: { from: "#E11D2E", to: "#F97316", label: "Espace administration" },
   super: { from: "#E11D2E", to: "#2563EB", label: "Plateforme" },
 };

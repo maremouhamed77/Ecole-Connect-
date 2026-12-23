@@ -31,19 +31,20 @@ async function create(sup, code, type) {
   await f.locator("[name=admin_name]").fill("Chef Essai"); await f.locator("[name=admin_email]").fill(mail);
   await f.locator("button[type=submit], button:not([type])").last().click();
   await sup.getByText(/créé \(essai/).waitFor();
-  const pwd = (await f.locator("code, .font-mono").first().innerText()).trim();
-  return { mail, pwd };
+  const said = await f.innerText(), id = said.match(/ADM-[A-Z]{3}-\d\d-\d{3,4}/)[0];
+  return { id, pwd: (await f.locator("code, .font-mono").first().innerText()).trim() };
 }
 const H = { apikey: KEY, authorization: `Bearer ${KEY}`, "content-type": "application/json" };
 const supMail = `super-${run.toLowerCase()}${D}`;
 const u = await (await fetch(API + "/auth/v1/admin/users", { method: "POST", headers: H, body: JSON.stringify({ email: supMail, password: PWD, email_confirm: true, user_metadata: { full_name: "Super Essai" } }) })).json();
 const up = await fetch(`${API}/rest/v1/profiles?id=eq.${u.id}`, { method: "PATCH", headers: H, body: JSON.stringify({ is_super_admin: true }) });
 if (!up.ok) throw new Error("super admin : " + await up.text());
-const newSup = async () => { const p = await open(); await login(p, supMail, PWD); return p; };
+const supId = (await (await fetch(`${API}/rest/v1/profiles?id=eq.${u.id}&select=login_no`, { headers: H })).json())[0].login_no;
+const newSup = async () => { const p = await open(); await login(p, supId, PWD); return p; };
 
 await Promise.all([...[["lycee", false, "Seconde", "Seconde A"], ["superieur", true, "Licence 1", "L1 Gestion"], ["autre", false, null, null]].map(([type, mobile, levels, first]) => t(`${type} : préparer l'école puis créer une classe`, async () => {
-  const { mail, pwd } = await create(await newSup(), `N${type.slice(0, 3).toUpperCase()}-${run}`, type);
-  const p = await open(mobile); await login(p, mail, pwd);
+  const { id, pwd } = await create(await newSup(), `N${type.slice(0, 3).toUpperCase()}-${run}`, type);
+  const p = await open(mobile); await login(p, id, pwd);
   for (const u of ["notes", "bulletins", "emplois-du-temps", "finances"]) {
     await p.goto(`${B}/admin/${u}`); must(await p.locator('main a[href="/admin/classes"]').filter({ visible: true }).count(), `${u} : aucune issue`);
   }
@@ -70,8 +71,8 @@ await Promise.all([...[["lycee", false, "Seconde", "Seconde A"], ["superieur", t
   }
 })),
 t("année ajoutée à la main dans les paramètres : elle devient l'année en cours", async () => {
-  const { mail, pwd } = await create(await newSup(), `NMAN-${run}`, "lycee");
-  const p = await open(); await login(p, mail, pwd); await p.goto(B + "/admin/parametres");
+  const { id, pwd } = await create(await newSup(), `NMAN-${run}`, "lycee");
+  const p = await open(); await login(p, id, pwd); await p.goto(B + "/admin/parametres");
   const f = p.locator("form", { has: p.locator("[name=starts_on]") });
   await f.locator("[name=label]").fill("2026-2027"); await f.locator("[name=starts_on]").fill("2026-10-01"); await f.locator("[name=ends_on]").fill("2027-07-31");
   await f.getByRole("button").click(); await p.getByText("en cours", { exact: true }).waitFor();

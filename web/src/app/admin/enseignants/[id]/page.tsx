@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { setTeacherStatus } from "@/app/admin/actions";
+import { staffLogin } from "@/lib/accounts";
 import { AccountBox } from "@/components/account-box";
 import { ConfirmAction } from "@/components/form";
 import { History } from "@/components/history";
@@ -40,7 +41,7 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
           </section>
         </div>
         <div className="space-y-6">
-          <AccountBox kind="teacher" id={id} userId={t.user_id} email={t.email} />
+          <AccountBox kind="teacher" id={id} userId={t.user_id} login={t.user_id && await staffLogin(supabase, schoolId, t.user_id, "teacher")} />
           <section className="card space-y-2">
             <h2 className="font-semibold text-navy">Statut</h2>
             {t.status === "actif"
