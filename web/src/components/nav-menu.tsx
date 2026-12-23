@@ -25,14 +25,14 @@ export function NavLink({ href, label, icon, badge, exact }: { href: string; lab
   const on = exact ? path === href : within(path, href);
   return (
     <Link href={href} aria-current={path === href ? "page" : undefined}
-      className={"flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition duration-200 hover:bg-white/10 " + (on ? "bg-white/10 font-semibold text-white" : "text-white/90")}>
-      <span className="flex items-center gap-2.5">{icon}{label}</span>
+      className={"flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-[13px] lg:py-1.5 origin-left transition duration-200 hover:scale-105 hover:bg-white/10 motion-reduce:transform-none " + (on ? "bg-(--c,#ffffff)/20 font-semibold text-white" : "text-white/90")}>
+      <span className="flex items-center gap-2.5"><span className="shrink-0 text-(--c,currentColor)">{icon}</span>{label}</span>
       <NavBadge n={badge} />
     </Link>
   );
 }
 
-export type NavSection = { key: string; title: string; badge?: number; links: { href: string; label: string }[]; content: React.ReactNode };
+export type NavSection = { key: string; title: string; color: string; badge?: number; links: { href: string; label: string }[]; content: React.ReactNode };
 
 /**
  * Sections repliables du menu. Le choix est gardé dans un cookie propre au compte, lu par le serveur : pas de saut à l'affichage.
@@ -48,12 +48,12 @@ export function NavSections({ top, sections, initialOpen, cookie }: { top: React
   const any = sections.some((s) => open.includes(s.key));
   const AllIcon = any ? ChevronsDownUp : ChevronsUpDown;
   return (
-    <nav aria-label="Menu" className="space-y-1.5">
+    <nav aria-label="Menu" className="space-y-1">
       {sections.length > 1 && (
         <button type="button" onClick={() => save(any ? [] : sections.map((s) => s.key))}
-          className="z-10 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0B1020] px-3 py-2 text-xs font-semibold text-white/80 ring-1 ring-white/15 transition duration-200 ring-inset hover:bg-[#1B2136] hover:text-white lg:sticky lg:top-0">
+          className="z-10 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0B1020] px-3 py-2 text-[11px] font-semibold text-white/80 ring-1 ring-white/15 transition duration-200 ring-inset hover:bg-[#1B2136] hover:text-white lg:sticky lg:top-0 lg:py-1.5">
           {/* pointer-events-none : l'icône change au clic, le menu du téléphone croirait à un clic en dehors */}
-          <AllIcon size={15} aria-hidden className="pointer-events-none" />{any ? "Tout réduire" : "Tout dérouler"}
+          <AllIcon size={13} aria-hidden className="pointer-events-none" />{any ? "Tout réduire" : "Tout dérouler"}
         </button>
       )}
       {top}
@@ -75,19 +75,19 @@ function Section({ section: s, open, toggle }: { section: NavSection; open: bool
     if (open) revealInMenu(box.current);
   }, [open]);
   return (
-    <div ref={box}>
+    <div ref={box} style={{ ["--c" as string]: s.color }}>
       <button type="button" onClick={toggle} aria-expanded={open} aria-controls={id}
-        className={"flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border-l-[3px] border-(--space-from) py-2.5 pr-3 pl-2.5 text-left text-white transition duration-200 hover:bg-white/20 " + (open || here ? "bg-white/15" : "bg-white/10")}>
+        className={"flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border-l-[3px] border-(--c) py-2 pr-2.5 pl-2.5 text-left text-white origin-left transition duration-200 hover:scale-105 hover:bg-(--c)/45 focus-visible:scale-105 motion-reduce:transform-none lg:py-1.5 " + (open || here ? "bg-(--c)/35" : "bg-(--c)/18")}>
         <span className="min-w-0">
-          <span className="block text-[13px] font-bold tracking-wide uppercase">{s.title}</span>
-          {!open && here && <span className="block truncate text-xs text-white/75">{here.label}</span>}
+          <span className="block text-[11px] leading-5 font-bold tracking-wide uppercase">{s.title}</span>
+          {!open && here && <span className="block truncate text-[11px] text-white/75">{here.label}</span>}
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {!open && <NavBadge n={s.badge} />}
-          <ChevronDown size={17} aria-hidden className={"transition duration-200 " + (open ? "rotate-180" : "")} />
+          <ChevronDown size={15} aria-hidden className={"transition duration-200 " + (open ? "rotate-180" : "")} />
         </span>
       </button>
-      <div id={id} hidden={!open} className="mt-1 mb-2 space-y-0.5">{s.content}</div>
+      <div id={id} hidden={!open} className="mt-0.5 mb-1.5 ml-1.5 space-y-px border-l border-(--c)/40 pl-1">{s.content}</div>
     </div>
   );
 }

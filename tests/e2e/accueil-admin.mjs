@@ -1,7 +1,7 @@
 // Accueil de l'administration : les 5 dernières fonctionnalités utilisées, de la plus récente à la moins récente.
 // Usage : BASE=http://localhost:3000 OUT=/tmp/captures node --env-file=web/.env.local tests/e2e/accueil-admin.mjs
 // (base locale, données de démonstration : reset_demo_school())
-import { ident, unfoldMenu } from "./espace.mjs";
+import { ident, logout, unfoldMenu } from "./espace.mjs";
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 const B = process.env.BASE ?? "http://localhost:3000", out = process.env.OUT ?? "/tmp/e2e-accueil-admin";
@@ -52,12 +52,12 @@ await t("un raccourci cliqué remonte aussi, une sous-page compte pour sa rubriq
 await t("l'ordre est gardé après rechargement et reconnexion", async () => {
   const e = ["eleves", "bulletins", "parametres", "finances", "messages"];
   await p.reload(); await bar(p).waitFor(); same(await list(p), e);
-  await p.locator("aside").getByRole("button", { name: /déconn/i }).click(); await p.waitForURL((u) => u.pathname === "/");
+  await logout(p); await p.waitForURL((u) => u.pathname === "/");
   await signIn(p, "proviseur"); same(await list(p), e);
   await p.waitForTimeout(900); await p.screenshot({ path: `${out}/1-ordinateur.png` });
 });
 await t("un autre compte sur le même ordinateur a sa propre liste", async () => {
-  await p.locator("aside").getByRole("button", { name: /déconn/i }).click(); await p.waitForURL((u) => u.pathname === "/");
+  await logout(p); await p.waitForURL((u) => u.pathname === "/");
   await signIn(p, "secretariat"); same(await list(p), ["eleves", "absences", "notes", "communication", "suivi"]);
 });
 await t("téléphone : 5 boutons aussi", async () => {
