@@ -1,3 +1,4 @@
+import { espace, ident } from "./espace.mjs";
 import { chromium } from "playwright";
 import ExcelJS from "exceljs";
 const B = "http://127.0.0.1:3000";
@@ -16,8 +17,8 @@ async function ctx(mobile = false) {
   return p;
 }
 async function login(p, id, pwd = "Demo2026!") {
-  await p.goto(B + "/connexion");
-  await p.fill("#f-identifier", id);
+  await p.goto(B + espace(id));
+  await p.fill("#f-identifier", ident(id));
   await p.fill("#f-password", pwd);
   await p.click("button[type=submit]");
   await p.waitForLoadState("networkidle");
@@ -27,7 +28,7 @@ const shot = (p, n, full = true) => p.screenshot({ path: `${out}/${n}.png`, full
 console.log("Connexion");
 let p = await ctx();
 await p.goto(B + "/"); await shot(p, "01-demarrage", false);
-await p.goto(B + "/admin"); t("page protégée → connexion", p.url().endsWith("/connexion"));
+await p.goto(B + "/admin"); t("page protégée → connexion", p.url() === B + "/");
 await shot(p, "02-connexion", false);
 await p.click("button[type=submit]"); await p.waitForTimeout(500);
 t("formulaire vide → messages d'erreur", (await p.textContent("body")).includes("Saisissez votre mot de passe"));

@@ -1,3 +1,4 @@
+import { espace, ident } from "./espace.mjs";
 import { chromium } from "playwright";
 const B = "http://localhost:3000", out = "/home/user/e2e/distance";
 import { mkdirSync } from "node:fs"; mkdirSync(out, { recursive: true });
@@ -8,7 +9,7 @@ async function ctx(id, mobile = false) {
   const c = await b.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true } : { viewport: { width: 1440, height: 900 } });
   await c.route(/meet\.jit\.si/, (r) => r.fulfill({ status: 200, body: "<html><body>Salle Jitsi (simulée pour le test)</body></html>", contentType: "text/html" }));
   const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message));
-  await p.goto(B + "/connexion"); await p.fill("#f-identifier", id); await p.fill("#f-password", "Demo2026!");
+  await p.goto(B + espace(id)); await p.fill("#f-identifier", await ident(id)); await p.fill("#f-password", "Demo2026!");
   await p.click("button[type=submit]"); await p.waitForLoadState("networkidle"); return p;
 }
 const D = "demo.ecoleconnect.test";

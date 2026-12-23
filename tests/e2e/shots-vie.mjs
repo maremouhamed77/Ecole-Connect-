@@ -1,3 +1,4 @@
+import { espace, ident } from "./espace.mjs";
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 const B = "http://localhost:3000", out = "/home/user/e2e/vie-propres"; mkdirSync(out, { recursive: true });
@@ -5,7 +6,7 @@ const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args
 async function ctx(id, mobile = false) {
   const c = await b.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
   const p = await c.newPage();
-  await p.goto(B + "/connexion"); await p.fill("#f-identifier", id); await p.fill("#f-password", "Demo2026!");
+  await p.goto(B + espace(id)); await p.fill("#f-identifier", ident(id)); await p.fill("#f-password", "Demo2026!");
   await p.click("button[type=submit]"); await p.waitForLoadState("networkidle"); return p;
 }
 const shot = async (p, url, n) => { await p.goto(B + url); await p.waitForLoadState("networkidle"); await p.addStyleTag({ content: "nextjs-portal{display:none!important}" }); await p.waitForTimeout(1200); await p.screenshot({ path: `${out}/${n}.jpg`, quality: 85, fullPage: true }); };

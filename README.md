@@ -4,11 +4,29 @@
 
 Écosystème EdTech pour le Sénégal : **site commercial** + **plateforme SaaS multi-établissements**, sur le même backend.
 
-- **Site privé** : sans connexion, seule la page de connexion est visible (photos à gauche, identifiant et mot de passe à droite), avec
-  « mot de passe oublié » et « première connexion ». Les pages commerciales (`/presentation`, tarifs, démonstration…) et les captures
-  (`/site/*`) demandent une connexion ; les pages ne s'ouvrent qu'au Super Administrateur, qui crée aussi les établissements.
-- **Numéro d'identifiant** : l'élève se connecte avec son matricule (`login_email`) et ce numéro est affiché sur toutes ses pages, ses
-  devoirs, l'appel, les notes et les bulletins.
+- **Site privé** : sans connexion, on ne voit que la page de connexion (`/`), la création de compte (`/compte`), la demande d'un
+  établissement et « mot de passe oublié ». Les pages commerciales (`/presentation`, tarifs, démonstration…) et les captures
+  (`/site/*`) demandent une connexion ; les pages ne s'ouvrent qu'au Super Administrateur.
+- **Une seule connexion, le préfixe ouvre l'espace** (migration `20261224000019_identifiants.sql`, `lib/identifiants.ts`) :
+
+  | Personne | Identifiant | Lecture |
+  |---|---|---|
+  | Élève | `ELV-0001-0457` | code de l'établissement, numéro de l'élève |
+  | Étudiant | `ETU-L-0001-0457` | cycle (L licence, M master, D doctorat, F formation pro.), code, numéro |
+  | Parent | `PAR-0001-0457` | le numéro de son enfant, avec son propre compte et son mot de passe |
+  | Enseignant | `PROF-0001-12` | code de l'établissement, rang |
+  | Administration | `ADM-LYC-26-001` | type (LYC, COL, SUP, FOR, ECO), année d'inscription, rang ; `-2` pour le deuxième administrateur |
+  | Super Administrateur | `PLT-12345` | tiré au hasard |
+
+  Le cycle vient du niveau de la classe (`levels.cycle`, déduit du nom, corrigeable dans Paramètres) et n'est pas vérifié à la connexion :
+  un étudiant qui passe en master peut garder son ancien identifiant.
+  Deux registres séparés : `school_codes` (code court, jamais réattribué) et `schools.enroll_no` (année et rang). Tout est attribué par la
+  base, à partir de 9001 et 901 pour les écoles fictives. Le préfixe oriente, les droits viennent toujours de `memberships`.
+  `login_lookup` ne répond que si le mot de passe est juste, et bloque après 10 essais. Un compte d'avant (`profiles.legacy_login`) entre
+  encore avec son e-mail jusqu'à sa première connexion avec un identifiant, affiché sur `/mon-identifiant`.
+- **Créer un compte** : toujours avec l'identifiant et le mot de passe provisoire remis par l'établissement. Une direction dépose une
+  demande (`/nouvel-etablissement`, table `leads`) : l'établissement n'existe qu'après validation dans Super Admin > Demandes.
+- L'identifiant de l'élève est affiché sur toutes ses pages, son numéro sur ses devoirs, l'appel, les notes et les bulletins.
 - **Après le bac** (`superieur`, `formation_pro`) : pas d'espace parent, ni à l'écran ni en base (`has_role`, `my_schools`).
   Migration `20261224000018_acces_prive.sql`, test `tests/e2e/prive.mjs`.
 - Parcours complet : demande sur le site → traitement par le Super Admin (statuts) → création de l'établissement en essai →
@@ -87,15 +105,16 @@ interdit au Super Administrateur d'écrire dans les données d'une école. Test 
 
 ## Comptes de démonstration (fictifs) — mot de passe `Demo2026!`
 
-| Espace | Identifiant |
-|---|---|
-| Super Administrateur | `superadmin@demo.ecoleconnect.test` |
-| Administration (Proviseur) | `proviseur@demo.ecoleconnect.test` |
-| Administration (Secrétariat) | `secretariat@demo.ecoleconnect.test` |
-| Enseignant | `prof.maths` |
-| Parent (2 enfants) | `parent.diop` |
-| Élève | `awa.diop` |
-| Admin d'un 2ᵉ établissement (test d'isolement) | `admin2@demo.ecoleconnect.test` |
+On se connecte avec l'identifiant attribué par la base (`select * from my_login_ids()` ou page Utilisateurs), pas avec ces adresses.
+
+| Espace | Compte (`@demo.ecoleconnect.test`) | Identifiant |
+|---|---|---|
+| Super Administrateur | `superadmin` | `PLT-…` |
+| Administration (Proviseur, Secrétariat) | `proviseur`, `secretariat` | `ADM-LYC-26-901`, `-2` |
+| Enseignant | `prof.maths` | `PROF-9001-1` |
+| Parent (2 enfants) | `parent.diop` | `PAR-9001-` + numéro d'un enfant |
+| Élève | `eleve.awa` | `ELV-9001-` + son numéro |
+| Admin d'un 2ᵉ établissement (test d'isolement) | `admin2` | `ADM-LYC-26-902` |
 
 ## Feuille de route
 

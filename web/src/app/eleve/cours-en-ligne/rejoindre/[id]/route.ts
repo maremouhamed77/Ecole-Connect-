@@ -9,7 +9,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!/^[0-9a-f-]{36}$/i.test(id)) return back("introuvable");
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.redirect(new URL("/connexion", req.url));
+  if (!auth.user) return NextResponse.redirect(new URL("/", req.url));
   const { data: s } = await supabase.from("online_sessions").select("id, school_id, starts_at, duration_min, cancelled, meeting_url").eq("id", id).maybeSingle();
   if (!s) return back("introuvable");
   const st = sessionState(s);

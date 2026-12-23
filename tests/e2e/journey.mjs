@@ -1,3 +1,4 @@
+import { espace, ident } from "./espace.mjs";
 import { chromium } from "playwright";
 import ExcelJS from "/home/user/ecoleconnect/web/node_modules/exceljs/excel.js";
 const B = "http://localhost:3000", D = "demo.ecoleconnect.test", out = "/home/user/e2e/shots2";
@@ -12,7 +13,7 @@ async function page(mobile) {
   return p;
 }
 async function login(p, id, pwd = "Demo2026!") {
-  await p.goto(B + "/connexion"); await p.fill("#f-identifier", id); await p.fill("#f-password", pwd);
+  await p.goto(B + espace(id)); await p.fill("#f-identifier", ident(id)); await p.fill("#f-password", pwd);
   await p.click("button[type=submit]"); await p.waitForLoadState("networkidle");
 }
 const body = (p) => p.textContent("body");

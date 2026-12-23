@@ -2,6 +2,7 @@ import { CivilityField } from "@/components/civility-field";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { saveParent } from "@/app/admin/actions";
+import { parentLogin } from "@/lib/accounts";
 import { AccountBox } from "@/components/account-box";
 import { Field, Form, Submit } from "@/components/form";
 import { History } from "@/components/history";
@@ -45,7 +46,7 @@ export default async function ParentPage({ params }: { params: Promise<{ id: str
           </section>
         </div>
         <div className="space-y-6">
-          <AccountBox kind="parent" id={id} userId={p.user_id} email={p.email} />
+          <AccountBox kind="parent" id={id} userId={p.user_id} login={await parentLogin(supabase, schoolId, id)} />
           <History supabase={supabase} entityId={id} />
         </div>
       </div>

@@ -8,7 +8,7 @@ export const metadata = { title: "Choisir un espace" };
 
 export default async function Choisir() {
   const s = await getSession();
-  if (!s) redirect("/connexion");
+  if (!s) redirect("/");
   return (
     <div className="flex min-h-dvh items-center justify-center p-6">
       <div className="w-full max-w-md">

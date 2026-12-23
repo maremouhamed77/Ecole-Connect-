@@ -56,10 +56,10 @@ export function Form({
 }
 
 export function Field({
-  name, label, type = "text", required, defaultValue, placeholder, hint, autoComplete, children, className,
+  name, label, type = "text", required, defaultValue, placeholder, hint, autoComplete, autoCapitalize, children, className,
 }: {
   name: string; label: string; type?: string; required?: boolean; defaultValue?: string | number | null;
-  placeholder?: string; hint?: string; autoComplete?: string; children?: React.ReactNode; className?: string;
+  placeholder?: string; hint?: string; autoComplete?: string; autoCapitalize?: string; children?: React.ReactNode; className?: string;
 }) {
   const state = useContext(Ctx);
   const err = state.fields?.[name];
@@ -71,7 +71,7 @@ export function Field({
       </label>
       {children ?? (
         <input
-          id={id} name={name} type={type} required={required} placeholder={placeholder} autoComplete={autoComplete}
+          id={id} name={name} type={type} required={required} placeholder={placeholder} autoComplete={autoComplete} autoCapitalize={autoCapitalize}
           defaultValue={defaultValue ?? undefined}
           className={"input " + (err ? "border-red-400 ring-2 ring-red-100" : "")}
           aria-invalid={!!err} aria-describedby={err ? id + "-err" : undefined}

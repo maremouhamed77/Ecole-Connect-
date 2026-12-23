@@ -1,5 +1,6 @@
 // Bulletins, messagerie et frais de scolarité : parcours complets dans le navigateur.
 // Usage : BASE=http://localhost:3000 OUT=/tmp/captures node modules.mjs (données de démonstration, base locale)
+import { espace, ident } from "./espace.mjs";
 import { chromium } from "playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
 const B = process.env.BASE ?? "http://localhost:3000", out = process.env.OUT ?? "/tmp/e2e-modules";
@@ -12,8 +13,8 @@ async function login(id, mobile = false) {
   const p = await c.newPage(); p.setDefaultTimeout(8000);
   p.on("pageerror", (e) => errs.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/favicon|Failed to load resource|caret-color/.test(m.text())) errs.push(m.text()); });
-  await p.goto(B + "/connexion"); await p.fill("#f-identifier", `${id}@demo.ecoleconnect.test`); await p.fill("#f-password", "Demo2026!");
-  await p.click("button[type=submit]"); await p.waitForURL((u) => !u.pathname.startsWith("/connexion")); return p;
+  await p.goto(B + espace(id)); await p.fill("#f-identifier", await ident(id)); await p.fill("#f-password", "Demo2026!");
+  await p.click("button[type=submit]"); await p.waitForURL((u) => !/^\/(espace)?$/.test(u.pathname)); return p;
 }
 const shot = (p, n) => p.screenshot({ path: `${out}/${n}.png`, fullPage: true });
 const must = (c, m) => { if (!c) throw new Error(m); };

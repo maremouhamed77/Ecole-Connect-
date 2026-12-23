@@ -6,7 +6,7 @@ import { pdfResponse, pdfSchool, receiptPdf } from "@/lib/pdf";
 /** Reçu PDF d'un paiement : visible par la direction et le responsable de l'élève (RLS). */
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const s = await getSession();
-  if (!s) redirect("/connexion");
+  if (!s) redirect("/");
   const { id } = await params;
   const { data: p } = /^[0-9a-f-]{36}$/i.test(id)
     ? await s.supabase.from("fee_payments").select("*, students(first_name, last_name, matricule), academic_years(label, is_current)").eq("id", id).maybeSingle()
