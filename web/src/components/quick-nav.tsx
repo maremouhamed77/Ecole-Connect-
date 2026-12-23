@@ -68,13 +68,36 @@ const RINGS = [
   "from-[#7C5CFF] to-[#EC4899]", "from-[#10B981] to-[#19C3B1]", "from-[#5FB0F5] to-[#2563EB]", "from-[#EC4899] to-[#E11D2E]",
 ];
 
-/** Raccourcis en cercles colorés (style « stories »), sur l'accueil de l'espace : 6 au plus, le reste sous « Plus ». */
-export function HomeShortcuts({ home, items, theme }: { home: string; items: Shortcut[]; theme?: Theme }) {
+/** Fonctionnalités ouvertes, de la plus récente à la moins récente, mémorisées dans un cookie propre au compte. */
+type Recent = { cookie: string; hrefs: string[] };
+const RECENT_MAX = 5;
+
+/** Place en tête la fonctionnalité de la page ouverte (une sous-page compte pour sa rubrique). */
+function remember(hrefs: string[], path: string, items: Shortcut[]) {
+  const open = items.find((i) => path === i.href || path.startsWith(i.href + "/"));
+  return open ? [open.href, ...hrefs.filter((h) => h !== open.href)].slice(0, RECENT_MAX) : hrefs;
+}
+
+/**
+ * Raccourcis en cercles colorés (style « stories »), sur l'accueil de l'espace.
+ * Avec `recent` : seulement les 5 dernières fonctionnalités utilisées, complétées au début par l'ordre de `items`.
+ * Sinon : 6 au plus, le reste sous « Plus ».
+ */
+export function HomeShortcuts({ home, items, theme, recent }: { home: string; items: Shortcut[]; theme?: Theme; recent?: Recent }) {
   const path = usePathname();
   const [all, setAll] = useState(false);
+  // Le menu reste monté d'une page à l'autre : l'ordre se met à jour à chaque changement de page.
+  const [seen, setSeen] = useState(path);
+  const [last, setLast] = useState(() => remember(recent?.hrefs ?? [], path, items));
+  if (path !== seen) { setSeen(path); setLast(remember(last, path, items)); }
+  const cookie = recent?.cookie;
+  useEffect(() => {
+    if (cookie && last.length) document.cookie = `${cookie}=${encodeURIComponent(last.join(","))}; path=/; max-age=31536000; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
+  }, [cookie, last]);
   if (path !== home) return null;
-  const many = items.length > 6;
-  const shown = many && !all ? items.slice(0, 5) : items;
+  const many = !recent && items.length > 6;
+  const used = last.flatMap((h) => items.find((i) => i.href === h) ?? []);
+  const shown = recent ? [...used, ...items.filter((i) => !used.includes(i))].slice(0, RECENT_MAX) : many && !all ? items.slice(0, 5) : items;
   const circle = (n: number, content: React.ReactNode, badge?: number) => (
     <span className={"relative rounded-full bg-gradient-to-tr p-[3px] transition duration-300 group-hover:scale-105 group-hover:rotate-3 " + RINGS[n % RINGS.length]}>
       <span className="block rounded-full bg-[#070E24] p-[3px]">

@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { AutoCloseDetails } from "./auto-close-details";
 import { SPACE_THEME, spaceBadges } from "@/lib/badges";
@@ -168,6 +169,11 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
     const I = ICON[href] ?? LayoutDashboard;
     return { href, label: adapt(label, ms?.school_type), icon: <I size={18} strokeWidth={1.9} aria-hidden />, badge: badges[href] };
   });
+  // Administration : l'accueil ne montre que les 5 dernières fonctionnalités utilisées (d'abord les plus courantes, celles des onglets)
+  const recentCookie = `ec_recents_${space}_${s.user.id}`;
+  const recent = space === "admin" ? { cookie: recentCookie, hrefs: ((await cookies()).get(recentCookie)?.value ?? "").split(",").filter(Boolean) } : undefined;
+  const rank = (href: string) => { const n = TABS[space].findIndex(([h]) => h === href); return n < 0 ? TABS[space].length : n; };
+  const homeItems = recent ? [...shortcuts].sort((a, b) => rank(a.href) - rank(b.href)) : shortcuts;
   const contexts = s.memberships.length + (s.profile?.is_super_admin ? 1 : 0);
 
   const nav = (
@@ -250,7 +256,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
           <div className={"pointer-events-none sticky z-10 mb-4 w-fit empty:hidden lg:top-4 " + (studentNo ? "top-[94px]" : "top-[68px]")}>
             <BackButton home={items0[0].href} className="pointer-events-auto bg-white px-4 py-2 text-navy shadow-lg shadow-black/30 ring-1 ring-slate-200 hover:brightness-125" />
           </div>
-          <HomeShortcuts home={items0[0].href} items={shortcuts} theme={theme} />
+          <HomeShortcuts home={items0[0].href} items={homeItems} theme={theme} recent={recent} />
           <MotionProvider>{children}</MotionProvider></main>
       </div>
       <MobileTabBar items={tabs} accent={theme.from} />
