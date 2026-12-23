@@ -22,7 +22,7 @@ export default async function AdminDashboard() {
     return q.then((r: { count: number | null }) => r.count ?? 0);
   };
   const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
-  const [students, teachers, classes, parents, school, year, classList, logs, absences, lates, toCheck, sessions] = await Promise.all([
+  const [students, teachers, classes, parents, school, year, classList, logs, absences, lates, toCheck, sessions, pieces, incomplete] = await Promise.all([
     c("students", (q) => q.eq("status", "actif")),
     c("teachers", (q) => q.eq("status", "actif")),
     c("classes", (q) => q.eq("archived", false)),
@@ -35,6 +35,8 @@ export default async function AdminDashboard() {
     c("attendance", (q) => q.eq("kind", "retard").gte("day", since)),
     c("attendance", (q) => q.eq("justified", false).not("family_reason", "is", null)),
     c("online_sessions", (q) => q.gte("starts_at", new Date(Date.now() - 2 * 3600e3).toISOString())),
+    c("required_documents", (q) => q.eq("active", true)),
+    supabase.rpc("document_overview", { p_school: schoolId }, { count: "exact" }).select("student_id").gt("missing_count", 0).limit(1).then((r) => r.count ?? 0),
   ]);
   // Ce que la base permet de voir : élèves à suivre et heures de vacation à vérifier
   const month = todayDakar().slice(0, 7);
@@ -63,8 +65,9 @@ export default async function AdminDashboard() {
           <span className="btn-accent">Continuer la configuration →</span>
         </Link>
       )}
-      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label={t("Élèves à suivre")} value={toSee} hint={toSee ? "Absences, retards ou notes" : "Rien à signaler"} href="/admin/suivi" tone={toSee ? "accent" : "navy"} />
+        <Stat label="Dossiers incomplets" value={incomplete} hint={!pieces ? "Choisissez les pièces à demander" : incomplete ? "Des pièces à réclamer" : "Rien ne manque"} href="/admin/dossiers" tone={incomplete ? "accent" : "navy"} />
         <Stat label="Documents" value="PDF" hint={t("Certificat, attestation, carte d'élève")} href="/admin/documents" tone="sky" />
         <Stat label="Heures de vacation à vérifier" value={hoursToCheck} hint={vac.length ? `${vac.length} vacataire(s) en ${monthLabel(month)}` : "Aucun vacataire déclaré"} href="/admin/heures" tone={hoursToCheck ? "accent" : "navy"} />
       </div>

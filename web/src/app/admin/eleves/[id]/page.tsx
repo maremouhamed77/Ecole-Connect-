@@ -12,6 +12,7 @@ import { requireRole } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
 import { classOptions, currentYear } from "@/lib/school";
 import { isAdultSchool } from "@/lib/terms";
+import { StudentDossier } from "@/components/dossiers";
 import { DocButtons } from "@/components/doc-buttons";
 import { FollowupForm, FollowupList, Reasons } from "@/components/followup";
 import type { Alert, Followup } from "@/lib/suivi";
@@ -146,6 +147,11 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
               <DocButtons students={[id]} />
               <p className="text-xs text-slate-500">PDF déjà rempli, numéroté et inscrit au <Link href="/admin/documents#registre" className="link">registre</Link>.</p>
             </section>
+          )}
+          {current && s.status === "actif" && (
+            <StudentDossier supabase={supabase} schoolId={schoolId} studentId={id} adult={isAdultSchool(active.school_type)}
+              contacts={isAdultSchool(active.school_type) ? [{ parent_id: null, name: s.first_name, phone: s.phone, relationship: "étudiant", account: !!s.user_id }]
+                : (links ?? []).map((l) => { const p = l.parents as unknown as { id: string; first_name: string; last_name: string; phone: string | null; user_id: string | null }; return { parent_id: p.id, name: `${p.first_name} ${p.last_name.toUpperCase()}`, phone: p.phone, relationship: l.relationship, account: !!p.user_id }; })} />
           )}
           <section className="card space-y-3">
             <h2 className="font-semibold text-navy">Suivi</h2>

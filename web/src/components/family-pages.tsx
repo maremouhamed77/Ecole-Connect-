@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, Clock3, Video } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock3, FolderOpen, Video } from "lucide-react";
 import { justifyAbsence } from "@/app/actions/scolarite";
 import { Field, Form, Submit } from "./form";
 import {
@@ -42,7 +42,7 @@ export async function FamilyHome({ role, searchParams }: Props) {
   const today = weekdayDakar();
   const showDay = today >= 1 && today <= 6 ? today : 1;
   const nowIso = new Date().toISOString();
-  const [slots, g, att, infos, events, works, sessions] = await Promise.all([
+  const [slots, g, att, infos, events, works, sessions, { data: docs }] = await Promise.all([
     loadTimetable(supabase, kid.classId),
     loadGrades(supabase, kid),
     loadAttendance(supabase, kid.id),
@@ -51,6 +51,8 @@ export async function FamilyHome({ role, searchParams }: Props) {
     supabase.from("assignments").select(WORK_SELECT).eq("class_id", kid.classId).eq("kind", "devoir").gte("due_at", nowIso).order("due_at").limit(6),
     supabase.from("online_sessions").select(SESSION_SELECT).eq("class_id", kid.classId).eq("cancelled", false)
       .gte("starts_at", daysAgoIso(1 / 3)).order("starts_at").limit(3),
+    // Vide pour un élève de collège ou de lycée : seul le responsable voit les pièces du dossier
+    supabase.rpc("my_documents").eq("student_id", kid.id).eq("status", "manquant"),
   ]);
   const { general } = averages(g.evals, g.grades, g.stats, g.coefs);
   const toJustify = att.filter((a) => a.kind === "absence" && !a.justified && !a.family_reason);
@@ -70,6 +72,13 @@ export async function FamilyHome({ role, searchParams }: Props) {
         <Link href={`${base}/vie-scolaire${q}`} className="mb-5 flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200 transition hover:bg-amber-100">
           <AlertTriangle size={18} aria-hidden className="shrink-0" />
           <span><strong>{toJustify.length} absence(s) à justifier.</strong> {canJustify ? "Indiquez le motif en ligne." : "Demandez à vos parents de la justifier."}</span>
+        </Link>
+      )}
+
+      {!!docs?.length && (
+        <Link href={`${base}/documents${q}`} className="mb-5 flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200 transition hover:bg-amber-100">
+          <FolderOpen size={18} aria-hidden className="shrink-0" />
+          <span><strong>{docs.length} document(s) à fournir.</strong> {(docs as { label: string }[]).map((d) => d.label).join(", ")}</span>
         </Link>
       )}
 
