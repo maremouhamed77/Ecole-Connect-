@@ -1,6 +1,7 @@
 "use client";
 import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { Eye, EyeOff } from "lucide-react";
 import type { ActionState } from "@/lib/auth";
 
 type Action = (prev: ActionState, data: FormData) => Promise<ActionState>;
@@ -55,6 +56,25 @@ export function Form({
   );
 }
 
+/** Champ mot de passe, masqué au départ, avec un bouton œil pour vérifier ce qu'on a tapé. */
+function PasswordInput({ label, className, ...input }: React.ComponentProps<"input"> & { label: string }) {
+  const [shown, setShown] = useState(false);
+  const Icon = shown ? EyeOff : Eye;
+  const action = `${shown ? "Masquer" : "Afficher"} : ${label.toLowerCase()}`;
+  return (
+    <div className="relative">
+      <input {...input} type={shown ? "text" : "password"} autoCapitalize="none" autoCorrect="off" spellCheck={false}
+        className={className + " pr-12 [&::-ms-reveal]:hidden"} />
+      {/* onMouseDown : le champ garde le curseur, le clavier du téléphone reste ouvert */}
+      <button type="button" aria-label={action} title={action} aria-controls={input.id}
+        onMouseDown={(e) => e.preventDefault()} onClick={() => setShown(!shown)}
+        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-lg text-slate-600 hover:text-electric focus-visible:outline-2 focus-visible:outline-electric">
+        <Icon className="h-5 w-5" aria-hidden />
+      </button>
+    </div>
+  );
+}
+
 export function Field({
   name, label, type = "text", required, defaultValue, placeholder, hint, autoComplete, autoCapitalize, children, className,
 }: {
@@ -64,18 +84,19 @@ export function Field({
   const state = useContext(Ctx);
   const err = state.fields?.[name];
   const id = `f-${name}`;
+  const input = {
+    id, name, required, placeholder, autoComplete, autoCapitalize,
+    defaultValue: defaultValue ?? undefined,
+    className: "input " + (err ? "border-red-400 ring-2 ring-red-100" : ""),
+    "aria-invalid": !!err, "aria-describedby": err ? id + "-err" : undefined,
+  };
   return (
     <div className={className}>
       <label htmlFor={id} className="label">
         {label} {required && <span className="text-red-600">*</span>}
       </label>
       {children ?? (
-        <input
-          id={id} name={name} type={type} required={required} placeholder={placeholder} autoComplete={autoComplete} autoCapitalize={autoCapitalize}
-          defaultValue={defaultValue ?? undefined}
-          className={"input " + (err ? "border-red-400 ring-2 ring-red-100" : "")}
-          aria-invalid={!!err} aria-describedby={err ? id + "-err" : undefined}
-        />
+        type === "password" ? <PasswordInput {...input} label={label} /> : <input {...input} type={type} />
       )}
       {err ? (
         <p id={id + "-err"} className="mt-1 text-xs text-red-700">{err}</p>
