@@ -130,3 +130,9 @@ par des fonctions SQL (`publish_bulletins`, `record_fee_payment`, `send_message`
 déploiement de démo séparé (projet Supabase distinct), jamais en production.
 
 Intégrations en attente (non simulées) : Wave / Orange Money, SMS, Firebase Cloud Messaging, e-mails transactionnels (SMTP).
+
+## Vie de l'école (rubriques propres à chaque établissement)
+
+- Une liste déroulante dans le menu de chaque espace. Les rubriques (`life_sections`) appartiennent à l'établissement : il les renomme, masque, ordonne, ajoute, et choisit qui les voit. Modèle de départ selon le type (`life_template`).
+- Fiches avec photos et PDF (stockage privé `vie-ecole`, 10 Mo), inscriptions (`set_participation`), sorties inscrites par un parent sauf après le bac, parrainage en binômes, idées des délégués acceptées ou non par la direction (`decide_idea`).
+- Migration `20261224000020_vie_ecole.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-vie-ecole.mjs` (57) et `tests/e2e/vie-ecole.mjs` (12).

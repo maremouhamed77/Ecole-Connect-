@@ -248,6 +248,9 @@ async function main() {
   }), "facture");
   await seedDistance(lyc.id);
   await seedVieScolaire(lyc.id);
+  // Awa est déléguée de sa classe, comme dans la démonstration en ligne
+  const { data: awa } = await db.from("students").select("id, enrollments(class_id)").eq("school_id", lyc.id).eq("email", `eleve.awa@${DOMAIN}`).single();
+  check(await db.from("class_delegates").insert({ school_id: lyc.id, class_id: awa.enrollments[0].class_id, student_id: awa.id }), "déléguée");
   const { error: em } = await db.rpc("demo_modules", { p_school: lyc.id }); // bulletins, frais, messages
   if (em) throw em;
   await db.from("schools").update({ onboarding_done: true, onboarding_step: 10 }).eq("is_demo", true);

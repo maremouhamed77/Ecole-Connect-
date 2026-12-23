@@ -4,13 +4,16 @@ import { SPACE_THEME, spaceBadges } from "@/lib/badges";
 import {
   BarChart3, BookOpen, CalendarDays, ClipboardCheck, FileText, GraduationCap, HeartHandshake, Home, Inbox, KeyRound,
   LayoutDashboard, LifeBuoy, ListChecks, Megaphone, NotebookPen, Presentation, Receipt, ScrollText, Settings, ShieldCheck, Tags, UserCog,
-  Users, Wand2, School, Video, ClipboardList, MessageSquare, Wallet, type LucideIcon,
+  Users, Wand2, School, Video, ClipboardList, MessageSquare, Wallet, PartyPopper, type LucideIcon,
 } from "lucide-react";
 import { getSession, ROLE_LABEL, type Role } from "@/lib/auth";
 import { DemoBanner, Logo } from "./ui";
 import { MotionProvider } from "./motion";
 import { BackButton } from "./back-button";
 import { LogoutButton } from "./logout-button";
+import { NavDropdown } from "./nav-dropdown";
+import { LifeIcon } from "./life-icon";
+import { loadSections } from "@/lib/vie-ecole";
 import { HomeShortcuts, MobileTabBar, ScrollTop } from "./quick-nav";
 import { brandStyle } from "@/lib/brand";
 import { adapt, isAdultSchool } from "@/lib/terms";
@@ -19,6 +22,7 @@ type Item = { href: string; label: string; soon?: boolean; group?: string };
 
 // Icônes vectorielles (Lucide) associées aux entrées de menu
 const ICON: Record<string, LucideIcon> = {
+  "/admin/vie-ecole": PartyPopper, "/enseignant/vie-ecole": PartyPopper, "/parent/vie-ecole": PartyPopper, "/eleve/vie-ecole": PartyPopper,
   "/admin/bulletins": FileText, "/enseignant/bulletins": FileText, "/parent/bulletins": FileText, "/eleve/bulletins": FileText,
   "/admin/messages": MessageSquare, "/enseignant/messages": MessageSquare, "/parent/messages": MessageSquare, "/eleve/messages": MessageSquare,
   "/admin/finances": Wallet, "/parent/finances": Wallet, "/eleve/finances": Wallet,
@@ -58,6 +62,7 @@ const NAV: Record<Role | "super", Item[]> = {
     { href: "/admin/notes", label: "Notes" },
     { href: "/admin/bulletins", label: "Bulletins" },
     { href: "/admin/absences", label: "Absences et retards" },
+    { href: "/admin/vie-ecole", label: "Vie de l'école" },
     { group: "Familles", href: "/admin/messages", label: "Messages" },
     { href: "/admin/communication", label: "Informations et agenda" },
     { href: "/admin/finances", label: "Finances" },
@@ -78,11 +83,13 @@ const NAV: Record<Role | "super", Item[]> = {
     { href: "/enseignant/notes", label: "Notes" },
     { href: "/enseignant/bulletins", label: "Bulletins" },
     { href: "/enseignant/messages", label: "Messages" },
+    { href: "/enseignant/vie-ecole", label: "Vie de l'école" },
     { group: "À distance", href: "/enseignant/cours-en-ligne", label: "Cours en ligne" },
     { href: "/enseignant/travail-a-distance", label: "Travail à distance" },
   ],
   parent: [
     { href: "/parent", label: "Accueil" },
+    { href: "/parent/vie-ecole", label: "Vie de l'école" },
     { group: "Scolarité", href: "/parent/notes", label: "Notes" },
     { href: "/parent/bulletins", label: "Bulletins" },
     { href: "/parent/emploi-du-temps", label: "Emploi du temps" },
@@ -95,6 +102,7 @@ const NAV: Record<Role | "super", Item[]> = {
   ],
   student: [
     { href: "/eleve", label: "Accueil" },
+    { href: "/eleve/vie-ecole", label: "Vie de l'école" },
     { group: "Scolarité", href: "/eleve/notes", label: "Mes notes" },
     { href: "/eleve/bulletins", label: "Mes bulletins" },
     { href: "/eleve/emploi-du-temps", label: "Emploi du temps" },
@@ -130,6 +138,9 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
   const isDemo = space === "super" ? s.user.email?.endsWith("@demo.ecoleconnect.test") : (s.active?.school_code ?? s.memberships[0]?.school_code ?? "").startsWith("DEMO");
   const ms = space === "super" ? null : (s.active ?? s.memberships.find((m) => m.role === space) ?? null);
   if (space === "admin" && isAdultSchool(ms?.school_type)) items0 = items0.filter((i) => i.href !== "/admin/parents"); // pas de parents après le bac
+  // « Vie de l'école » : la liste déroulante contient les rubriques de cet établissement, et d'aucun autre
+  const life = ms ? await loadSections(s.supabase, ms.school_id) : [];
+  if (space !== "admin" && !life.length) items0 = items0.filter((i) => !i.href.endsWith("/vie-ecole"));
   // L'identifiant reste affiché sur toutes les pages (un parent en a un par enfant : ils sont dans son profil)
   const { data: ids } = await s.supabase.rpc("my_login_ids");
   const loginNo = space === "parent" ? undefined : ((ids ?? []) as { login_no: string; role: string; school_id: string | null }[])
@@ -162,12 +173,15 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
         return (
         <div key={i.href}>
         {i.group && <p className="mt-4 mb-1 px-3 text-[11px] font-semibold tracking-wider text-white/45 uppercase">{i.group}</p>}
-        <Link href={i.href}
+        {i.href.endsWith("/vie-ecole") ? (
+          <NavDropdown href={i.href} label={i.label} icon={<Icon size={17} strokeWidth={1.8} aria-hidden />} badge={badges[i.href]} all={space === "admin" ? "Tout voir et gérer" : "Tout voir"}
+            links={life.map((l) => ({ href: `${i.href}/${l.slug}`, label: adapt(l.title, ms?.school_type), icon: <LifeIcon name={l.icon} size={15} /> }))} />
+        ) : <Link href={i.href}
           className={"flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition duration-200 hover:bg-white/10 " + (i.soon ? "text-white/45" : "text-white/90")}>
           <span className="flex items-center gap-2.5"><Icon size={17} strokeWidth={1.8} aria-hidden />{i.label}</span>
           {!!badges[i.href] && <span className="min-w-5 rounded-full bg-[#E11D2E] px-1.5 text-center text-[11px] font-bold text-white">{badges[i.href] > 99 ? "99+" : badges[i.href]}</span>}
           {i.soon && <span className="rounded bg-white/10 px-1.5 text-[10px] uppercase tracking-wide">bientôt</span>}
-        </Link>
+        </Link>}
         </div>
         );
       })}
@@ -224,7 +238,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
           )}
           <span className="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-bold text-white" style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }}>{adapt(theme.label, ms?.school_type)}</span>
           {studentNo && <p className="-mt-2 rounded-xl bg-white/10 px-3 py-2 text-xs text-white/70">Identifiant<strong className="block text-sm break-all text-white tabular-nums">{studentNo}</strong></p>}
-          <div className="-mr-3 min-h-0 flex-1 overflow-y-auto pr-3 [scrollbar-color:rgba(255,255,255,.2)_transparent] [scrollbar-width:thin]">{nav}</div>
+          <div data-menu className="-mr-3 min-h-0 flex-1 overflow-y-auto pr-3 [scrollbar-color:rgba(255,255,255,.2)_transparent] [scrollbar-width:thin]">{nav}</div>
           {footer}
           {ms && <p className="-mt-3 flex items-center gap-1.5 text-[11px] text-white/40">Propulsé par <span className="font-semibold text-white/60">ÉcoleConnect</span></p>}
         </aside>
