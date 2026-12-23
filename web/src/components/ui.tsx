@@ -52,22 +52,6 @@ export function Empty({ children }: { children: React.ReactNode }) {
   return <div className="rounded-xl border-2 border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">{children}</div>;
 }
 
-/** Module prévu mais pas encore développé : clairement signalé, aucune donnée inventée. */
-export function ComingSoon({ title, step, items }: { title: string; step: string; items: string[] }) {
-  return (
-    <div className="card max-w-2xl">
-      <Badge tone="amber">En préparation · {step}</Badge>
-      <h2 className="mt-3 text-xl font-bold text-navy">{title}</h2>
-      <p className="mt-2 text-sm text-slate-600">
-        Ce module fait partie des prochaines étapes du développement. Aucune donnée n&apos;est simulée ici.
-      </p>
-      <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-slate-600">
-        {items.map((i) => <li key={i}>{i}</li>)}
-      </ul>
-    </div>
-  );
-}
-
 export function DemoBanner() {
   return (
     <div className="bg-accent-50 px-4 py-1.5 text-center text-xs font-medium text-amber-900">

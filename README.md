@@ -91,8 +91,12 @@ cd ../tests/e2e && npm i playwright exceljs && node e2e.mjs && node journey.mjs
 ## Feuille de route
 
 1. ✅ Authentification et rôles · 2. ✅ Établissements · 3. ✅ Élèves, enseignants, classes
-4. Notes et bulletins PDF · 5. Absences et retards · 6. Emplois du temps · 7. Notifications
-8. Gestion financière · 9. Tableaux de bord et statistiques
+4. ✅ Notes et bulletins PDF · 5. ✅ Absences et retards · 6. ✅ Emplois du temps · 7. ✅ Informations et messagerie
+8. ✅ Frais de scolarité et reçus · 9. ✅ Tableau de bord et exports
+
+**Bulletins, frais, messages** (`tests/e2e/modules.mjs`) : un bulletin publié est figé dans `bulletins.data` ; un paiement ne se
+modifie ni ne se supprime, il s'annule avec un motif ; une conversation n'est lisible que par ses deux côtés. Les écritures passent
+par des fonctions SQL (`publish_bulletins`, `record_fee_payment`, `send_message`…), jamais par les tables.
 
 **Environnement de démonstration** : `DEMO_LOGIN_ENABLED=true` active la connexion en un clic sur /demo. À n'activer que sur un
 déploiement de démo séparé (projet Supabase distinct), jamais en production.
