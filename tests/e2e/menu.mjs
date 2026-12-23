@@ -1,7 +1,7 @@
 // Menu latéral : sections visibles, repliables une par une ou toutes ensemble, choix gardé par compte.
 // Usage : BASE=http://localhost:3000 OUT=/tmp/captures node --env-file=web/.env.local tests/e2e/menu.mjs
 // (base locale, données de démonstration : reset_demo_school())
-import { ident } from "./espace.mjs";
+import { ident, logout, profileButton } from "./espace.mjs";
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 const B = process.env.BASE ?? "http://localhost:3000", out = process.env.OUT ?? "/tmp/e2e-menu";
@@ -49,6 +49,14 @@ await t("la page ouverte est surlignée, et rappelée sous le titre quand la sec
   await sec(p, "Tout réduire").click(); must(await links(p) === 1, "liens : " + await links(p));
   must(/Classes/.test(await sec(p, /Établissement/).innerText()), "page ouverte non rappelée"); await shot(p, "3-page-rappelee");
 });
+await t("une couleur par section, et un léger agrandissement au survol sans rien couper", async () => {
+  const heads = menu(p).locator("button[aria-expanded]:visible"), colors = await heads.evaluateAll((bs) => bs.map((x) => getComputedStyle(x).borderLeftColor));
+  must(new Set(colors).size === 6, "couleurs : " + colors);
+  const h = sec(p, /Vie scolaire/), w = (await h.boundingBox()).width; await h.hover(); await p.waitForTimeout(400);
+  must((await h.boundingBox()).width > w * 1.03, "pas d'agrandissement");
+  must(await menu(p).evaluate((n) => { const m = n.closest("[data-menu]"); return m.scrollWidth <= m.clientWidth; }), "le menu défile de côté"); await shot(p, "9-survol");
+  await p.mouse.move(700, 500);
+});
 await t("« Tout réduire » tient après rechargement ; « Tout dérouler » montre tout", async () => {
   await p.reload(); await p.waitForLoadState("networkidle"); must(await links(p) === 1, "liens : " + await links(p));
   await sec(p, "Tout dérouler").click(); must(await links(p) >= 24, "liens : " + await links(p)); await shot(p, "4-tout-deroule");
@@ -59,7 +67,7 @@ await t("ouvrir la dernière section l'amène en vue", async () => {
   must(await sec(p, "Tout réduire").evaluate((x) => x.getBoundingClientRect().top >= x.closest("[data-menu]").getBoundingClientRect().top - 1), "« Tout réduire » hors de vue");
 });
 await t("un autre compte sur le même ordinateur a son propre menu", async () => {
-  await p.locator("aside").getByRole("button", { name: /déconn/i }).click(); await p.waitForURL((u) => u.pathname === "/");
+  await logout(p); await p.waitForURL((u) => u.pathname === "/");
   await signIn(p, "secretariat"); must(await links(p) === 1, "liens : " + await links(p));
 });
 await t("téléphone : replier ne ferme pas le menu", async () => {
@@ -69,6 +77,19 @@ await t("téléphone : replier ne ferme pas le menu", async () => {
   const all = menu(m, "header").getByRole("button", { name: /^Tout/ });
   const box = await all.locator("svg").boundingBox(); await m.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); await m.waitForTimeout(300);
   must(await m.locator("header details").evaluate((d) => d.open), "menu refermé"); must(await links(m, "header") === 1, "non réduit");
+});
+await t("profil en haut à droite : infos, mot de passe, déconnexion ; plus rien de personnel dans le panneau", async () => {
+  for (const [id, mobile] of [["proviseur", false], ["proviseur", true], ["parent.diop", false], ["eleve.awa", true]]) {
+    const q = await open(mobile); await signIn(q, id); const no = await ident(id), bt = profileButton(q), r = await bt.boundingBox();
+    must(r.x + r.width > q.viewportSize().width - 60 && r.y < 90, id + " : bouton mal placé");
+    must(!(await q.locator("aside").textContent()).includes(no), id + " : identifiant dans le panneau");
+    must(await q.locator("aside").getByText(/déconnecter|Changer d'espace/).count() === 0, id + " : déconnexion dans le panneau");
+    await bt.click(); await q.getByRole("button", { name: "Se déconnecter" }).filter({ visible: true }).waitFor();
+    await q.getByText(no, { exact: true }).filter({ visible: true }).last().waitFor(); await shot(q, `8-profil-${id}-${mobile ? "tel" : "ordi"}`);
+    await q.keyboard.press("Escape"); must(await bt.getAttribute("aria-expanded") === "false", "Échap ne ferme pas");
+    await bt.click(); await q.mouse.click(300, 700); must(await bt.getAttribute("aria-expanded") === "false", "un clic ailleurs ne ferme pas");
+    await q.goto(B + "/profil"); await bt.click(); await q.getByRole("link", { name: "Mon profil et mot de passe" }).filter({ visible: true }).click(); must(await bt.getAttribute("aria-expanded") === "false", "reste ouvert");
+  }
 });
 await t("autres espaces : tout est ouvert au départ, et repliable", async () => {
   for (const id of ["prof.maths", "parent.diop", "eleve.awa"]) {
