@@ -1,7 +1,7 @@
 // Accueil de l'administration : les 5 dernières fonctionnalités utilisées, de la plus récente à la moins récente.
 // Usage : BASE=http://localhost:3000 OUT=/tmp/captures node --env-file=web/.env.local tests/e2e/accueil-admin.mjs
 // (base locale, données de démonstration : reset_demo_school())
-import { ident } from "./espace.mjs";
+import { ident, unfoldMenu } from "./espace.mjs";
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 const B = process.env.BASE ?? "http://localhost:3000", out = process.env.OUT ?? "/tmp/e2e-accueil-admin";
@@ -14,6 +14,7 @@ const same = (a, e) => { if (a.join() !== e.join()) throw new Error(`obtenu ${a.
 const signIn = async (p, id) => {
   await p.goto(B); await p.fill("#f-identifier", await ident(id)); await p.fill("#f-password", "Demo2026!");
   await p.click("button[type=submit]"); await p.waitForURL((u) => u.pathname !== "/"); await p.getByRole("navigation", { name: "Raccourcis" }).waitFor();
+  if (await p.locator("aside").isVisible()) await unfoldMenu(p);
 };
 const open = async (mobile) => {
   const c = await b.newContext({ deviceScaleFactor: 2, ...(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1360, height: 860 } }) });

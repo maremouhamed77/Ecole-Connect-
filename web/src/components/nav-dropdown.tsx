@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { NavBadge, revealInMenu } from "./nav-menu";
 
 type Item = { href: string; label: string; icon: React.ReactNode };
 
@@ -14,12 +15,8 @@ export function NavDropdown({ href, label, icon, badge, all, links }: { href: st
   const open = choice ?? inside;
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
-  // Menu plus haut que l'écran : la liste ouverte est amenée en vue, sans bouger la page
   useEffect(() => {
-    const el = box.current, menu = el?.closest<HTMLElement>("[data-menu]");
-    if (!open || !el || !menu) return;
-    const r = el.getBoundingClientRect(), m = menu.getBoundingClientRect();
-    if (r.bottom > m.bottom) menu.scrollTop += Math.min(r.bottom - m.bottom, r.top - m.top);
+    if (open) revealInMenu(box.current);
   }, [open]);
   const row = (on: boolean) => "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] transition duration-200 hover:bg-white/10 hover:text-white " + (on ? "bg-white/10 font-semibold text-white" : "text-white/75");
   return (
@@ -28,7 +25,7 @@ export function NavDropdown({ href, label, icon, badge, all, links }: { href: st
         className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm text-white/90 transition duration-200 hover:bg-white/10">
         <span className="flex items-center gap-2.5">{icon}{label}</span>
         <span className="flex items-center gap-2">
-          {!!badge && <span className="min-w-5 rounded-full bg-[#E11D2E] px-1.5 text-center text-[11px] font-bold text-white">{badge > 99 ? "99+" : badge}</span>}
+          <NavBadge n={badge} />
           <ChevronDown size={16} aria-hidden className={"transition duration-200 " + (open ? "rotate-180" : "")} />
         </span>
       </button>
