@@ -18,9 +18,11 @@ export default async function AdminAttendance({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const { supabase, schoolId, active } = await requireRole("admin");
   const tr = (x: string) => adapt(x, active.school_type);
-  const filter = ["a_traiter", "non_justifiees", "toutes"].includes(sp.filtre ?? "") ? sp.filtre! : "a_traiter";
+  const one = /^[0-9a-f-]{36}$/.test(sp.eleve ?? "") ? sp.eleve! : null;
+  const filter = one ? "toutes" : ["a_traiter", "non_justifiees", "toutes"].includes(sp.filtre ?? "") ? sp.filtre! : "a_traiter";
   let q = supabase.from("attendance").select("id, kind, day, starts, ends, minutes, justified, reason, family_reason, students(first_name, last_name, matricule), classes(name)")
     .eq("school_id", schoolId).order("day", { ascending: false }).limit(200);
+  if (one) q = q.eq("student_id", one);
   if (filter === "a_traiter") q = q.eq("justified", false).not("family_reason", "is", null);
   if (filter === "non_justifiees") q = q.eq("justified", false);
   const [{ data }, { count: todayCount }, { count: pending }, { count: unjust }, { data: students }] = await Promise.all([
@@ -31,8 +33,9 @@ export default async function AdminAttendance({ searchParams }: { searchParams: 
     supabase.from("students").select("id, first_name, last_name, matricule").eq("school_id", schoolId).eq("status", "actif").order("last_name").limit(3000),
   ]);
   const rows = (data ?? []) as unknown as Row[];
+  const kid = one ? (await supabase.from("students").select("id, first_name, last_name").eq("id", one).eq("school_id", schoolId).maybeSingle()).data : null;
   const tab = (k: string, l: string) => (
-    <Link href={`?filtre=${k}`} className={"rounded-full px-3.5 py-1.5 text-sm font-medium " + (filter === k ? "bg-navy text-white" : "bg-white text-navy ring-1 ring-slate-200 hover:bg-sky-50")}>{l}</Link>
+    <Link href={`?filtre=${k}`} className={"rounded-full px-3.5 py-1.5 text-sm font-medium " + (!one && filter === k ? "bg-navy text-white" : "bg-white text-navy ring-1 ring-slate-200 hover:bg-sky-50")}>{l}</Link>
   );
 
   return (
@@ -67,6 +70,7 @@ export default async function AdminAttendance({ searchParams }: { searchParams: 
       </details>
 
       <div className="mb-4 flex flex-wrap gap-2">{tab("a_traiter", "Motifs à valider")}{tab("non_justifiees", "Non justifiées")}{tab("toutes", "Tout l'historique")}</div>
+      {kid && <p className="mb-4 text-sm text-slate-600">Uniquement <Link href={`/admin/eleves/${kid.id}`} className="link">{kid.first_name} {kid.last_name.toUpperCase()}</Link>. <Link href="/admin/absences" className="link">Voir tout le monde</Link></p>}
       {!rows.length ? <Empty>Rien à afficher pour ce filtre.</Empty> : (
         <ul className="space-y-3">
           {rows.map((r) => (

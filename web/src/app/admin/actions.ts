@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { DEMO_BLOCKED, isDemoUser, requireRole, type ActionState } from "@/lib/auth";
 import { humanError, str, tempPassword } from "@/lib/format";
+import { CODE_HELP, CODE_RE, normName, subjectCode } from "@/lib/matieres";
 import { isAdultSchool } from "@/lib/terms";
 
 const admin = () => requireRole("admin");
@@ -304,7 +305,8 @@ export async function setClassArchived(_: ActionState, f: FormData): Promise<Act
 
 export async function saveClassSubject(_: ActionState, f: FormData): Promise<ActionState> {
   const { supabase, schoolId } = await admin();
-  const classId = str(f, "class_id")!;
+  const classId = str(f, "class_id");
+  if (!classId) return fail({ class_id: "Choisissez une classe." });
   const coef = Number(str(f, "coefficient")?.replace(",", "."));
   const fields: Record<string, string> = {};
   if (!str(f, "subject_id")) fields.subject_id = "Choisissez une matière.";
@@ -317,6 +319,7 @@ export async function saveClassSubject(_: ActionState, f: FormData): Promise<Act
   }, { onConflict: "class_id,subject_id" });
   if (error) return { error: humanError(error) };
   revalidatePath(`/admin/classes/${classId}`);
+  revalidatePath("/admin/matieres", "layout");
   return { ok: true, message: "Matière enregistrée pour la classe." };
 }
 
@@ -325,24 +328,31 @@ export async function removeClassSubject(_: ActionState, f: FormData): Promise<A
   const { error } = await supabase.from("class_subjects").delete().eq("id", str(f, "id")!).eq("school_id", schoolId);
   if (error) return { error: humanError(error) };
   revalidatePath(`/admin/classes/${str(f, "class_id")}`);
+  revalidatePath("/admin/matieres", "layout");
   return { ok: true, message: "Matière retirée." };
 }
 
+/** Une matière reçoit toujours un code : celui saisi, sinon un code libre déduit de son nom. */
 export async function saveSubject(_: ActionState, f: FormData): Promise<ActionState> {
   const { supabase, schoolId } = await admin();
-  const id = str(f, "id");
+  const id = str(f, "id"), name = str(f, "name"), typed = str(f, "code")?.toUpperCase();
   const fields: Record<string, string> = {};
-  const code = str(f, "code")?.toUpperCase();
-  if (!code || !/^[A-Z0-9-]{1,12}$/.test(code)) fields.code = "Code court en majuscules (ex. MATH).";
-  if (!str(f, "name")) fields.name = "Le nom est obligatoire.";
+  if (typed && !CODE_RE.test(typed)) fields.code = CODE_HELP;
+  if (!name) fields.name = "Le nom est obligatoire.";
   if (Object.keys(fields).length) return fail(fields);
-  const row = { code: code!, name: str(f, "name")! };
+  const { data: all, error: e0 } = await supabase.from("subjects").select("id, code, name, archived").eq("school_id", schoolId);
+  if (e0) return { error: humanError(e0) };
+  const others = (all ?? []).filter((s) => s.id !== id);
+  const renamed = all?.find((s) => s.id === id)?.name !== name;
+  const same = renamed && normName(name!) ? others.find((s) => normName(s.name) === normName(name!)) : null;
+  if (same) return fail({ name: `Cette matière existe déjà : ${same.name} (${same.code})${same.archived ? ", archivée" : ""}.` });
+  const code = typed ?? subjectCode(name!, others.map((s) => s.code));
   const { error } = id
-    ? await supabase.from("subjects").update(row).eq("id", id).eq("school_id", schoolId)
-    : await supabase.from("subjects").insert({ ...row, school_id: schoolId });
+    ? await supabase.from("subjects").update({ code, name: name! }).eq("id", id).eq("school_id", schoolId)
+    : await supabase.from("subjects").insert({ code, name: name!, school_id: schoolId });
   if (error) return error.code === "23505" ? fail({ code: "Ce code existe déjà." }) : { error: humanError(error) };
-  revalidatePath("/admin/matieres");
-  return { ok: true, message: id ? "Matière modifiée." : "Matière ajoutée." };
+  revalidatePath("/admin/matieres", "layout");
+  return { ok: true, message: id ? `Matière enregistrée, code ${code}.` : `${name} ajoutée avec le code ${code}.` };
 }
 
 export async function setSubjectArchived(_: ActionState, f: FormData): Promise<ActionState> {
@@ -350,7 +360,7 @@ export async function setSubjectArchived(_: ActionState, f: FormData): Promise<A
   const archived = str(f, "archived") === "true";
   const { error } = await supabase.from("subjects").update({ archived }).eq("id", str(f, "id")!).eq("school_id", schoolId);
   if (error) return { error: humanError(error) };
-  revalidatePath("/admin/matieres");
+  revalidatePath("/admin/matieres", "layout");
   return { ok: true, message: archived ? "Archivée." : "Réactivée." };
 }
 

@@ -42,7 +42,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                 <div key={r.id} className="flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-2">
                   <Form action={saveClassSubject} className="flex flex-1 flex-wrap items-end gap-2">
                     <input type="hidden" name="class_id" value={id} /><input type="hidden" name="subject_id" value={r.subject_id} />
-                    <span className="w-40 py-2 text-sm font-medium">{r.subjects.name}</span>
+                    <Link href={`/admin/matieres/${r.subject_id}`} className="link w-40 py-2 text-sm">{r.subjects.name} <span className="font-mono text-xs text-slate-500">{r.subjects.code}</span></Link>
                     <label className="text-xs text-slate-500">Coef.<input name="coefficient" defaultValue={r.coefficient} className="input w-20" inputMode="decimal" /></label>
                     <label className="text-xs text-slate-500">H/sem.<input name="weekly_hours" defaultValue={r.weekly_hours ?? ""} className="input w-20" inputMode="decimal" /></label>
                     <label className="min-w-48 flex-1 text-xs text-slate-500">Enseignant

@@ -78,6 +78,14 @@ Pages séparées pour chaque espace : **Cours en ligne** et **Travail à distanc
 - Emplois du temps (semaine type) saisis par la direction ; appel par l'enseignant ; absences justifiées en ligne par les parents (`justify_attendance`) puis validées par la vie scolaire ; informations et agenda publiés par la direction.
 - Migration `20261210000008_vie_scolaire.sql`. Tests : `web/scripts/test-permissions.mjs` (83) et `tests/e2e/vie-scolaire.mjs` (19).
 
+## Matières et fiche de l'élève
+
+- Chaque matière a un code unique dans l'école (`subjects.code`), déduit du nom si on le laisse vide (`lib/matieres.ts`) et modifiable.
+- `/admin/matieres/[id]` : professeurs affectés, classes, coefficients ; l'affectation se fait ici ou sur la fiche de la classe.
+- Fiche de l'élève (`components/student-results.tsx`) : notes de toutes les matières de la classe, représentées par leur seul code, moyennes
+  (mêmes calculs que l'espace famille, évaluations publiées), absences et retards datés de l'année.
+- Tests : `web/scripts/test-matieres.mjs` et `tests/e2e/matieres.mjs`.
+
 ## Production
 
 - Hébergement : Vercel (projet `ecoleconnect`, dossier racine `web`), déployé à chaque envoi sur `main`.

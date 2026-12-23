@@ -15,7 +15,7 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
   const { data: t } = await supabase.from("teachers").select("*").eq("id", id).eq("school_id", schoolId).maybeSingle();
   if (!t) notFound();
   const { data: contract } = await supabase.from("teacher_contracts").select("kind, hourly_rate_xof").eq("teacher_id", id).maybeSingle();
-  const { data: cs } = await supabase.from("class_subjects").select("id, coefficient, weekly_hours, class_id, classes(name), subjects(name)").eq("teacher_id", id);
+  const { data: cs } = await supabase.from("class_subjects").select("id, coefficient, weekly_hours, class_id, subject_id, classes(name), subjects(name, code)").eq("teacher_id", id);
   return (
     <>
       <Link href="/admin/enseignants" className="link text-sm">← Enseignants</Link>
@@ -33,7 +33,7 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
                 {(cs ?? []).map((c) => (
                   <tr key={c.id}>
                     <td><Link className="link" href={`/admin/classes/${c.class_id}`}>{(c.classes as unknown as { name: string }).name}</Link></td>
-                    <td>{(c.subjects as unknown as { name: string }).name}</td><td>{c.coefficient}</td><td>{c.weekly_hours ?? "—"}</td>
+                    <td><Link className="link" href={`/admin/matieres/${c.subject_id}`}>{(c.subjects as unknown as { name: string }).name}</Link> <span className="font-mono text-xs text-slate-500">{(c.subjects as unknown as { code: string }).code}</span></td><td>{c.coefficient}</td><td>{c.weekly_hours ?? "—"}</td>
                   </tr>
                 ))}
                 {!cs?.length && <tr><td colSpan={4} className="text-slate-500">Aucune affectation.</td></tr>}
