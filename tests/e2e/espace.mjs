@@ -14,3 +14,8 @@ export const ident = async (id) => {
     return ids[0].login_no;
   })());
 };
+// Le menu de l'administration arrive réduit : ouvre toutes ses sections (réessaie tant que la page n'est pas prête).
+export const unfoldMenu = async (p, box = "aside") => {
+  const all = p.locator(box).getByRole("button", { name: "Tout dérouler" });
+  for (let n = 0; n < 40 && await all.count(); n++) { await all.click(); await p.waitForTimeout(150); }
+};
