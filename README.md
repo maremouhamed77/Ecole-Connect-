@@ -67,8 +67,8 @@ Demande : nouvelle → en attente de validation → démonstration programmée �
 
 **Affichage clair (par défaut) ou sombre** : réglage personnel dans Paramètres, Mon profil et le bouton de profil. Il est gardé dans le
 cookie `ec_theme` de l'appareil et posé par le serveur sur `<html data-theme>` (`lib/theme.ts`, `components/theme.tsx`). Palette claire tirée
-du logo : bleu nuit `#0B2545` (menu, titres), bleu d'action `#2563EB`, bleu ciel `#5FB0F5` (sélections `#E8F3FE`), ambre `#F4A100` (actions
-importantes), fond `#F2F6FC`, cartes blanches ; le rouge est réservé aux alertes. Dans une page, garder les classes habituelles (`bg-white`,
+du logo : bleu nuit `#0B2545` (textes, titres), bleu d'action `#2563EB`, bleu ciel `#5FB0F5` (sélections `#E8F3FE`), ambre `#F4A100` (actions
+importantes), fond `#F8FBFF`, menu, connexion et cartes blancs, pastilles en teintes pâles (`softTint`) ; le rouge est réservé aux alertes. Dans une page, garder les classes habituelles (`bg-white`,
 `text-navy`, `text-slate-*`) : `.app` les traduit en sombre. Dans le cadre, utiliser `page`, `panel`, `fg`, `fg-soft`, `line`. Une couleur
 d'école trop pâle est foncée juste assez pour rester lisible (`readable`, `lib/brand.ts`). Les pages commerciales gardent leur fond sombre.
 Test : `tests/e2e/affichage.mjs` (réglage, et contraste des textes de toutes les pages dans les deux affichages).

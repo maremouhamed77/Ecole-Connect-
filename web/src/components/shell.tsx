@@ -236,27 +236,27 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
       <div aria-hidden className="h-1 w-full" style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }} />
       {isDemo && <DemoBanner />}
       {/* Mobile */}
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-navy text-white lg:hidden dark:bg-[#05070F]">
+      <header className="sticky top-0 z-20 border-b border-line bg-panel text-navy lg:hidden dark:text-white dark:bg-[#05070F]">
         <AutoCloseDetails className="group">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-3 pr-[4.25rem] pl-4">
             {ms ? (
               <span className="flex min-w-0 items-center gap-2">{schoolMark(32)}<span className="truncate text-sm font-semibold">{schoolName}</span></span>
             ) : <Logo size={30} light />}
             <span className="flex shrink-0 items-center gap-2">
-              <span className="hidden rounded-full px-2.5 py-1 text-[11px] font-bold text-white sm:inline" style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }}>{adapt(theme.label, ms?.school_type).replace("Espace ", "")}</span>
-              <span className="rounded-md bg-white/10 px-3 py-1.5 text-sm">Menu</span>
+              <span className="hidden rounded-full px-2.5 py-1 text-[11px] font-bold sm:inline bg-[color-mix(in_oklab,var(--space-from),white_88%)] text-[color-mix(in_oklab,var(--space-from),black_35%)] dark:bg-linear-90 dark:from-(--space-from) dark:to-(--space-to) dark:text-white">{adapt(theme.label, ms?.school_type).replace("Espace ", "")}</span>
+              <span className="rounded-md bg-sky-100 px-3 py-1.5 text-sm font-medium text-navy-600 dark:bg-white/10 dark:text-white">Menu</span>
             </span>
           </summary>
           <div className="space-y-4 px-4 pb-4">
-            <p className="text-xs text-white/60">{schoolName}</p>
+            <p className="text-xs text-fg-soft">{schoolName}</p>
             {nav}
           </div>
         </AutoCloseDetails>
         <div className="absolute top-2.5 right-4"><ProfileMenu {...profile} compact /></div>
-        {studentNo && <p className="border-t border-white/10 bg-white/5 px-4 py-1 text-xs text-white/75">Identifiant <strong className="text-white tabular-nums">{studentNo}</strong></p>}
+        {studentNo && <p className="border-t border-line bg-page px-4 py-1 text-xs text-fg-soft">Identifiant <strong className="text-fg tabular-nums">{studentNo}</strong></p>}
       </header>
       <div className="lg:flex">
-        <aside className="hidden w-64 shrink-0 border-r border-white/10 bg-navy flex-col dark:bg-gradient-to-b dark:from-[#05070F] dark:via-night dark:to-navy gap-4 p-4 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh">
+        <aside className="hidden w-64 shrink-0 border-r border-line bg-panel flex-col dark:bg-gradient-to-b dark:from-[#05070F] dark:via-night dark:to-navy gap-4 p-4 text-navy dark:text-white lg:sticky lg:top-0 lg:flex lg:h-dvh">
           {ms ? (
             <div className="flex items-center gap-3">
               {schoolMark(44)}
@@ -265,12 +265,12 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
           ) : (
             <>
               <Logo light />
-              <p className="-mt-3 text-xs text-white/60">{schoolName}</p>
+              <p className="-mt-3 text-xs text-fg-soft">{schoolName}</p>
             </>
           )}
-          <span className="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-bold text-white" style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }}>{adapt(theme.label, ms?.school_type)}</span>
-          <div data-menu className="-mr-3 min-h-0 flex-1 overflow-y-auto pr-3 [scrollbar-color:rgba(255,255,255,.2)_transparent] [scrollbar-width:thin]">{nav}</div>
-          {ms && <p className="flex items-center gap-1.5 text-[11px] text-white/65">Propulsé par <span className="font-semibold text-white/80">ÉcoleConnect</span></p>}
+          <span className="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-bold bg-[color-mix(in_oklab,var(--space-from),white_88%)] text-[color-mix(in_oklab,var(--space-from),black_35%)] dark:bg-linear-90 dark:from-(--space-from) dark:to-(--space-to) dark:text-white">{adapt(theme.label, ms?.school_type)}</span>
+          <div data-menu className="-mr-3 min-h-0 flex-1 overflow-y-auto pr-3 [scrollbar-color:rgba(100,130,170,.4)_transparent] [scrollbar-width:thin]">{nav}</div>
+          {ms && <p className="flex items-center gap-1.5 text-[11px] text-fg-soft">Propulsé par <span className="font-semibold">ÉcoleConnect</span></p>}
         </aside>
         <main className="app min-h-dvh min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8">
           {/* Ordinateur : barre collante, retour à gauche et profil à droite. Téléphone : seul le retour flotte, le profil est dans l'en-tête. */}

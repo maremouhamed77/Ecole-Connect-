@@ -123,7 +123,7 @@ export function BrandEditor({ primary, secondary, logoSrc, schoolName }: {
             {lowContrast && <p className="mt-1 text-xs text-amber-700">Couleur claire : elle sera un peu foncée pour que les boutons et les liens restent lisibles.</p>}
           </div>
           <div>
-            <label htmlFor="f-brand_secondary" className="label">Couleur du menu et des titres</label>
+            <label htmlFor="f-brand_secondary" className="label">Couleur des titres et des textes du menu</label>
             <div className="flex gap-2">
               <input type="color" value={s} onChange={(e) => setS(e.target.value.toUpperCase())} aria-label="Choisir la couleur du menu" className="h-11 w-14 rounded-lg border border-slate-300" />
               <input id="f-brand_secondary" name="brand_secondary" value={s} onChange={(e) => setS(e.target.value)} className="input font-mono" />
@@ -140,17 +140,17 @@ export function BrandEditor({ primary, secondary, logoSrc, schoolName }: {
       </div>
       {/* Aperçu en direct */}
       <div aria-label="Aperçu" className="overflow-hidden rounded-2xl ring-1 ring-slate-200">
-        <div className="p-4 text-white" style={{ background: menu }}>
+        <div className="border-b border-[#DFE9F5] bg-[#FFFFFF] p-4" style={{ color: menu }}>
           <div className="flex items-center gap-2">
             {preview
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={preview} alt="" className="h-9 w-9 rounded-lg bg-white object-contain p-0.5" />
-              : <span className="h-9 w-9 rounded-lg bg-white/20" />}
+              : <span className="h-9 w-9 rounded-lg" style={{ background: action }} />}
             <span className="text-sm font-semibold">{schoolName}</span>
           </div>
-          <ul className="mt-4 space-y-1 text-xs text-white/80"><li className="rounded-lg bg-white/10 px-2 py-1.5">Tableau de bord</li><li className="px-2 py-1.5">Élèves</li><li className="px-2 py-1.5">Classes</li></ul>
+          <ul className="mt-4 space-y-1 text-xs"><li className="rounded-lg px-2 py-1.5 font-semibold" style={{ background: `color-mix(in oklab, ${action}, white 85%)` }}>Tableau de bord</li><li className="px-2 py-1.5">Élèves</li><li className="px-2 py-1.5">Classes</li></ul>
         </div>
-        <div className="space-y-3 bg-[#F2F6FC] p-4">
+        <div className="space-y-3 bg-[#F8FBFF] p-4">
           <p className="font-semibold" style={{ color: menu }}>Aperçu</p>
           <span className="inline-block rounded-xl px-4 py-2 text-sm font-semibold text-white" style={{ background: action }}>Bouton principal</span>
           <p className="text-sm" style={{ color: action }}>Lien d&apos;exemple</p>

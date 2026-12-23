@@ -6,8 +6,8 @@ export function Logo({ size = 36, light = false }: { size?: number; light?: bool
     <span className="inline-flex items-center gap-2.5">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/logo.svg" width={size} height={size} alt="" />
-      <span className={"text-lg font-bold tracking-tight " + (light ? "text-white" : "text-navy")}>
-        École<span className={light ? "text-sky" : "text-navy-600"}>Connect</span>
+      <span className={"text-lg font-bold tracking-tight " + (light ? "text-navy dark:text-white" : "text-navy")}>
+        École<span className={light ? "text-navy-600 dark:text-sky" : "text-navy-600"}>Connect</span>
       </span>
     </span>
   );

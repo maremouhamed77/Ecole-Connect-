@@ -29,7 +29,7 @@ export function ThemeSwitch({ initial, className = "" }: { initial: Theme; class
 
 // Aperçus : couleurs fixes, elles montrent chaque affichage quel que soit celui en cours
 const CHOICES = [
-  { key: "light", label: "Clair", Icon: Sun, page: "#F2F6FC", menu: "#0B2545", card: "#FFFFFF", text: "#0B2545", soft: "#C9D6E6" },
+  { key: "light", label: "Clair", Icon: Sun, page: "#F1F7FF", menu: "#FFFFFF", card: "#FFFFFF", text: "#0B2545", soft: "#C9D6E6" },
   { key: "dark", label: "Sombre", Icon: Moon, page: "#070E24", menu: "#05070F", card: "#0E1A38", text: "#E6ECFA", soft: "#31436F" },
 ] as const;
 

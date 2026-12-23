@@ -24,7 +24,7 @@ const signIn = async (p, id) => {
   await p.click("button[type=submit]"); await p.waitForURL((u) => u.pathname !== "/"); await p.waitForLoadState("networkidle");
 };
 const bg = (p) => p.evaluate(() => { const m = document.querySelector(".app"); return getComputedStyle(m).backgroundColor; });
-const LIGHT = "rgb(242, 246, 252)", DARK = "rgb(7, 14, 36)";
+const LIGHT = "rgb(248, 251, 255)", DARK = "rgb(7, 14, 36)";
 
 // Contraste de chaque texte visible avec le fond qui est derrière lui (les textes posés sur une photo ou un dégradé sont ignorés).
 const contrasts = (p) => p.evaluate(() => {
@@ -76,7 +76,7 @@ if (only !== "reglage") await Promise.all(["light", "dark"].flatMap((theme) => O
 const p = await open();
 await t("connexion et création de compte : claires sans rien choisir, textes lisibles", async () => {
   for (const u of ["/", "/compte", "/nouvel-etablissement", "/mot-de-passe-oublie"]) {
-    await p.goto(B + u); must(await bg(p) === LIGHT, u + " : " + await bg(p)); const c = await contrasts(p); must(!c.length, u + " " + c.join(" ; "));
+    await p.goto(B + u); must(await bg(p) === "rgb(255, 255, 255)", u + " : " + await bg(p)); const c = await contrasts(p); must(!c.length, u + " " + c.join(" ; "));
     await p.screenshot({ path: `${out}/public${u.replaceAll("/", "_")}.png` });
   }
 });
