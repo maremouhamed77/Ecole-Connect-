@@ -1,16 +1,18 @@
-import { logout } from "@/app/actions/auth";
+import { BackButton } from "@/components/back-button";
+import { LogoutButton } from "@/components/logout-button";
 import { Logo } from "@/components/ui";
 
 export default function SansAcces() {
   return (
     <div className="flex min-h-dvh items-center justify-center p-6">
       <div className="card max-w-md">
+        <div><BackButton home="/" className="mb-6 bg-white px-4 py-2 text-navy ring-1 ring-slate-200 hover:bg-sky-50" /></div>
         <Logo />
         <h1 className="mt-6 text-xl font-bold text-navy">Compte non rattaché</h1>
         <p className="mt-2 text-sm text-slate-600">
           Votre compte n&apos;est rattaché à aucun établissement. Contactez le secrétariat de votre établissement.
         </p>
-        <form action={logout} className="mt-6"><button className="btn-secondary">Se déconnecter</button></form>
+        <LogoutButton formClassName="mt-6" />
       </div>
     </div>
   );

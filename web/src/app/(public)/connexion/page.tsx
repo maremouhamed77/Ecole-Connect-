@@ -6,13 +6,16 @@ import { getSession } from "@/lib/auth";
 
 export const metadata = { title: "Connexion" };
 
-export default async function Connexion({ searchParams }: { searchParams: Promise<{ erreur?: string }> }) {
+export default async function Connexion({ searchParams }: { searchParams: Promise<{ erreur?: string; deconnecte?: string }> }) {
   if (await getSession()) redirect("/espace");
-  const { erreur } = await searchParams;
+  const { erreur, deconnecte } = await searchParams;
   return (
     <>
       <h1 className="text-2xl font-bold text-navy">Connexion</h1>
       <p className="mt-1 mb-6 text-sm text-slate-500">Accédez à votre espace personnel.</p>
+      {deconnecte && (
+        <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">Vous êtes déconnecté. À bientôt !</p>
+      )}
       {erreur === "lien" && (
         <p className="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">Ce lien a expiré ou n&apos;est plus valide. Refaites une demande.</p>
       )}
