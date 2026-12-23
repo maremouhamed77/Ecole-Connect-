@@ -67,31 +67,46 @@ await t("direction : rouvre la période", async () => {
 });
 
 console.log("Messagerie");
-await t("parent : écrit à un enseignant", async () => {
+await t("parent : écrit à l'administration, seul destinataire possible", async () => {
   await parent.goto(B + "/parent/messages"); await parent.waitForSelector("text=Certificat de scolarité"); await shot(parent, "parent-messages");
   await parent.click("a:has-text('Nouveau message')"); await parent.waitForSelector("#eleve");
   await pick(parent); await parent.click("button:has-text('Continuer')"); await parent.waitForSelector("#f-to");
-  const v = await parent.$$eval("#f-to option", (o) => o.find((x) => /NDIAYE/.test(x.textContent))?.value); await parent.selectOption("#f-to", v);
+  const opts = await parent.$$eval("#f-to option:not([disabled])", (o) => o.map((x) => x.value)); must(opts.join() === "administration", opts.join());
   await parent.fill("#f-subject", `Rendez-vous ${tag}`); await parent.fill("#f-body", "Bonjour, puis-je vous rencontrer samedi ?");
   await shot(parent, "parent-nouveau-message"); await parent.click("button:has-text('Envoyer')");
-  await parent.waitForSelector("text=puis-je vous rencontrer samedi"); await shot(parent, "parent-conversation");
+  await parent.waitForSelector("text=puis-je vous rencontrer samedi"); must(!(await parent.isVisible("text=Signaler cette conversation")), "signalement proposé au parent");
 });
-await t("enseignant : voit la pastille, lit et répond", async () => {
-  await prof.goto(B + "/enseignant/messages"); await prof.waitForSelector("text=1 non lu(s)"); await prof.click(`text=Rendez-vous ${tag}`);
-  await prof.waitForSelector("#body"); await prof.fill("#body", "Bonjour, samedi à 10 h me convient."); await prof.click("button:has-text('Envoyer')");
-  await prof.waitForSelector("li p:has-text('samedi à 10 h')"); must((await prof.inputValue("#body")) === "", "le champ n'est pas vidé"); await shot(prof, "prof-conversation");
+await t("élève du lycée : écrit à son enseignant", async () => {
+  await eleve.goto(B + "/eleve/messages/nouveau"); await eleve.waitForSelector("#f-to");
+  const v = await eleve.$$eval("#f-to option", (o) => o.find((x) => /NDIAYE/.test(x.textContent))?.value); must(v, "enseignant absent"); await eleve.selectOption("#f-to", v);
+  await eleve.fill("#f-subject", `Exercice ${tag}`); await eleve.fill("#f-body", "Bonjour, je bloque sur l'exercice 4."); await shot(eleve, "eleve-nouveau-message");
+  await eleve.click("form button:has-text('Envoyer')"); await eleve.waitForSelector("li p:has-text('exercice 4')");
 });
-await t("parent : reçoit la réponse ; la direction ne la voit pas", async () => {
-  await parent.goto(B + "/parent/messages"); await parent.click(`text=Rendez-vous ${tag}`); await parent.waitForSelector("text=samedi à 10 h me convient");
-  await admin.goto(B + "/admin/messages"); await admin.waitForSelector("text=Certificat de scolarité"); must(!(await admin.isVisible(`text=Rendez-vous ${tag}`)), "conversation privée visible"); await shot(admin, "admin-messages");
+await t("enseignant : lit, répond ; aucun parent parmi ses destinataires", async () => {
+  await prof.goto(B + "/enseignant/messages"); await prof.waitForSelector("text=1 non lu(s)"); await prof.click(`text=Exercice ${tag}`);
+  await prof.waitForSelector("#body"); await prof.fill("#body", "Relisez le théorème, puis essayez."); await prof.click("button:has-text('Envoyer')");
+  await prof.waitForSelector("li p:has-text('Relisez le théorème')"); must((await prof.inputValue("#body")) === "", "le champ n'est pas vidé"); await shot(prof, "prof-conversation");
+  await prof.goto(B + "/enseignant/messages/nouveau"); await prof.selectOption("#eleve", { index: 1 }); await prof.click("button:has-text('Continuer')"); await prof.waitForURL(/eleve=/);
+  const kid = await prof.locator("#f-to option:not([disabled])").allTextContents(); must(kid.length <= 1 && kid.every((x) => x.endsWith("(élève)")), kid.join());
+  await prof.click("a:has-text(\"L'administration ou un collègue\")"); await prof.waitForURL(/a=personnel/); await prof.waitForSelector("#f-to"); await shot(prof, "prof-nouveau-message");
+  await prof.selectOption("#f-to", "administration"); await prof.fill("#f-subject", `Salle ${tag}`); await prof.fill("#f-body", "Le vidéoprojecteur est en panne."); await prof.click("form button:has-text('Envoyer')");
+  await prof.waitForSelector("li p:has-text('vidéoprojecteur')");
+});
+await t("l'administration ne lit l'échange qu'une fois signalé, puis le referme", async () => {
+  await admin.goto(B + "/admin/messages"); await admin.waitForSelector(`text=Rendez-vous ${tag}`); must(await admin.isVisible(`text=Salle ${tag}`), "message de l'enseignant absent"); must(!(await admin.isVisible(`text=Exercice ${tag}`)), "conversation privée visible");
+  await eleve.reload(); await eleve.click("summary:has-text('Signaler cette conversation')"); await eleve.fill("#reason", `Essai ${tag}`); await shot(eleve, "eleve-signaler"); await eleve.click("button:has-text(\"Signaler à l'administration\")");
+  await eleve.waitForSelector("text=Vous avez signalé cette conversation");
+  await admin.reload(); await admin.waitForSelector("text=Conversations signalées"); await shot(admin, "admin-messages"); await admin.click(`text=Exercice ${tag}`);
+  await admin.waitForSelector("text=Relisez le théorème"); must(!(await admin.locator("#body").count()), "réponse possible"); await shot(admin, "admin-signalement");
+  await admin.click("button:has-text('Marquer comme traité')"); await admin.waitForURL(/\/admin\/messages$/); must(!(await admin.locator(`text=Exercice ${tag}`).count()), "toujours visible");
 });
 await t("direction : écrit à un parent", async () => {
   await admin.goto(B + "/admin/messages/nouveau"); await pick(admin); await admin.click("button:has-text('Continuer')");
-  await admin.waitForSelector("#f-to"); await admin.fill("#f-subject", "Convocation"); await admin.fill("#f-body", "Merci de passer au secrétariat."); await admin.click("form button:has-text('Envoyer')");
+  await admin.waitForSelector("#f-to"); await admin.selectOption("#f-to", await admin.locator("#f-to option[value^='parent:']").first().getAttribute("value")); await admin.fill("#f-subject", "Convocation"); await admin.fill("#f-body", "Merci de passer au secrétariat."); await admin.click("form button:has-text('Envoyer')");
   await admin.waitForSelector("text=Merci de passer au secrétariat.");
 });
-await t("élève du lycée : pas de messagerie ni de finances", async () => {
-  for (const x of ["messages", "finances"]) { await eleve.goto(`${B}/eleve/${x}`); must(new URL(eleve.url()).pathname === "/eleve", eleve.url()); }
+await t("élève du lycée : pas de finances", async () => {
+  await eleve.goto(`${B}/eleve/finances`); must(new URL(eleve.url()).pathname === "/eleve", eleve.url());
 });
 
 console.log("Finances");

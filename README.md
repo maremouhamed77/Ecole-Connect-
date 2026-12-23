@@ -144,6 +144,20 @@ déploiement de démo séparé (projet Supabase distinct), jamais en production.
 
 Intégrations en attente (non simulées) : Wave / Orange Money, SMS, Firebase Cloud Messaging, e-mails transactionnels (SMTP).
 
+## Qui peut écrire à qui
+
+| | Administration | Enseignant | Élève / étudiant | Parent |
+|---|---|---|---|---|
+| **Parent** | oui | **non** | non | non |
+| **Élève / étudiant** | oui | ses enseignants | non | non |
+| **Enseignant** | oui | ses collègues | ses élèves | **non** |
+| **Administration** | | oui | oui | oui (pas après le bac) |
+
+- Aucun contact direct entre un parent et un enseignant, pour éviter les pressions et les arrangements. Une contrainte de la base (`conversations_pas_parent_enseignant`) le refuse, quel que soit le chemin.
+- `message_recipients` donne la liste des destinataires ; `open_conversation` n'accepte qu'un destinataire de cette liste.
+- L'échange entre un enseignant et un élève est privé. L'un des deux peut le signaler (`report_conversation`) : l'administration le lit alors, sans pouvoir y écrire, jusqu'à ce qu'elle le marque comme traité (`close_conversation_report`). L'autre n'est pas prévenu.
+- Migration `20261224000027_qui_ecrit_a_qui.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-messages.mjs` (51) et `tests/e2e/modules.mjs` (15).
+
 ## Vie de l'école (rubriques propres à chaque établissement)
 
 - Une liste déroulante dans le menu de chaque espace. Les rubriques (`life_sections`) appartiennent à l'établissement : il les renomme, masque, ordonne, ajoute, et choisit qui les voit. Modèle de départ selon le type (`life_template`).
