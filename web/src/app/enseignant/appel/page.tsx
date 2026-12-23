@@ -23,10 +23,11 @@ export default async function RollCall({ searchParams }: { searchParams: Promise
   const classId = classes.some(([id]) => id === sp.classe) ? sp.classe! : classes[0][0];
   const day = sp.jour && DATE_RE.test(sp.jour) ? sp.jour : todayDakar();
   const wd = new Date(day + "T12:00:00Z").getUTCDay() || 7;
-  const [students, { data: sl }, { data: rec }] = await Promise.all([
+  const [students, { data: sl }, { data: rec }, { data: done }] = await Promise.all([
     classStudents(supabase, classId),
     supabase.from("timetable_slots").select(SLOT_SELECT).eq("class_id", classId).eq("weekday", wd).eq("teacher_id", me.id).order("starts"),
     supabase.from("attendance").select("id, student_id, kind, starts, ends, minutes, justified").eq("class_id", classId).eq("day", day),
+    supabase.from("teaching_records").select("starts, ends, recorded_at").eq("teacher_id", me.id).eq("class_id", classId).eq("day", day).eq("source", "appel").order("starts"),
   ]);
   const slots = (sl ?? []) as unknown as Slot[];
   const chosen = slots.find((s) => s.id === sp.creneau) ?? slots[0];
@@ -66,6 +67,11 @@ export default async function RollCall({ searchParams }: { searchParams: Promise
                 ))}
               </p>
             )}
+            <p className="w-full text-sm text-slate-600">
+              {done?.length
+                ? <><Badge tone="green">Appel fait</Badge> {done.map((d) => `${hhmm(d.starts)}–${hhmm(d.ends)}`).join(", ")}</>
+                : "Validez même si tout le monde est présent : l'appel constate aussi que votre cours a eu lieu."}
+            </p>
             <div><label htmlFor="starts" className="label">Début du cours</label><input id="starts" name="starts" type="time" defaultValue={chosen?.starts.slice(0, 5) ?? "08:00"} className="input" /></div>
             <div><label htmlFor="ends" className="label">Fin du cours</label><input id="ends" name="ends" type="time" defaultValue={chosen?.ends.slice(0, 5) ?? "09:00"} className="input" /></div>
           </div>

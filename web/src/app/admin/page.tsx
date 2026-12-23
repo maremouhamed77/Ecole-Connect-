@@ -6,6 +6,10 @@ import { requireRole } from "@/lib/auth";
 import { adapt, isAdultSchool } from "@/lib/terms";
 import { describeLog } from "@/lib/audit";
 import { fmtDate, fmtDateTime } from "@/lib/format";
+import { todayDakar } from "@/lib/distance";
+import { monthLabel } from "@/lib/heures";
+import { stateOf, type Alert, type Followup } from "@/lib/suivi";
+import { loadVacataires } from "./heures/data";
 
 export const metadata = { title: "Tableau de bord" };
 
@@ -32,6 +36,16 @@ export default async function AdminDashboard() {
     c("attendance", (q) => q.eq("justified", false).not("family_reason", "is", null)),
     c("online_sessions", (q) => q.gte("starts_at", new Date(Date.now() - 2 * 3600e3).toISOString())),
   ]);
+  // Ce que la base permet de voir : élèves à suivre et heures de vacation à vérifier
+  const month = todayDakar().slice(0, 7);
+  const [{ data: al }, vac] = await Promise.all([supabase.rpc("student_alerts", { p_school: schoolId }), loadVacataires(supabase, schoolId, month)]);
+  const flagged = (al ?? []) as Alert[], last = new Map<string, Followup>();
+  for (let i = 0; i < flagged.length; i += 100) {
+    const { data: fu } = await supabase.from("student_followups").select("student_id, action, snooze_until, created_at").in("student_id", flagged.slice(i, i + 100).map((a) => a.student_id)).order("created_at", { ascending: false });
+    for (const f of (fu ?? []) as Followup[]) if (!last.has(f.student_id)) last.set(f.student_id, f);
+  }
+  const toSee = flagged.filter((a) => stateOf(last.get(a.student_id), todayDakar()) === "a_voir").length;
+  const hoursToCheck = vac.reduce((n, v) => n + v.totals.to_check, 0);
   const unassigned = students - classList.reduce((a, x) => a + Number(x.student_count), 0);
   const maxCount = Math.max(1, ...classList.map((x) => Number(x.student_count)));
   const alerts: { tone: "amber" | "red" | "sky"; text: string; href?: string }[] = [];
@@ -50,6 +64,11 @@ export default async function AdminDashboard() {
           <span className="btn-accent">Continuer la configuration →</span>
         </Link>
       )}
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Stat label={t("Élèves à suivre")} value={toSee} hint={toSee ? "Absences, retards ou notes" : "Rien à signaler"} href="/admin/suivi" tone={toSee ? "accent" : "navy"} />
+        <Stat label="Documents" value="PDF" hint={t("Certificat, attestation, carte d'élève")} href="/admin/documents" tone="sky" />
+        <Stat label="Heures de vacation à vérifier" value={hoursToCheck} hint={vac.length ? `${vac.length} vacataire(s) en ${monthLabel(month)}` : "Aucun vacataire déclaré"} href="/admin/heures" tone={hoursToCheck ? "accent" : "navy"} />
+      </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label={t("Élèves actifs")} value={students} href="/admin/eleves" />
         <Stat label="Enseignants" value={teachers} href="/admin/enseignants" tone="sky" />

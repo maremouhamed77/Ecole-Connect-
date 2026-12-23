@@ -136,3 +136,10 @@ Intégrations en attente (non simulées) : Wave / Orange Money, SMS, Firebase Cl
 - Une liste déroulante dans le menu de chaque espace. Les rubriques (`life_sections`) appartiennent à l'établissement : il les renomme, masque, ordonne, ajoute, et choisit qui les voit. Modèle de départ selon le type (`life_template`).
 - Fiches avec photos et PDF (stockage privé `vie-ecole`, 10 Mo), inscriptions (`set_participation`), sorties inscrites par un parent sauf après le bac, parrainage en binômes, idées des délégués acceptées ou non par la direction (`decide_idea`).
 - Migration `20261224000020_vie_ecole.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-vie-ecole.mjs` (57) et `tests/e2e/vie-ecole.mjs` (12).
+
+## Ce que l'administration tire de sa base
+
+- **Élèves à suivre** (`/admin/suivi`, `student_alerts`) : absences, retards, baisse ou moyenne basse, toujours avec les chiffres et jamais avec un score. Une baisse est comparée à celle de la classe. Seuils réglables par école (`followup_rules`), actions notées dans `student_followups`, invisibles hors de l'administration.
+- **Documents en un clic** (`/admin/documents`, `issue_documents`) : certificat, attestation, carte (cadre photo à coller), à l'unité ou par classe. Numéro sans doublon, copie figée, registre consultable.
+- **Heures des vacataires** (`/admin/heures`) : prévu = emploi du temps moins les jours sans cours ; fait = appel du jour même (`record_roll_call`), sinon constat de l'administration. État mensuel figé à la validation, PDF et Excel. Le taux horaire est dans `teacher_contracts`, car `teachers` est lisible par les collègues et les familles.
+- Migration `20261224000021_valeur_administration.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-administration.mjs` (76) et `tests/e2e/administration.mjs` (13).
