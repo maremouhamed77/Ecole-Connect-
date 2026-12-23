@@ -1,9 +1,9 @@
-import { CivilityField } from "@/components/civility-field";
 import Link from "next/link";
 import { addRef, addStaff, addYear, setCurrentYear } from "@/app/admin/actions";
 import { applyStructureTemplate, applySubjectsTemplate, finishOnboarding, goToStep, quickAddClass, quickAddTeacher, saveSchoolInfo } from "@/app/admin/onboarding-actions";
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { ImportStudents } from "@/components/import-students";
+import { StaffFields } from "@/components/staff-fields";
 import { Badge, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
@@ -13,7 +13,7 @@ export const metadata = { title: "Assistant de configuration" };
 
 export default async function Wizard({ searchParams }: { searchParams: Promise<{ etape?: string }> }) {
   const sp = await searchParams;
-  const { supabase, schoolId } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin");
   const { data: school } = await supabase.from("schools").select("*").eq("id", schoolId).single();
   const reached = school.onboarding_done ? ONBOARDING_STEPS.length : school.onboarding_step;
   const step = Math.min(ONBOARDING_STEPS.length, Math.max(1, Number(sp.etape ?? reached)));
@@ -190,13 +190,9 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
           <div className="grid gap-6 lg:grid-cols-2">
             <div>
               <h3 className="font-semibold">Équipe administrative ({staff ?? 0})</h3>
-              <Form action={addStaff} className="mt-3 space-y-3" resetOnSuccess>
-                <CivilityField /><Field name="full_name" label="Prénom et nom" required /><Field name="email" label="E-mail" type="email" required />
-                <Field name="staff_title" label="Fonction" required>
-                  <select id="f-staff_title" name="staff_title" className="input" defaultValue=""><option value="">—</option>{["Censeur", "Surveillant général", "Secrétariat", "Intendance", "Comptabilité"].map((t) => <option key={t}>{t}</option>)}</select>
-                </Field>
-                <Submit className="btn-secondary">Créer l&apos;accès</Submit>
-              </Form>
+              {active.staff_role === "direction" ? (
+                <Form action={addStaff} className="mt-3 space-y-3" resetOnSuccess><StaffFields /><Submit className="btn-secondary">Créer l&apos;accès</Submit></Form>
+              ) : <p className="mt-2 text-sm text-slate-600">Seule la direction ajoute un membre de l&apos;équipe.</p>}
             </div>
             <div className="rounded-xl bg-sky-50 p-4 text-sm">
               <h3 className="font-semibold text-navy">Enseignants, élèves et parents</h3>

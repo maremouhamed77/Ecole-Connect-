@@ -3,6 +3,7 @@ import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { WeekGrid } from "@/components/scolarite";
 import { Empty, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { ATTENDANCE_STAFF, OFFICE } from "@/lib/staff";
 import { SLOT_SELECT, WEEKDAYS, type Slot } from "@/lib/scolarite";
 import { currentClasses } from "@/lib/school";
 
@@ -10,7 +11,8 @@ export const metadata = { title: "Emplois du temps" };
 
 export default async function AdminTimetable({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const { supabase, schoolId } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin", ATTENDANCE_STAFF);
+  const canEdit = OFFICE.includes(active.staff_role!);
   const classes = await currentClasses(supabase, schoolId);
   if (!classes.length) return (<><PageHeader title="Emplois du temps" /><Empty>Créez d&apos;abord vos classes de l&apos;année en cours.</Empty></>);
   const classId = classes.some((c) => c.id === sp.classe) ? sp.classe! : classes[0].id;
@@ -38,7 +40,7 @@ export default async function AdminTimetable({ searchParams }: { searchParams: P
         <p className="text-sm text-slate-500">{slots.length} cours · {hours.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} h par semaine</p>
       </form>
 
-      <section className="card mb-6">
+      {canEdit && <section className="card mb-6">
         <h2 className="mb-4 font-semibold text-navy">Ajouter un cours</h2>
         {!subjects.length ? <Empty>Aucune matière n&apos;est rattachée à cette classe (fiche de la classe).</Empty> : (
           <Form action={addSlot} className="grid gap-4 sm:grid-cols-3 lg:grid-cols-7" resetOnSuccess>
@@ -66,9 +68,9 @@ export default async function AdminTimetable({ searchParams }: { searchParams: P
             <div className="lg:col-span-7"><Submit>Ajouter</Submit></div>
           </Form>
         )}
-      </section>
+      </section>}
 
-      <WeekGrid slots={slots} action={(s) => <ConfirmAction action={deleteSlot} hidden={{ id: s.id }} label="Retirer" confirmLabel="Retirer ce cours" className="btn-danger btn-sm" />} />
+      <WeekGrid slots={slots} action={!canEdit ? undefined : (s) => <ConfirmAction action={deleteSlot} hidden={{ id: s.id }} label="Retirer" confirmLabel="Retirer ce cours" className="btn-danger btn-sm" />} />
     </>
   );
 }

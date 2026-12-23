@@ -2,6 +2,7 @@ import { addFee, deleteFee } from "@/app/actions/finances";
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { Empty, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { FEES_STAFF } from "@/lib/staff";
 import type { FeeItem } from "@/lib/finances";
 import { fmtDate, fmtXof } from "@/lib/format";
 import { classOptions, currentYear } from "@/lib/school";
@@ -9,7 +10,7 @@ import { classOptions, currentYear } from "@/lib/school";
 export const metadata = { title: "Frais et échéances" };
 
 export default async function Fees() {
-  const { supabase, schoolId } = await requireRole("admin");
+  const { supabase, schoolId } = await requireRole("admin", FEES_STAFF);
   const year = await currentYear(supabase, schoolId);
   const [classes, { data: levels }, { data }] = await Promise.all([
     classOptions(supabase, schoolId, year?.id), supabase.from("levels").select("id, name").eq("school_id", schoolId).order("sort_order"),

@@ -46,7 +46,8 @@ async function school(tag) {
   const cls = await one("classes", { ...sid, academic_year_id: year.id, level_id: level.id, name: "2nde A" });
   const teacher = await one("teachers", { ...sid, user_id: teacherU.id, first_name: "Prof", last_name: tag });
   const parent = await one("parents", { ...sid, user_id: parentU.id, first_name: "Parent", last_name: tag });
-  const student = await one("students", { ...sid, matricule: "1", first_name: "Élève", last_name: tag, medical_notes: "secret médical" });
+  const student = await one("students", { ...sid, matricule: "1", first_name: "Élève", last_name: tag });
+  await one("student_medical", { ...sid, student_id: student.id, notes: "secret médical" });
   const student2 = await one("students", { ...sid, matricule: "2", first_name: "Second", last_name: tag });
   await one("class_subjects", { ...sid, class_id: cls.id, subject_id: subject.id, teacher_id: teacher.id });
   must(await svc.from("enrollments").insert({ ...sid, student_id: student2.id, class_id: cls.id, academic_year_id: year.id }), "enrollments");
@@ -73,7 +74,7 @@ try {
   r = await a.from("enrollments").insert({ ...sid, student_id: B.student.id, class_id: A.cls.id, academic_year_id: A.year.id });
   t("inscrire un élève de B dans une classe de A est refusé", !!r.error);
   const profA = await as(A.teacherU);
-  r = await profA.from("students").select("first_name, medical_notes").eq("id", B.student.id);
+  r = await profA.from("students").select("first_name").eq("id", B.student.id);
   t("un enseignant de A ne lit pas le dossier de cet élève de B", !r.data?.length, JSON.stringify(r.data));
   r = await a.from("student_parents").insert({ student_id: A.student.id, parent_id: B.parent.id });
   t("lier un parent de B à un élève de A est refusé", !!r.error);
@@ -222,6 +223,93 @@ try {
   r = await parentA.from("messages").delete().eq("conversation_id", conv).select(); t("un message envoyé ne s'efface pas", !r.data?.length);
   r = await client().rpc("my_conversations", { p_school: A.id, p_side: "administration" }); t("un visiteur non connecté n'a accès à rien", !!r.error);
 
+  console.log("\nÉquipe : direction, administration, surveillant et comptable");
+  const team = {};
+  for (const [role, title] of [["administration", "Secrétariat"], ["surveillant", "Surveillant général"], ["comptable", "Comptabilité"]]) {
+    const u = await user(`${role}A`);
+    must(await svc.from("memberships").insert({ ...sid, user_id: u.id, role: "admin", staff_title: title }), role);
+    team[role] = { ...u, c: await as(u) };
+  }
+  const [sec, surv, compta] = [team.administration.c, team.surveillant.c, team.comptable.c];
+  r = await a.from("memberships").select("user_id, staff_role").eq("role", "admin");
+  const roleOf = Object.fromEntries((r.data ?? []).map((m) => [m.user_id, m.staff_role]));
+  t("le premier membre est la direction, les autres selon leur fonction", roleOf[A.admin.id] === "direction" && Object.entries(team).every(([k, u]) => roleOf[u.id] === k), JSON.stringify(roleOf));
+
+  const rows = async (c, table, sel = "*") => { const x = await c.from(table).select(sel); if (x.error) throw new Error(`${table} : ${x.error.message}`); return x.data; };
+  for (const [who, c] of [["le surveillant", surv], ["le comptable", compta]]) {
+    for (const table of ["students", "parents", "student_parents", "enrollments"]) t(`${who} consulte ${table}`, (await rows(c, table)).length > 0);
+    t(`${who} ne voit que les élèves de A`, (await rows(c, "students", "school_id")).every((s) => s.school_id === A.id));
+    for (const table of ["evaluations", "grades", "bulletins", "conversations", "messages", "audit_logs", "submissions", "support_tickets"]) t(`${who} ne voit pas ${table}`, (await rows(c, table)).length === 0);
+    r = await c.from("students").update({ first_name: "X" }).eq("id", A.student.id).select(); t(`${who} ne modifie pas un élève`, !r.data?.length);
+    r = await c.from("students").insert({ ...sid, matricule: "99", first_name: "X", last_name: "X" }); t(`${who} n'ajoute pas d'élève`, !!r.error);
+    r = await c.from("students").delete().eq("id", A.student.id).select(); t(`${who} ne supprime pas un élève`, !r.data?.length);
+    r = await c.from("schools").update({ name: "X" }).eq("id", A.id).select(); t(`${who} ne modifie pas l'établissement`, !r.data?.length);
+    r = await c.from("grades").insert({ ...sid, evaluation_id: (await svc.from("evaluations").select("id").eq("school_id", A.id).limit(1).single()).data.id, student_id: A.student.id, value: 20 }); t(`${who} ne saisit pas de note`, !!r.error);
+    for (const fn of ["preview_bulletins", "publish_bulletins", "reopen_bulletins"]) { r = await c.rpc(fn, per(A)); t(`${who} : ${fn} refusé`, !!r.error); }
+    r = await c.rpc("start_conversation", { p_side: "administration", p_student: A.student2.id, p_subject: "X", p_body: "X", p_family: A.parentU.id }); t(`${who} n'écrit pas au nom de l'administration`, !!r.error);
+    r = await c.rpc("school_reset_password", { p_school: A.id, p_user: A.parentU.id, p_password: "Pirate2026!" }); t(`${who} ne réinitialise pas de mot de passe`, !!r.error);
+    r = await login(c, A.id, `${run}.x@isolation.example`); t(`${who} ne crée pas de compte`, !!r.error);
+    r = await c.from("announcements").insert({ ...sid, title: "X", body: "X" }); t(`${who} ne publie pas d'information`, !!r.error);
+  }
+
+  const absence = (student, school = A.id) => ({ school_id: school, student_id: student, kind: "absence", day: "2026-12-02" });
+  r = await surv.from("attendance").insert(absence(A.student2.id)).select().single(); t("le surveillant enregistre une absence", !r.error, r.error?.message);
+  const attId = r.data?.id;
+  r = await surv.from("attendance").update({ justified: true, reason: "Certificat" }).eq("id", attId).select(); t("et la justifie", r.data?.length === 1);
+  r = await surv.from("attendance").insert(absence(B.student2.id, B.id)); t("mais pas dans l'école B", !!r.error);
+  t("le comptable ne voit pas les absences", (await rows(compta, "attendance")).length === 0);
+  r = await compta.from("attendance").insert(absence(A.student.id)); t("et n'en enregistre pas", !!r.error);
+  t("le surveillant consulte les matières et enseignants des classes", (await rows(surv, "class_subjects")).length === 1 && (await rows(surv, "teachers")).length === 1);
+  r = await surv.from("timetable_slots").insert({ ...slot, subject_id: A.subject.id }); t("mais ne modifie pas l'emploi du temps", !!r.error);
+
+  r = await pay(compta, A.student2.id, 5000); t("le comptable enregistre un paiement", !r.error, r.error?.message);
+  const p2 = r.data;
+  r = await compta.rpc("cancel_fee_payment", { p_id: p2, p_reason: "Erreur" }); t("et l'annule avec un motif", !r.error, r.error?.message);
+  r = await compta.rpc("student_balances", { p_school: A.id }); t("il lit les soldes de toute l'école", r.data?.length === 2);
+  r = await compta.rpc("student_balances", { p_school: B.id }); t("mais pas ceux de B", !r.data?.length);
+  r = await pay(compta, B.student2.id); t("ni n'encaisse pour un élève de B", !!r.error);
+  r = await compta.from("fee_items").insert({ ...sid, academic_year_id: A.year.id, label: "Cantine", amount_xof: 1000, due_on: "2026-11-01" }); t("il ajoute un frais", !r.error, r.error?.message);
+  await one("invoices", { ...sid, number: `ISO-${run}`, label: "Test", amount_xof: 1000, period_start: "2026-12-01", period_end: "2026-12-31", due_on: "2026-12-31" });
+  t("il consulte les factures ÉcoleConnect", (await rows(compta, "invoices")).length === 1);
+  for (const table of ["fee_items", "fee_payments", "fee_adjustments", "invoices"]) t(`le surveillant ne voit pas ${table}`, (await rows(surv, table)).length === 0);
+  r = await pay(surv, A.student2.id); t("le surveillant n'encaisse pas", !!r.error);
+  r = await surv.rpc("cancel_fee_payment", { p_id: p2, p_reason: "pirate" }); t("et n'annule pas de paiement", !!r.error);
+
+  console.log("\nÉquipe : personne n'élargit son propre accès");
+  for (const [who, u] of Object.entries(team)) {
+    r = await u.c.from("memberships").update({ staff_role: "direction" }).eq("user_id", u.id).select(); t(`${who} ne devient pas direction`, !r.data?.length);
+    r = await u.c.from("memberships").update({ active: false }).eq("user_id", A.admin.id).select(); t(`${who} ne désactive pas la direction`, !r.data?.length);
+    r = await u.c.from("memberships").delete().eq("user_id", A.admin.id).select(); t(`${who} ne retire pas la direction`, !r.data?.length);
+    r = await u.c.from("memberships").insert({ ...sid, user_id: A.teacherU.id, role: "admin", staff_role: "direction" }); t(`${who} ne nomme pas une direction`, !!r.error);
+    r = await u.c.from("memberships").update({ role: "admin", staff_role: "direction" }).eq("user_id", A.teacherU.id).select(); t(`${who} ne transforme pas un enseignant en direction`, !r.data?.length);
+    await u.c.rpc("school_reset_password", { p_school: A.id, p_user: A.admin.id, p_password: "Pirate2026!" });
+    t(`${who} ne prend pas le compte de la direction`, !(await as(A.admin, "Pirate2026!")));
+  }
+  r = await sec.rpc("school_reset_password", { p_school: A.id, p_user: A.teacherU.id, p_password: PWD }); t("l'administration réinitialise le compte d'un enseignant", !r.error, r.error?.message);
+  r = await sec.from("students").update({ address: "Dakar" }).eq("id", A.student.id).select(); t("l'administration modifie un élève", r.data?.length === 1);
+  const temp = await one("students", { ...sid, matricule: "3", first_name: "Temp", last_name: "A" });
+  r = await sec.from("students").delete().eq("id", temp.id).select(); t("mais ne le supprime pas définitivement", !r.data?.length);
+  r = await a.from("students").delete().eq("id", temp.id).select(); t("la direction, elle, le peut", r.data?.length === 1, r.error?.message);
+  r = await a.from("memberships").update({ staff_role: "comptable" }).eq("user_id", A.admin.id).select(); t("la direction ne se retire pas son propre accès", !r.data?.length);
+  r = await a.from("memberships").delete().eq("user_id", A.admin.id).select(); t("ni ne le supprime", !r.data?.length);
+  r = await a.from("memberships").update({ staff_role: "administration" }).eq("user_id", team.comptable.id).select(); t("la direction change l'accès d'un membre", r.data?.length === 1, r.error?.message);
+  t("et l'effet est immédiat", (await rows(compta, "grades")).length > 0);
+  await a.from("memberships").update({ staff_role: "comptable" }).eq("user_id", team.comptable.id);
+  r = await a.from("memberships").update({ staff_role: "roi" }).eq("user_id", team.comptable.id); t("un accès inconnu est refusé", !!r.error);
+  r = await bAdmin.from("memberships").update({ staff_role: "surveillant" }).eq("user_id", team.comptable.id).select(); t("B ne change pas les accès de A", !r.data?.length);
+
+  console.log("\nNotes médicales");
+  const med = async (c) => (await rows(c, "student_medical")).map((m) => m.student_id);
+  for (const [who, c] of [["la direction", a], ["l'administration", sec], ["le surveillant", surv]]) { const m = await med(c); t(`${who} lit les notes de son école seulement`, m.length === 1 && m[0] === A.student.id); }
+  for (const [who, c] of [["le comptable", compta], ["l'enseignant de la classe", profA], ["le parent", parentA]]) t(`${who} ne lit aucune note médicale`, (await med(c)).length === 0);
+  r = await surv.from("student_medical").update({ notes: "x" }).eq("student_id", A.student.id).select(); t("le surveillant ne les modifie pas", !r.data?.length);
+  r = await profA.from("student_medical").insert({ ...sid, student_id: A.student2.id, notes: "x" }); t("l'enseignant n'en écrit pas", !!r.error);
+  r = await a.from("student_medical").insert({ ...sid, student_id: B.student2.id, notes: "x" }); t("A n'en écrit pas pour un élève de B", !!r.error);
+  r = await sec.from("student_medical").update({ notes: "Allergie arachide" }).eq("student_id", A.student.id).select(); t("l'administration les met à jour", r.data?.length === 1, r.error?.message);
+  r = await a.from("audit_logs").select("entity_id, actor_id, details").eq("entity", "student_medical").eq("action", "UPDATE");
+  t("le journal note qui a modifié, sans le contenu", r.data?.length === 1 && r.data[0].actor_id === team.administration.id && !JSON.stringify(r.data).includes("arachide"));
+  r = await a.from("students").update({ medical_notes: "x" }).eq("id", A.student.id); t("l'ancienne colonne, lisible des enseignants, est verrouillée", !!r.error);
+
   console.log("\nDémonstration publique (mot de passe affiché sur le site)");
   const demo = client();
   const d = await demo.auth.signInWithPassword({ email: "proviseur@demo.ecoleconnect.test", password: "Demo2026!" });
@@ -246,7 +334,7 @@ try {
 } finally {
   if (schoolIds.length) {
     // Les classes référencent niveaux et années sans cascade : on vide dans l'ordre.
-    for (const x of ["fee_payments", "class_subjects", "enrollments", "timetable_slots", "evaluations", "classes"]) await svc.from(x).delete().in("school_id", schoolIds);
+    for (const x of ["fee_payments", "invoices", "class_subjects", "enrollments", "timetable_slots", "evaluations", "classes"]) await svc.from(x).delete().in("school_id", schoolIds);
     const { error } = await svc.from("schools").delete().in("id", schoolIds);
     if (error) console.log("nettoyage :", error.message);
   }

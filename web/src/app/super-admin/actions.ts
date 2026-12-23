@@ -26,7 +26,7 @@ async function provisionSchool(supabase: Awaited<ReturnType<typeof requireSuperA
   if ("error" in res) return { error: { message: "Établissement créé, mais le compte administrateur a échoué : " + res.error }, schoolId: school.id };
   const userId = res.userId;
   const secret = res.created ? pwd : undefined;
-  const { error: mErr } = await supabase.from("memberships").insert({ school_id: school.id, user_id: userId, role: "admin", staff_title: v.adminTitle ?? "Proviseur" });
+  const { error: mErr } = await supabase.from("memberships").insert({ school_id: school.id, user_id: userId, role: "admin", staff_title: v.adminTitle ?? "Proviseur", staff_role: "direction" });
   if (mErr) return { error: mErr, schoolId: school.id };
   return { schoolId: school.id as string, secret, trialEnd };
 }

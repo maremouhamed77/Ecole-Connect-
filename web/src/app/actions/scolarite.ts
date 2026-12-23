@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSession, requireRole, type ActionState } from "@/lib/auth";
+import { ATTENDANCE_STAFF } from "@/lib/staff";
 import { toIso } from "@/lib/distance";
 import { humanError, str } from "@/lib/format";
 
@@ -156,7 +157,7 @@ export async function saveRollCall(_: ActionState, f: FormData): Promise<ActionS
 
 /** Validation par la vie scolaire (justifiée ou non, avec le motif retenu). */
 export async function setJustified(_: ActionState, f: FormData): Promise<ActionState> {
-  const ctx = await requireRole("admin");
+  const ctx = await requireRole("admin", ATTENDANCE_STAFF);
   const justified = str(f, "justified") === "1";
   const { error, count } = await ctx.supabase.from("attendance").update({ justified, reason: str(f, "reason") }, { count: "exact" }).eq("id", str(f, "id") ?? "");
   if (error) return { error: humanError(error) };
@@ -224,7 +225,7 @@ export async function deleteEvent(_: ActionState, f: FormData) {
 
 /** Enregistrement d'une absence par l'administration (appel téléphonique d'un parent, etc.). */
 export async function recordAbsence(_: ActionState, f: FormData): Promise<ActionState> {
-  const ctx = await requireRole("admin");
+  const ctx = await requireRole("admin", ATTENDANCE_STAFF);
   const fields: Record<string, string> = {};
   const studentId = str(f, "student_id"), day = str(f, "day");
   if (!studentId) fields.student_id = "Choisissez l'élève.";
