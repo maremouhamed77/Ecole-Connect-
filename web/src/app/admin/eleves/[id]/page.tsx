@@ -13,15 +13,16 @@ import { fmtDate } from "@/lib/format";
 import { classOptions, currentYear } from "@/lib/school";
 import { isAdultSchool } from "@/lib/terms";
 import { StudentDossier } from "@/components/dossiers";
+import { StudentAttendance, StudentGrades } from "@/components/student-results";
 import { DocButtons } from "@/components/doc-buttons";
 import { AdviceList, FollowupForm, FollowupList, Reasons } from "@/components/followup";
 import { advise, type SubjectRow } from "@/lib/conseils";
 import { todayDakar } from "@/lib/distance";
 import { DEFAULT_RULES, stateOf, type Alert, type Followup, type Rules } from "@/lib/suivi";
 
-export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ cree?: string }> }) {
+export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ cree?: string; periode?: string }> }) {
   const { id } = await params;
-  const { cree } = await searchParams;
+  const { cree, periode } = await searchParams;
   const { supabase, schoolId, active, user } = await requireRole("admin");
   const { data: s } = await supabase.from("students").select("*").eq("id", id).eq("school_id", schoolId).maybeSingle();
   if (!s) notFound();
@@ -59,6 +60,10 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
             <h2 className="mb-4 font-semibold text-navy">Informations personnelles</h2>
             <StudentForm student={s} />
           </section>
+
+          <StudentGrades supabase={supabase} schoolId={schoolId} periodType={sc?.period_type} period={Number(periode)}
+            kid={{ id, first_name: s.first_name, last_name: s.last_name, matricule: s.matricule, classId: current?.class_id ?? null, className: null }} />
+          <StudentAttendance supabase={supabase} studentId={id} since={year?.starts_on} />
 
           <section className="card">
             <h2 className="font-semibold text-navy">Scolarité</h2>

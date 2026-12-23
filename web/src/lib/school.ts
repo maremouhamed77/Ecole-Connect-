@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export async function currentYear(supabase: SupabaseClient, schoolId: string) {
   const { data } = await supabase.from("academic_years").select("*").eq("school_id", schoolId).eq("is_current", true).maybeSingle();
-  return data as { id: string; label: string } | null;
+  return data as { id: string; label: string; starts_on: string } | null;
 }
 
 export async function classOptions(supabase: SupabaseClient, schoolId: string, yearId?: string) {
