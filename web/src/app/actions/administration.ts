@@ -4,6 +4,7 @@ import { requireRole, type ActionState } from "@/lib/auth";
 import { todayDakar } from "@/lib/distance";
 import { humanError, str } from "@/lib/format";
 import { MONTH_RE } from "@/lib/heures";
+import { ADVICE_KEYS } from "@/lib/conseils";
 import { ACTION_LABEL } from "@/lib/suivi";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/, TIME_RE = /^\d{2}:\d{2}(:\d{2})?$/;
@@ -17,9 +18,10 @@ export async function addFollowup(_: ActionState, f: FormData): Promise<ActionSt
   if (!student || !(action in ACTION_LABEL)) return fail({ action: "Choisissez ce qui a été fait." });
   if (action === "note" && !note) return fail({ note: "Écrivez la note." });
   if (note && note.length > 1000) return fail({ note: "1 000 caractères au maximum." });
+  const advice = ADVICE_KEYS.find((k) => k === str(f, "advice")) ?? null;
   const days = [15, 30, 60].includes(Number(str(f, "days"))) ? Number(str(f, "days")) : 30;
   const until = new Date(Date.parse(todayDakar() + "T12:00:00Z") + days * 864e5).toISOString().slice(0, 10);
-  const { error } = await supabase.from("student_followups").insert({ school_id: schoolId, student_id: student, action, note, snooze_until: action === "cloture" ? until : null });
+  const { error } = await supabase.from("student_followups").insert({ school_id: schoolId, student_id: student, action, note, advice, snooze_until: action === "cloture" ? until : null });
   if (error) return { error: humanError(error) };
   revalidatePath("/admin", "layout");
   return { ok: true, message: action === "cloture" ? "Classé pour le moment." : "Suivi enregistré." };

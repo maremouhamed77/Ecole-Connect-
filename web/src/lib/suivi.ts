@@ -8,7 +8,7 @@ export type Alert = {
   class_recent: number | null; class_previous: number | null; reasons: Reason[];
 };
 export type Reason = "absences" | "baisse" | "moyenne" | "retards";
-export type Followup = { id: string; student_id: string; action: string; note: string | null; snooze_until: string | null; created_by: string | null; created_name: string | null; created_at: string };
+export type Followup = { id: string; student_id: string; action: string; note: string | null; advice?: string | null; snooze_until: string | null; created_by: string | null; created_name: string | null; created_at: string };
 export type Rules = { absence_days: number; lates: number; drop_points: number; low_average: number };
 
 export const DEFAULT_RULES: Rules = { absence_days: 3, lates: 4, drop_points: 3, low_average: 8 };

@@ -7,7 +7,9 @@ import { Badge, Empty, PageHeader } from "./ui";
 import { requireRole } from "@/lib/auth";
 import { familyKids } from "@/lib/family";
 import { fmtShort } from "@/lib/distance";
+import { draft, type SubjectRow } from "@/lib/conseils";
 import { SPACE, type Conversation, type Message, type Space } from "@/lib/messages";
+import type { Alert } from "@/lib/suivi";
 import { adapt, isAdultSchool } from "@/lib/terms";
 
 async function context(space: Space) {
@@ -129,6 +131,14 @@ export async function NewConversation({ space, searchParams }: { space: Space; s
     recipients = ((data ?? []) as { user_id: string; name: string; relationship: string }[])
       .filter((p) => !adult || p.relationship === "étudiant").map((p) => ({ value: p.user_id, label: `${p.name} (${p.relationship})` }));
   }
+  // Message préparé depuis les actions conseillées : l'administration le relit, le modifie et l'envoie elle-même
+  let model: ReturnType<typeof draft> = null;
+  if (space === "admin" && student && sp.modele) {
+    const [{ data: al }, { data: subj }] = await Promise.all([
+      supabase.rpc("student_alerts", { p_school: schoolId, p_student: student.id }), supabase.rpc("student_subjects", { p_school: schoolId, p_students: [student.id] })]);
+    const a = ((al ?? []) as Alert[])[0];
+    if (a) model = draft(sp.modele, a, (subj ?? []) as SubjectRow[], adult, active.school_name);
+  }
   return (
     <>
       <Link href={base} className="link text-sm">← Messages</Link>
@@ -151,8 +161,9 @@ export async function NewConversation({ space, searchParams }: { space: Space; s
                   <option value="" disabled>Choisir…</option>{recipients.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
                 </select>
               </Field>
-              <Field name="subject" label="Objet" required placeholder="ex. Demande de rendez-vous" />
-              <Field name="body" label="Message" required><textarea id="f-body" name="body" rows={6} maxLength={4000} className="input" /></Field>
+              <Field name="subject" label="Objet" required placeholder="ex. Demande de rendez-vous" defaultValue={model?.subject} />
+              <Field name="body" label="Message" required><textarea id="f-body" name="body" rows={model ? 12 : 6} maxLength={4000} className="input" defaultValue={model?.body} /></Field>
+              {model && <p className="text-sm text-slate-600">Message préparé à partir du suivi : relisez-le et modifiez-le avant de l&apos;envoyer.</p>}
               <Submit>Envoyer</Submit>
               <p className="text-xs text-slate-500">Seuls {side === "famille" ? "vous et le destinataire choisi" : (adult ? "cet étudiant et " : "ce responsable et ") + (space === "admin" ? "l'administration" : "vous")} pouvez lire cette conversation.</p>
             </Form>
