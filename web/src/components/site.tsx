@@ -1,3 +1,5 @@
+import { BackButton } from "./back-button";
+import { LogoutButton } from "./logout-button";
 import Link from "next/link";
 import { Reveal } from "./motion";
 import { Logo } from "./ui";
@@ -25,7 +27,10 @@ export function SiteHeader({ loggedIn }: { loggedIn: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-night/80 text-white backdrop-blur-lg">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3">
-        <Link href="/" aria-label="Accueil ÉcoleConnect"><Logo light size={34} /></Link>
+        <div className="flex items-center gap-3">
+          <BackButton home="/" className="bg-white/10 p-2 text-white ring-1 ring-white/20 hover:bg-white/20 min-[400px]:px-3.5" labelClassName="hidden min-[400px]:inline" />
+          <Link href="/" aria-label="Accueil ÉcoleConnect"><Logo light size={34} /></Link>
+        </div>
         <nav className="hidden items-center gap-6 whitespace-nowrap text-sm text-white/75 xl:flex">
           <Link href="/" className="transition hover:text-white">Accueil</Link>
           {NAV_TOP.map((n) => <Link key={n.href} href={n.href} className="transition hover:text-white">{n.label}</Link>)}
@@ -36,6 +41,7 @@ export function SiteHeader({ loggedIn }: { loggedIn: boolean }) {
           ) : SPACES.map((n) => (
             <Link key={n.href} href={n.href} className="rounded-full px-3.5 py-2 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/10">{n.label}</Link>
           ))}
+          {loggedIn && <LogoutButton className="rounded-full px-3 py-2 text-sm font-semibold text-white/80 hover:text-white" />}
           <Link href="/demo" className="ml-1 rounded-full bg-crimson px-5 py-2.5 text-sm font-semibold shadow-lg shadow-crimson/30 transition hover:brightness-110">Essayer la démo</Link>
         </div>
         <AutoCloseDetails className="relative xl:hidden">
@@ -45,6 +51,7 @@ export function SiteHeader({ loggedIn }: { loggedIn: boolean }) {
             {loggedIn ? (
               <Link href="/espace" className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white/10">Mon espace</Link>
             ) : SPACES.map((n) => <Link key={n.href} href={n.href} className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white/10">{n.label}</Link>)}
+            {loggedIn && <LogoutButton className="px-3 py-2 text-sm font-semibold" />}
             <p className="mt-2 border-t border-white/10 px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">Découvrir</p>
             <Link href="/" className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">Accueil</Link>
             {NAV_SITE.map((n) => <Link key={n.href} href={n.href} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">{n.label}</Link>)}

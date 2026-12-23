@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Building2, Rocket } from "lucide-react";
 import { createMySchool } from "@/app/actions/inscription";
-import { logout } from "@/app/actions/auth";
+import { LogoutButton } from "@/components/logout-button";
 import { getSession } from "@/lib/auth";
 import { Logo } from "@/components/ui";
 
@@ -33,7 +33,7 @@ export default async function Bienvenue({ searchParams }: { searchParams: Promis
           </button>
         </form>
         <p className="mt-4 text-center text-sm text-white/50">Un assistant vous guide ensuite pour ajouter vos classes, vos enseignants et vos élèves.</p>
-        <form action={logout} className="mt-6 text-center"><button className="text-sm text-white/50 underline">Se déconnecter</button></form>
+        <LogoutButton formClassName="mt-6 text-center" className="rounded-full px-5 py-2.5 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/10" />
       </div>
     </div>
   );

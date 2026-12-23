@@ -125,10 +125,13 @@ export async function activateAccount(_: ActionState, form: FormData): Promise<A
 
 export async function logout() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // Cet appareil seulement : se déconnecter de l'ordinateur ne coupe pas la session du téléphone.
+  await supabase.auth.signOut({ scope: "local" });
   const store = await cookies();
+  // Même si le serveur d'authentification ne répond pas, la session est effacée ici.
+  store.getAll().filter((c) => /^sb-.*-auth-token(\.\d+)?$/.test(c.name)).forEach((c) => store.delete(c.name));
   store.delete(CONTEXT_COOKIE);
-  redirect("/connexion");
+  redirect("/connexion?deconnecte=1");
 }
 
 export async function forgotPassword(_: ActionState, form: FormData): Promise<ActionState> {
