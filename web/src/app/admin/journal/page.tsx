@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { describeLog } from "@/lib/audit";
 import { fmtDateTime } from "@/lib/format";
+import { isAdultSchool } from "@/lib/terms";
 
 export const metadata = { title: "Journal d'activité" };
 const PAGE = 50;
@@ -10,7 +11,7 @@ const PAGE = 50;
 export default async function Journal({ searchParams }: { searchParams: Promise<{ type?: string; page?: string }> }) {
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page ?? 1));
-  const { supabase, schoolId } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin");
   let q = supabase.from("audit_logs").select("*", { count: "exact" }).eq("school_id", schoolId);
   if (sp.type) q = q.eq("entity", sp.type);
   const { data, count } = await q.order("created_at", { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1);
@@ -23,7 +24,7 @@ export default async function Journal({ searchParams }: { searchParams: Promise<
       <form className="mb-4 flex gap-2">
         <select name="type" defaultValue={sp.type ?? ""} className="input max-w-60">
           <option value="">Tous les types</option><option value="students">Élèves</option><option value="teachers">Enseignants</option>
-          <option value="parents">Parents</option><option value="classes">Classes</option><option value="class_subjects">Matières de classe</option>
+          {!isAdultSchool(active.school_type) && <option value="parents">Parents</option>}<option value="classes">Classes</option><option value="class_subjects">Matières de classe</option>
           <option value="enrollments">Inscriptions</option><option value="memberships">Accès utilisateurs</option>
           <option value="support_access_grants">Accès support ÉcoleConnect</option>
         </select>

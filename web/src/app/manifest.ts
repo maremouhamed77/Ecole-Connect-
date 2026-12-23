@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "ÉcoleConnect",
     short_name: "ÉcoleConnect",
-    description: "Notes, absences, emplois du temps et devoirs : l'école dans votre poche.",
+    description: "Accès réservé.",
     start_url: "/espace",
     scope: "/",
     display: "standalone",

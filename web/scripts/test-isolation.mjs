@@ -243,6 +243,33 @@ try {
   t("après 10 échecs, l'identifiant est bloqué quelques minutes", !r.data);
   r = await tryLogin(PWD, A.teacherU.username);
   t("les autres comptes ne sont pas gênés", r.data === A.teacherU.email);
+
+  console.log("\nConnexion par numéro d'identifiant");
+  // Le même numéro « 2 » existe dans les deux écoles : chacun entre avec son propre mot de passe
+  const [elA, elB] = [await user("eleveA2"), await user("eleveB2")];
+  must(await svc.auth.admin.updateUserById(elB.id, { password: PWD + "B" }), "mot de passe");
+  for (const [X, u] of [[A, elA], [B, elB]]) {
+    must(await svc.from("memberships").insert({ school_id: X.id, user_id: u.id, role: "student" }), "accès élève");
+    must(await svc.from("students").update({ user_id: u.id, matricule: `num-${run}` }).eq("id", X.student2.id), "compte élève");
+  }
+  r = await tryLogin(PWD, `NUM-${run}`); t("l'élève de A entre avec son numéro", r.data === elA.email, r.error?.message);
+  r = await tryLogin(PWD + "B", `num-${run}`); t("celui de B aussi, avec le même numéro et son mot de passe", r.data === elB.email);
+  r = await tryLogin("faux", `num-${run}`); t("un mauvais mot de passe ne révèle rien", r.data === null && !r.error);
+  must(await svc.from("students").update({ status: "archive" }).eq("id", A.student2.id), "archivage");
+  r = await tryLogin(PWD, `num-${run}`); t("le numéro d'un élève archivé n'ouvre plus rien", !r.data);
+  must(await svc.from("students").update({ status: "actif" }).eq("id", A.student2.id), "réactivation");
+  await Promise.all(Array.from({ length: 12 }, (_, i) => tryLogin(`faux${i}`, `num-${run}`)));
+  r = await tryLogin(PWD, `num-${run}`); t("après 10 échecs, le numéro est bloqué quelques minutes", !r.data);
+
+  console.log("\nPas d'espace parent après le bac");
+  r = await parentB.from("students").select("id"); t("au lycée, le parent voit son enfant", r.data?.length === 1);
+  for (const type of ["superieur", "formation_pro"]) {
+    must(await svc.from("schools").update({ school_type: type }).eq("id", B.id), "type");
+    r = await parentB.rpc("my_schools"); t(`${type} : le parent n'a plus d'espace`, r.data?.length === 0, JSON.stringify(r.data));
+    const seen = await Promise.all(["students", "enrollments", "bulletins", "fee_payments", "announcements", "conversations"].map((x) => parentB.from(x).select("*").eq("school_id", B.id)));
+    t(`${type} : le parent ne lit plus rien par l'API`, seen.every((x) => !x.data?.length));
+    r = await (await as(elB, PWD + "B")).from("students").select("id"); t(`${type} : l'étudiant garde son dossier`, r.data?.length === 1);
+  }
 } finally {
   if (schoolIds.length) {
     // Les classes référencent niveaux et années sans cascade : on vide dans l'ordre.

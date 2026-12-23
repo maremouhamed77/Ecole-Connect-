@@ -8,7 +8,7 @@ import { requireRole } from "@/lib/auth";
 import { familyKids } from "@/lib/family";
 import { fmtShort } from "@/lib/distance";
 import { SPACE, type Conversation, type Message, type Space } from "@/lib/messages";
-import { isAdultSchool } from "@/lib/terms";
+import { adapt, isAdultSchool } from "@/lib/terms";
 
 async function context(space: Space) {
   const ctx = await requireRole(SPACE[space].role);
@@ -19,13 +19,14 @@ async function context(space: Space) {
 
 // ------------------------------------------------------------------ Liste
 export async function ConversationList({ space }: { space: Space }) {
-  const { supabase, schoolId, side, base } = await context(space);
+  const { supabase, schoolId, side, base, active } = await context(space);
+  const tr = (x: string) => adapt(x, active.school_type);
   const { data } = await supabase.rpc("my_conversations", { p_school: schoolId, p_side: side });
   const rows = (data ?? []) as Conversation[];
   return (
     <>
       <AutoRefresh seconds={60} />
-      <PageHeader title="Messages" subtitle={side === "famille" ? "Vos échanges avec l'administration et les enseignants." : "Vos échanges avec les familles."}
+      <PageHeader title="Messages" subtitle={side === "famille" ? "Vos échanges avec l'administration et les enseignants." : tr("Vos échanges avec les familles.")}
         actions={<Link href={`${base}/nouveau`} className="btn-primary">Nouveau message</Link>} />
       {!rows.length ? <Empty>Aucune conversation pour le moment.</Empty> : (
         <ul className="space-y-2">
@@ -36,7 +37,7 @@ export async function ConversationList({ space }: { space: Space }) {
                   <span className="flex flex-wrap items-center gap-2"><strong className="text-navy">{c.other_name}</strong>{Number(c.unread) > 0 && <Badge tone="red">{c.unread} non lu(s)</Badge>}</span>
                   <span className={"block truncate text-sm " + (Number(c.unread) ? "font-semibold text-navy" : "text-slate-700")}>{c.subject}</span>
                   <span className="block truncate text-sm text-slate-500">{c.excerpt}</span>
-                  {side !== "famille" && <span className="block text-xs text-slate-500">Élève : {c.student_name}</span>}
+                  {side !== "famille" && <span className="block text-xs text-slate-500">{tr("Élève")} : {c.student_name}</span>}
                 </span>
                 <span className="shrink-0 text-xs text-slate-500">{fmtShort(c.last_message_at)}</span>
               </Link>
@@ -92,12 +93,13 @@ export async function ConversationView({ space, params }: { space: Space; params
 }
 
 // ------------------------------------------------------------------ Nouveau message
-type Person = { id: string; first_name: string; last_name: string };
+type Person = { id: string; first_name: string; last_name: string; matricule?: string | null };
 const name = (p: Person) => `${p.last_name.toUpperCase()} ${p.first_name}`;
 
 export async function NewConversation({ space, searchParams }: { space: Space; searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const { supabase, schoolId, side, base, user } = await context(space);
+  const { supabase, schoolId, side, base, user, active } = await context(space);
+  const adult = isAdultSchool(active.school_type);
   let students: Person[] = [];
   let recipients: { value: string; label: string }[] = [];
   if (side === "famille") {
@@ -105,7 +107,7 @@ export async function NewConversation({ space, searchParams }: { space: Space; s
   } else {
     // RLS : la direction voit tous ses élèves, l'enseignant seulement ceux de ses classes
     for (let from = 0; ; from += 1000) {
-      const { data } = await supabase.from("students").select("id, first_name, last_name").eq("school_id", schoolId).eq("status", "actif").order("last_name").order("first_name").order("id").range(from, from + 999);
+      const { data } = await supabase.from("students").select("id, first_name, last_name, matricule").eq("school_id", schoolId).eq("status", "actif").order("last_name").order("first_name").order("id").range(from, from + 999);
       students.push(...(data ?? []));
       if ((data ?? []).length < 1000) break;
     }
@@ -124,7 +126,8 @@ export async function NewConversation({ space, searchParams }: { space: Space; s
       ...[...by.values()].sort((a, b) => a.t.last_name.localeCompare(b.t.last_name)).map((e) => ({ value: e.t.id, label: `${name(e.t)} (${e.subjects.join(", ")})` }))];
   } else if (student) {
     const { data } = await supabase.rpc("student_family_accounts", { p_student: student.id });
-    recipients = ((data ?? []) as { user_id: string; name: string; relationship: string }[]).map((p) => ({ value: p.user_id, label: `${p.name} (${p.relationship})` }));
+    recipients = ((data ?? []) as { user_id: string; name: string; relationship: string }[])
+      .filter((p) => !adult || p.relationship === "étudiant").map((p) => ({ value: p.user_id, label: `${p.name} (${p.relationship})` }));
   }
   return (
     <>
@@ -134,12 +137,12 @@ export async function NewConversation({ space, searchParams }: { space: Space; s
         <div className="max-w-2xl space-y-5">
           {(side !== "famille" || students.length > 1) && (
             <form method="get" className="card flex flex-wrap items-end gap-3">
-              <div className="min-w-52 flex-1"><label htmlFor="eleve" className="label">Élève concerné</label>
-                <select id="eleve" name="eleve" defaultValue={student?.id ?? ""} className="input" required><option value="" disabled>Choisir…</option>{students.map((s) => <option key={s.id} value={s.id}>{name(s)}</option>)}</select></div>
+              <div className="min-w-52 flex-1"><label htmlFor="eleve" className="label">{adult ? "Étudiant concerné" : "Élève concerné"}</label>
+                <select id="eleve" name="eleve" defaultValue={student?.id ?? ""} className="input" required><option value="" disabled>Choisir…</option>{students.map((s) => <option key={s.id} value={s.id}>{name(s)}{s.matricule ? ` · N° ${s.matricule}` : ""}</option>)}</select></div>
               <button className="btn-secondary">{student ? "Changer" : "Continuer"}</button>
             </form>
           )}
-          {student && !recipients.length && <Empty>Aucun responsable de {student.first_name} n&apos;a encore de compte. {space === "admin" && <Link href="/admin/acces" className="link">Créer les accès</Link>}</Empty>}
+          {student && !recipients.length && <Empty>{adult ? `${student.first_name} n'a pas encore de compte.` : `Aucun responsable de ${student.first_name} n'a encore de compte.`} {space === "admin" && <Link href="/admin/acces" className="link">Créer les accès</Link>}</Empty>}
           {student && recipients.length > 0 && (
             <Form key={student.id} action={startConversation} className="card space-y-4">
               <input type="hidden" name="space" value={space} /><input type="hidden" name="student_id" value={student.id} />
@@ -151,7 +154,7 @@ export async function NewConversation({ space, searchParams }: { space: Space; s
               <Field name="subject" label="Objet" required placeholder="ex. Demande de rendez-vous" />
               <Field name="body" label="Message" required><textarea id="f-body" name="body" rows={6} maxLength={4000} className="input" /></Field>
               <Submit>Envoyer</Submit>
-              <p className="text-xs text-slate-500">Seuls {side === "famille" ? "vous et le destinataire choisi" : "ce responsable et " + (space === "admin" ? "l'administration" : "vous")} pouvez lire cette conversation.</p>
+              <p className="text-xs text-slate-500">Seuls {side === "famille" ? "vous et le destinataire choisi" : (adult ? "cet étudiant et " : "ce responsable et ") + (space === "admin" ? "l'administration" : "vous")} pouvez lire cette conversation.</p>
             </Form>
           )}
         </div>

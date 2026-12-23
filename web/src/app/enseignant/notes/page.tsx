@@ -6,11 +6,13 @@ import { subjectColor } from "@/components/scolarite";
 import { todayDakar } from "@/lib/distance";
 import { EVAL_SELECT, fmtDay, fmtNum, PERIOD_LABEL, type Evaluation } from "@/lib/scolarite";
 import { teacherContext } from "../distance-data";
+import { adapt } from "@/lib/terms";
 
 export const metadata = { title: "Notes" };
 
 export default async function TeacherGrades() {
-  const { supabase, me, options, schoolId } = await teacherContext();
+  const { supabase, me, options, schoolId, active } = await teacherContext();
+  const tr = (x: string) => adapt(x, active.school_type);
   if (!me) return <Empty>Votre fiche enseignant n&apos;est pas encore reliée à votre compte.</Empty>;
   const { data: school } = await supabase.from("schools").select("period_type").eq("id", schoolId).maybeSingle();
   const periodType = school?.period_type ?? "semestre";
@@ -26,7 +28,7 @@ export default async function TeacherGrades() {
 
   return (
     <>
-      <PageHeader title="Notes" subtitle="Créez une évaluation, saisissez les notes : élèves et parents les voient aussitôt, avec la moyenne de la classe." />
+      <PageHeader title="Notes" subtitle={tr("Créez une évaluation, saisissez les notes : élèves et parents les voient aussitôt, avec la moyenne de la classe.")} />
       <section className="card">
         <h2 className="mb-4 font-semibold text-navy">Nouvelle évaluation</h2>
         {!options.length ? <Empty>Aucune classe ne vous est attribuée pour le moment.</Empty> : (

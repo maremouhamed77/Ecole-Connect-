@@ -2,7 +2,7 @@ import { SectionTitle, WORK_SELECT, WorkCard } from "@/components/distance";
 import { Empty, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { workStatus, type WorkRow } from "@/lib/distance";
-import { familyKids } from "@/lib/family";
+import { familyKids, kidName } from "@/lib/family";
 
 export const metadata = { title: "Travail à distance" };
 
@@ -23,7 +23,7 @@ export default async function ParentRemoteWork() {
         const late = mine.filter((w) => workStatus(w.due_at, sub.get(`${w.id}:${k.id}`)) === "en_retard").length;
         return (
           <section key={k.id} className="mb-8">
-            <SectionTitle>{k.first_name} {k.last_name.toUpperCase()} · {k.className}</SectionTitle>
+            <SectionTitle>{kidName(k)} · {k.className}</SectionTitle>
             {late > 0 && <p className="mb-3 rounded-xl bg-red-50 px-4 py-2 text-sm text-red-800 ring-1 ring-red-200">{late} devoir(s) non rendu(s) après la date limite.</p>}
             {!mine.length ? <Empty>Aucun devoir pour le moment.</Empty> : (
               <ul className="space-y-3">

@@ -4,7 +4,7 @@ import { Form, Submit } from "@/components/form";
 import { Empty, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { fmtShort, workStatus, type WorkRow } from "@/lib/distance";
-import { familyKids } from "@/lib/family";
+import { familyKids, kidName } from "@/lib/family";
 
 export const metadata = { title: "Travail à distance" };
 
@@ -24,7 +24,7 @@ export default async function StudentRemoteWork() {
   const ressources = rows.filter((r) => r.kind === "ressource");
   return (
     <>
-      <PageHeader title="Travail à distance" subtitle={`Classe ${me.className} · devoirs à rendre en ligne et ressources de vos enseignants`} />
+      <PageHeader title="Travail à distance" subtitle={`${kidName(me)} · classe ${me.className} · devoirs à rendre en ligne et ressources de vos enseignants`} />
       <SectionTitle count={devoirs.length}>Devoirs</SectionTitle>
       {!devoirs.length ? <Empty>Aucun devoir pour le moment.</Empty> : (
         <ul className="space-y-3">
@@ -40,10 +40,11 @@ export default async function StudentRemoteWork() {
                     </div>
                   )}
                   {s?.feedback ? (
-                    <p className="text-sm text-slate-600">Votre travail (rendu le {fmtShort(s.submitted_at)}) : {s.body ?? s.link_url}</p>
+                    <p className="text-sm text-slate-600">Copie de {kidName(me)}, rendue le {fmtShort(s.submitted_at)} : {s.body ?? s.link_url}</p>
                   ) : (
                     <Form action={submitWork} className="grid gap-3">
                       <input type="hidden" name="assignment_id" value={w.id} />
+                      <p className="w-fit rounded-lg bg-slate-50 px-3 py-1.5 text-sm font-semibold text-navy ring-1 ring-slate-200">Copie de {kidName(me)}</p>
                       <div>
                         <label htmlFor={`b-${w.id}`} className="label">Ma réponse</label>
                         <textarea id={`b-${w.id}`} name="body" rows={4} className="input" defaultValue={s?.body ?? ""} placeholder="Écrivez votre réponse ici…" />

@@ -18,7 +18,7 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
         <div className="relative mx-auto max-w-4xl px-5 text-center">
           <p className="text-xs font-bold tracking-[.25em] text-crimson uppercase">Contact</p>
           <h1 className="mt-4 text-4xl font-extrabold tracking-tight uppercase sm:text-6xl">Parlons de votre école</h1>
-          <p className="mx-auto mt-5 max-w-2xl text-lg text-white/70">Pas besoin d&apos;écrire pour voir ÉcoleConnect : la démonstration s&apos;ouvre en un clic, sans compte.</p>
+          <p className="mx-auto mt-5 max-w-2xl text-lg text-white/70">Pas besoin d&apos;écrire pour voir ÉcoleConnect : la démonstration s&apos;ouvre en un clic.</p>
           <Link href="/demo" className="mt-8 inline-flex items-center gap-3 rounded-full bg-crimson py-2 pr-2 pl-7 font-bold shadow-xl shadow-crimson/30 transition hover:brightness-110">
             <MousePointerClick className="size-5" /> Entrer dans la démo
             <span className="grid size-10 place-items-center rounded-full bg-ink"><ArrowRight className="size-5" /></span>

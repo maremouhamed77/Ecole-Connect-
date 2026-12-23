@@ -29,7 +29,7 @@ export default async function Pricing() {
               <ul className="mt-5 flex-1 space-y-2 text-sm">
                 {p.features.map((f) => <li key={f} className="flex gap-2"><span className="text-turquoise">✓</span>{f}</li>)}
               </ul>
-              <Link href={p.monthly_price_xof == null ? `/contact?type=devis&formule=${p.code}` : `/inscription/ecole?formule=${p.code}`}
+              <Link href={p.monthly_price_xof == null ? `/contact?type=devis&formule=${p.code}` : "/super-admin/etablissements"}
                 className={"mt-7 rounded-full px-5 py-3 text-center font-semibold " + (p.highlighted ? "bg-electric hover:bg-[#1D4ED8] hover:brightness-110" : "bg-night text-white hover:bg-navy-700")}>
                 {p.monthly_price_xof == null ? "Demander un devis" : "Essai gratuit avec cette formule"}
               </Link>

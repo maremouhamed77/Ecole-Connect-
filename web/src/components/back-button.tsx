@@ -24,7 +24,7 @@ function Back({ home, label = "Retour", className = "", labelClassName }: Props)
   if (path === home) return null;
   const back = () => {
     // Dans un espace, on ne sort jamais de cet espace ; un formulaire « nouveau » déjà envoyé est sauté.
-    const ok = (p: string) => !p.endsWith("/nouveau") && (home === "/" || p === home || p.startsWith(home + "/") || p === "/profil");
+    const ok = (p: string) => !p.endsWith("/nouveau") && (home === "/presentation" || p === home || p.startsWith(home + "/") || p === "/profil");
     while (trail.length > 1 && !ok(trail[trail.length - 2].path)) trail.splice(-2, 1);
     if (trail.length > 1) return router.push(trail[trail.length - 2].url);
     const parent = path.split("/").slice(0, -1).join("/");

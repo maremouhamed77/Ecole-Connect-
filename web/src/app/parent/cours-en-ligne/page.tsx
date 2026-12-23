@@ -2,7 +2,7 @@ import { SESSION_SELECT, SectionTitle, SessionCard } from "@/components/distance
 import { Badge, Empty, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { sessionState, type SessionRow, daysAgoIso } from "@/lib/distance";
-import { familyKids } from "@/lib/family";
+import { familyKids, kidName } from "@/lib/family";
 
 export const metadata = { title: "Cours en ligne" };
 
@@ -25,7 +25,7 @@ export default async function ParentOnline() {
         const present = past.filter((s) => joined.has(`${s.id}:${k.id}`)).length;
         return (
           <section key={k.id} className="mb-8">
-            <SectionTitle>{k.first_name} {k.last_name.toUpperCase()} · {k.className}</SectionTitle>
+            <SectionTitle>{kidName(k)} · {k.className}</SectionTitle>
             {past.length > 0 && <p className="mb-3 text-sm text-slate-600">Présence en ligne sur 14 jours : <strong>{present} / {past.length}</strong> cours.</p>}
             {!next.length && !past.length ? <Empty>Aucun cours en ligne programmé.</Empty> : (
               <ul className="space-y-3">

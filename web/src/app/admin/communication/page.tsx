@@ -7,12 +7,14 @@ import { todayDakar } from "@/lib/distance";
 import { fmtDateTime } from "@/lib/format";
 import { currentClasses } from "@/lib/school";
 import type { SchoolEvent } from "@/lib/family-data";
+import { adapt } from "@/lib/terms";
 
 export const metadata = { title: "Informations et agenda" };
 const AUDIENCE: Record<string, string> = { tous: "Tout le monde", familles: "Parents et élèves", enseignants: "Enseignants" };
 
 export default async function AdminCommunication() {
-  const { supabase, schoolId } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin");
+  const tr = (x: string) => adapt(x, active.school_type);
   const [classes, { data: infos }, { data: events }] = await Promise.all([
     currentClasses(supabase, schoolId),
     supabase.from("announcements").select("id, title, body, audience, published_at, classes(name)").eq("school_id", schoolId).order("published_at", { ascending: false }).limit(50),
@@ -28,16 +30,16 @@ export default async function AdminCommunication() {
 
   return (
     <>
-      <PageHeader title="Informations et agenda" subtitle="Publiez des annonces et les dates importantes : elles s'affichent sur la page d'accueil des familles et des enseignants." />
+      <PageHeader title="Informations et agenda" subtitle={tr("Publiez des annonces et les dates importantes : elles s'affichent sur la page d'accueil des familles et des enseignants.")} />
       <div className="grid gap-6 lg:grid-cols-2">
         <section>
           <div className="card mb-4">
             <h2 className="mb-4 font-semibold text-navy">Publier une information</h2>
             <Form action={addAnnouncement} className="grid gap-4 sm:grid-cols-2" resetOnSuccess>
-              <Field name="title" label="Titre" required className="sm:col-span-2" placeholder="ex. Réunion parents-professeurs" />
+              <Field name="title" label="Titre" required className="sm:col-span-2" placeholder={tr("ex. Réunion parents-professeurs")} />
               <Field name="audience" label="Destinataires">
                 <select id="f-audience" name="audience" className="input" defaultValue="tous">
-                  {Object.entries(AUDIENCE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  {Object.entries(AUDIENCE).map(([k, v]) => <option key={k} value={k}>{tr(v)}</option>)}
                 </select>
               </Field>
               <Field name="class_id" label="Classe">{classSelect}</Field>
@@ -58,7 +60,7 @@ export default async function AdminCommunication() {
                       <p className="font-semibold text-navy">{i.title}</p>
                       <p className="text-xs text-slate-500">{fmtDateTime(i.published_at)}</p>
                     </div>
-                    <div className="flex gap-1"><Badge tone="sky">{AUDIENCE[i.audience]}</Badge>{i.classes && <Badge>{i.classes.name}</Badge>}</div>
+                    <div className="flex gap-1"><Badge tone="sky">{tr(AUDIENCE[i.audience])}</Badge>{i.classes && <Badge>{i.classes.name}</Badge>}</div>
                   </div>
                   <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{i.body}</p>
                   <div className="mt-3"><ConfirmAction action={deleteAnnouncement} hidden={{ id: i.id }} label="Supprimer" /></div>

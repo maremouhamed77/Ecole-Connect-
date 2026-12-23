@@ -8,7 +8,7 @@ import { requireRole } from "@/lib/auth";
 
 export default async function ClassPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase, schoolId } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin");
   const { data: c } = await supabase.from("classes").select("*, academic_years(label), levels(name), series(code)").eq("id", id).eq("school_id", schoolId).maybeSingle();
   if (!c) notFound();
   const [{ data: cs }, { data: subjects }, { data: teachers }, { data: enr }, { data: levels }, { data: series }] = await Promise.all([
@@ -122,7 +122,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
           </section>
         </div>
       </div>
-      <DelegatesBox supabase={supabase} classId={id} students={students} />
+      <DelegatesBox supabase={supabase} classId={id} students={students} schoolType={active.school_type} />
     </>
   );
 }

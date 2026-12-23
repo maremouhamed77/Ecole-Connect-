@@ -16,5 +16,4 @@ async function phone(id, path, name) {
 await desk("unipro.direction@demo.ecoleconnect.test", [["/admin", "01-direction-tableau-de-bord"], ["/admin/classes", "02-direction-classes"], ["/admin/eleves", "03-direction-etudiants"], ["/admin/parametres#identite", "04-identite-visuelle"]]);
 await desk("unipro.enseignant@demo.ecoleconnect.test", [["/enseignant", "05-enseignant"]]);
 await phone("unipro.etudiant@demo.ecoleconnect.test", "/eleve", "06-etudiant-telephone");
-await phone("unipro.parent@demo.ecoleconnect.test", "/parent", "07-parent-telephone");
 await b.close(); console.log("ok");

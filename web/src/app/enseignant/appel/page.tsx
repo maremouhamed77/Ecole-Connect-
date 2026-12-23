@@ -6,6 +6,8 @@ import { classStudents } from "@/lib/class-students";
 import { todayDakar } from "@/lib/distance";
 import { ATT_KIND, fmtDay, hhmm, SLOT_SELECT, type Slot } from "@/lib/scolarite";
 import { teacherContext } from "../distance-data";
+import { StudentNo } from "@/components/student-no";
+import { adapt } from "@/lib/terms";
 
 export const metadata = { title: "Faire l'appel" };
 
@@ -13,7 +15,8 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function RollCall({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const { supabase, me, options } = await teacherContext();
+  const { supabase, me, options, active } = await teacherContext();
+  const tr = (x: string) => adapt(x, active.school_type);
   if (!me) return <Empty>Votre fiche enseignant n&apos;est pas encore reliée à votre compte.</Empty>;
   const classes = [...new Map(options.map((o) => [o.classId, o.label.split(" · ")[0]])).entries()];
   if (!classes.length) return <Empty>Aucune classe ne vous est attribuée pour le moment.</Empty>;
@@ -28,11 +31,11 @@ export default async function RollCall({ searchParams }: { searchParams: Promise
   const slots = (sl ?? []) as unknown as Slot[];
   const chosen = slots.find((s) => s.id === sp.creneau) ?? slots[0];
   const recorded = (rec ?? []) as { id: string; student_id: string; kind: string; starts: string | null; ends: string | null; minutes: number | null }[];
-  const names = new Map(students.map((s) => [s.id, `${s.last_name.toUpperCase()} ${s.first_name}`]));
+  const names = new Map(students.map((s) => [s.id, `${s.last_name.toUpperCase()} ${s.first_name}${s.matricule ? ` (N° ${s.matricule})` : ""}`]));
 
   return (
     <>
-      <PageHeader title="Faire l'appel" subtitle="Cochez les absents et les retards : les familles sont informées dans leur espace et peuvent justifier en ligne." />
+      <PageHeader title="Faire l'appel" subtitle={tr("Cochez les absents et les retards : les familles sont informées dans leur espace et peuvent justifier en ligne.")} />
       <form className="card mb-5 grid gap-4 sm:grid-cols-4" method="get">
         <div>
           <label htmlFor="classe" className="label">Classe</label>
@@ -68,11 +71,11 @@ export default async function RollCall({ searchParams }: { searchParams: Promise
           </div>
           <div className="overflow-x-auto">
             <table className="table">
-              <thead><tr><th>Élève</th><th>Présence</th><th className="w-32">Minutes de retard</th></tr></thead>
+              <thead><tr><th>{tr("Élève")}</th><th>Présence</th><th className="w-32">Minutes de retard</th></tr></thead>
               <tbody>
                 {students.map((s) => (
                   <tr key={s.id}>
-                    <td className="font-medium text-navy">{s.last_name.toUpperCase()} {s.first_name}</td>
+                    <td className="font-medium text-navy">{s.last_name.toUpperCase()} {s.first_name}<StudentNo value={s.matricule} /></td>
                     <td>
                       <fieldset className="flex flex-wrap gap-3 text-sm">
                         <legend className="sr-only">Présence de {s.first_name}</legend>

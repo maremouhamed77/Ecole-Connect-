@@ -58,7 +58,7 @@ export async function saveDelegateWork(_: ActionState, f: FormData): Promise<Act
   const { error } = await q;
   if (error) return { error: error.code === "42501" ? "Vous n'êtes pas délégué de cette classe." : humanError(error) };
   revalidatePath("/eleve", "layout");
-  return { ok: true, message: id ? "Devoir modifié." : "Devoir ajouté : toute la classe et les parents le voient." };
+  return { ok: true, message: id ? "Devoir modifié." : "Devoir ajouté : toute la classe le voit." };
 }
 
 export async function deleteDelegateWork(_: ActionState, f: FormData): Promise<ActionState> {

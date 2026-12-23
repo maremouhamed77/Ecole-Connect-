@@ -26,7 +26,7 @@ export default async function Bienvenue({ searchParams }: { searchParams: Promis
           <span className="grid size-12 shrink-0 place-items-center rounded-full bg-electric/20 text-[#7FA6FF]"><Building2 /></span>
           <div><p className="font-bold">{pending.name}</p><p className="text-sm text-white/60">{pending.city} · essai gratuit</p></div>
         </div>
-        {erreur && <p role="alert" className="mt-5 rounded-xl bg-red-500/15 px-4 py-3 text-sm text-red-200 ring-1 ring-red-400/30">La création n&apos;a pas abouti. Réessayez dans un instant ; si cela continue, écrivez-nous depuis la page Contact.</p>}
+        {erreur && <p role="alert" className="mt-5 rounded-xl bg-red-500/15 px-4 py-3 text-sm text-red-200 ring-1 ring-red-400/30">La création n&apos;a pas abouti. Réessayez dans un instant ; si cela continue, appelez votre interlocuteur ÉcoleConnect.</p>}
         <form action={createMySchool} className="mt-8">
           <button className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-crimson px-6 py-4 text-lg font-bold shadow-lg shadow-crimson/30 transition hover:brightness-110">
             <Rocket className="size-5" /> Ouvrir l&apos;espace de mon école

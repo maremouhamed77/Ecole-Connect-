@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { switchContext } from "@/app/actions/auth";
-import { BackButton } from "@/components/back-button";
 import { LogoutButton } from "@/components/logout-button";
 import { getSession, ROLE_LABEL } from "@/lib/auth";
 import { Badge, Logo } from "@/components/ui";
@@ -13,7 +12,6 @@ export default async function Choisir() {
   return (
     <div className="flex min-h-dvh items-center justify-center p-6">
       <div className="w-full max-w-md">
-        <div><BackButton home="/" className="mb-6 bg-white px-4 py-2 text-navy ring-1 ring-slate-200 hover:bg-sky-50" /></div>
         <Logo />
         <h1 className="mt-6 text-xl font-bold text-navy">Choisissez votre espace</h1>
         <div className="mt-4 space-y-2">

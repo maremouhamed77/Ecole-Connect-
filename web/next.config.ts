@@ -4,6 +4,11 @@ import type { NextConfig } from "next";
 // chaque page lit la session Supabase à la requête.
 const nextConfig: NextConfig = {
   cacheComponents: false,
+  // Anciennes pages publiques d'inscription : tout passe maintenant par la page de connexion.
+  redirects: async () => [
+    { source: "/espaces/:path*", destination: "/", permanent: false },
+    { source: "/inscription/:path*", destination: "/", permanent: false },
+  ],
   turbopack: {
     rules: {
       "*.css": {

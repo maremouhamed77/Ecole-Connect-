@@ -5,19 +5,21 @@ import { Badge, Empty, PageHeader, Stat } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { todayDakar } from "@/lib/distance";
 import { ATT_KIND, fmtDay, hhmm } from "@/lib/scolarite";
+import { adapt } from "@/lib/terms";
 
 export const metadata = { title: "Absences et retards" };
 
 type Row = {
   id: string; kind: string; day: string; starts: string | null; ends: string | null; minutes: number | null; justified: boolean;
-  reason: string | null; family_reason: string | null; students: { first_name: string; last_name: string } | null; classes: { name: string } | null;
+  reason: string | null; family_reason: string | null; students: { first_name: string; last_name: string; matricule: string } | null; classes: { name: string } | null;
 };
 
 export default async function AdminAttendance({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const { supabase, schoolId } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin");
+  const tr = (x: string) => adapt(x, active.school_type);
   const filter = ["a_traiter", "non_justifiees", "toutes"].includes(sp.filtre ?? "") ? sp.filtre! : "a_traiter";
-  let q = supabase.from("attendance").select("id, kind, day, starts, ends, minutes, justified, reason, family_reason, students(first_name, last_name), classes(name)")
+  let q = supabase.from("attendance").select("id, kind, day, starts, ends, minutes, justified, reason, family_reason, students(first_name, last_name, matricule), classes(name)")
     .eq("school_id", schoolId).order("day", { ascending: false }).limit(200);
   if (filter === "a_traiter") q = q.eq("justified", false).not("family_reason", "is", null);
   if (filter === "non_justifiees") q = q.eq("justified", false);
@@ -26,7 +28,7 @@ export default async function AdminAttendance({ searchParams }: { searchParams: 
     supabase.from("attendance").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("day", todayDakar()),
     supabase.from("attendance").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("justified", false).not("family_reason", "is", null),
     supabase.from("attendance").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("justified", false).eq("kind", "absence"),
-    supabase.from("students").select("id, first_name, last_name").eq("school_id", schoolId).eq("status", "actif").order("last_name").limit(3000),
+    supabase.from("students").select("id, first_name, last_name, matricule").eq("school_id", schoolId).eq("status", "actif").order("last_name").limit(3000),
   ]);
   const rows = (data ?? []) as unknown as Row[];
   const tab = (k: string, l: string) => (
@@ -35,7 +37,7 @@ export default async function AdminAttendance({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PageHeader title="Absences et retards" subtitle="Les enseignants font l'appel, les familles justifient en ligne, la vie scolaire valide ici." />
+      <PageHeader title="Absences et retards" subtitle={tr("Les enseignants font l'appel, les familles justifient en ligne, la vie scolaire valide ici.")} />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <Stat label="Signalés aujourd'hui" value={todayCount ?? 0} />
         <Stat label="Motifs à valider" value={pending ?? 0} tone="accent" href="?filtre=a_traiter" />
@@ -45,10 +47,10 @@ export default async function AdminAttendance({ searchParams }: { searchParams: 
       <details className="card mb-6">
         <summary className="cursor-pointer font-semibold text-navy">Enregistrer une absence ou un retard</summary>
         <Form action={recordAbsence} className="mt-4 grid gap-4 sm:grid-cols-3 lg:grid-cols-6" resetOnSuccess>
-          <Field name="student_id" label="Élève" required className="lg:col-span-2">
+          <Field name="student_id" label={tr("Élève")} required className="lg:col-span-2">
             <select id="f-student_id" name="student_id" className="input" defaultValue="">
               <option value="" disabled>Choisir…</option>
-              {(students ?? []).map((s) => <option key={s.id} value={s.id}>{s.last_name.toUpperCase()} {s.first_name}</option>)}
+              {(students ?? []).map((s) => <option key={s.id} value={s.id}>{s.last_name.toUpperCase()} {s.first_name} · N° {s.matricule}</option>)}
             </select>
           </Field>
           <Field name="kind" label="Type">
@@ -71,9 +73,9 @@ export default async function AdminAttendance({ searchParams }: { searchParams: 
             <li key={r.id} className="card">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="text-sm">
-                  <p className="font-semibold text-navy">{r.students ? `${r.students.last_name.toUpperCase()} ${r.students.first_name}` : "Élève"} <span className="font-normal text-slate-500">· {r.classes?.name ?? ""}</span></p>
+                  <p className="font-semibold text-navy">{r.students ? `${r.students.last_name.toUpperCase()} ${r.students.first_name} · N° ${r.students.matricule}` : "Élève"} <span className="font-normal text-slate-500">· {r.classes?.name ?? ""}</span></p>
                   <p className="text-slate-600">{ATT_KIND[r.kind]} · {fmtDay(r.day)} {r.starts ? `· ${hhmm(r.starts)}${r.ends ? `–${hhmm(r.ends)}` : ""}` : ""}{r.minutes ? ` · ${r.minutes} min` : ""}</p>
-                  {r.family_reason && <p className="mt-1 rounded-lg bg-amber-50 px-2.5 py-1.5 text-amber-900">Motif de la famille : {r.family_reason}</p>}
+                  {r.family_reason && <p className="mt-1 rounded-lg bg-amber-50 px-2.5 py-1.5 text-amber-900">{tr("Motif de la famille")} : {r.family_reason}</p>}
                   {r.reason && <p className="mt-1 text-slate-600">Motif retenu : {r.reason}</p>}
                 </div>
                 {r.justified ? <Badge tone="green">Justifiée</Badge> : <Badge tone="red">Non justifiée</Badge>}

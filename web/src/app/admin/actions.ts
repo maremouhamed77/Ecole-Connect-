@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { DEMO_BLOCKED, isDemoUser, requireRole, type ActionState } from "@/lib/auth";
 import { humanError, str, tempPassword } from "@/lib/format";
+import { isAdultSchool } from "@/lib/terms";
 
 const admin = () => requireRole("admin");
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -99,10 +100,12 @@ export async function deleteStudent(_: ActionState, f: FormData): Promise<Action
 }
 
 // ------------------------------------------------------------------ Parents
+const NO_PARENT = "Après le bac, il n'y a pas d'espace parent : l'étudiant gère lui-même son dossier.";
 const civ = (f: FormData) => (["M", "Mme"].includes(str(f, "civility") ?? "") ? str(f, "civility") : null);
 
 export async function saveParent(_: ActionState, f: FormData): Promise<ActionState> {
-  const { supabase, schoolId } = await admin();
+  const { supabase, schoolId, active } = await admin();
+  if (isAdultSchool(active.school_type)) return { error: NO_PARENT };
   const id = str(f, "id");
   const fields = validatePerson(f);
   if (!str(f, "phone") && !str(f, "email")) fields.phone = "Indiquez au moins un téléphone ou un e-mail.";
@@ -132,7 +135,8 @@ export async function saveParent(_: ActionState, f: FormData): Promise<ActionSta
 }
 
 export async function linkParent(_: ActionState, f: FormData): Promise<ActionState> {
-  const { supabase } = await admin();
+  const { supabase, active } = await admin();
+  if (isAdultSchool(active.school_type)) return { error: NO_PARENT };
   const studentId = str(f, "student_id")!;
   const parentId = str(f, "parent_id");
   if (!parentId) return fail({ parent_id: "Choisissez un parent." });
@@ -202,9 +206,10 @@ function slug(s: string) {
  * Les droits sont vérifiés par RLS : la fiche doit être visible et modifiable par cet administrateur.
  */
 export async function createAccount(_: ActionState, f: FormData): Promise<ActionState> {
-  const { supabase, schoolId } = await admin();
+  const { supabase, schoolId, active } = await admin();
   if (await isDemoUser()) return { error: DEMO_BLOCKED };
   const kind = str(f, "kind") as "student" | "teacher" | "parent";
+  if (kind === "parent" && isAdultSchool(active.school_type)) return { error: NO_PARENT };
   const table = { student: "students", teacher: "teachers", parent: "parents" }[kind];
   if (!table) return { error: "Type de compte inconnu." };
   const id = str(f, "id")!;
@@ -229,7 +234,7 @@ export async function createAccount(_: ActionState, f: FormData): Promise<Action
   if (lErr) return { error: humanError(lErr) };
   // Pas de revalidation ici : le mot de passe provisoire doit rester affiché à l'écran.
   return secret
-    ? { ok: true, message: `Compte créé. Identifiant de connexion : ${username}${person.email ? ` (ou ${person.email})` : ""}.`, secret }
+    ? { ok: true, message: `Compte créé. Identifiant de connexion : ${kind === "student" ? person.matricule : username}${person.email ? ` (ou ${person.email})` : ""}.`, secret }
     : { ok: true, message: `Un compte ÉcoleConnect existait déjà pour ${person.email} : il a été rattaché à votre établissement.` };
 }
 
