@@ -146,3 +146,10 @@ Intégrations en attente (non simulées) : Wave / Orange Money, SMS, Firebase Cl
 - Migration `20261224000021_valeur_administration.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-administration.mjs` (85) et `tests/e2e/administration.mjs` (16).
 - **Dossiers incomplets** (`/admin/dossiers`) : l'école choisit ses pièces (`required_documents` : par niveau, nouveaux seulement, chaque année), pointe ce qu'elle reçoit (`mark_documents`, à l'unité ou par classe) et relance les responsables. Avec un compte : `remind_documents`, dans la messagerie, jamais deux fois le même jour (7 jours pour une relance groupée). Sans compte : WhatsApp s'ouvre avec le message écrit, la personne l'envoie elle-même (bloqué en démonstration). Le parent voit la liste dans « Documents à fournir » (`my_documents`). Aucune copie de pièce n'est stockée.
 - Migration `20261224000022_documents_manquants.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-dossiers.mjs` (84) et `tests/e2e/dossiers.mjs` (14).
+
+## Évaluation des professeurs par les élèves
+
+- L'administration (`/admin/evaluations`) ou le Super Admin (fiche d'un établissement) active une période. Hors période, l'élève ne voit rien ; pendant, `/eleve/evaluations` apparaît en tête de son menu.
+- Une note de 1 à 5 étoiles et une justification obligatoire (10 à 500 caractères) par professeur de sa classe, une seule fois, sans modification.
+- Anonymat : `teacher_survey_answers` ne contient ni élève, ni classe, ni date. `teacher_survey_votes` note seulement qui a déjà répondu et n'est lisible par aucun compte. Résultats réservés à l'administration de l'école, après une clôture définitive, à partir de 5 notes par professeur. Limite : une personne ayant un accès technique direct à la base pourrait rapprocher les deux tables par l'ordre d'enregistrement.
+- Migration `20261224000026_evaluation_professeurs.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-evaluations.mjs` (69) et `tests/e2e/evaluations.mjs` (9).

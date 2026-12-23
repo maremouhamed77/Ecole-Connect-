@@ -4,7 +4,7 @@ import { SPACE_THEME, spaceBadges } from "@/lib/badges";
 import {
   BarChart3, BookOpen, CalendarDays, ClipboardCheck, FileText, GraduationCap, HeartHandshake, Home, Inbox, KeyRound,
   LayoutDashboard, LifeBuoy, ListChecks, Megaphone, NotebookPen, Presentation, Receipt, ScrollText, Settings, ShieldCheck, Tags, UserCog,
-  Users, Wand2, School, Video, ClipboardList, MessageSquare, Wallet, PartyPopper, HeartPulse, FileBadge, Clock, FolderOpen, type LucideIcon,
+  Users, Wand2, School, Video, ClipboardList, MessageSquare, Wallet, PartyPopper, HeartPulse, FileBadge, Clock, FolderOpen, Star, type LucideIcon,
 } from "lucide-react";
 import { getSession, ROLE_LABEL, type Role } from "@/lib/auth";
 import { DemoBanner, Logo } from "./ui";
@@ -23,6 +23,7 @@ type Item = { href: string; label: string; group?: string };
 
 // Icônes vectorielles (Lucide) associées aux entrées de menu
 const ICON: Record<string, LucideIcon> = {
+  "/admin/evaluations": Star, "/eleve/evaluations": Star,
   "/admin/suivi": HeartPulse, "/admin/documents": FileBadge, "/admin/heures": Clock,
   "/admin/dossiers": FolderOpen, "/parent/documents": FolderOpen, "/eleve/documents": FolderOpen,
   "/admin/vie-ecole": PartyPopper, "/enseignant/vie-ecole": PartyPopper, "/parent/vie-ecole": PartyPopper, "/eleve/vie-ecole": PartyPopper,
@@ -74,6 +75,7 @@ const NAV: Record<Role | "super", Item[]> = {
     { href: "/admin/notes", label: "Notes" },
     { href: "/admin/bulletins", label: "Bulletins" },
     { href: "/admin/absences", label: "Absences et retards" },
+    { href: "/admin/evaluations", label: "Évaluation des professeurs" },
     { href: "/admin/vie-ecole", label: "Vie de l'école" },
     { group: "Familles", href: "/admin/messages", label: "Messages" },
     { href: "/admin/communication", label: "Informations et agenda" },
@@ -157,6 +159,9 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
   // Pièces du dossier : l'entrée n'apparaît que si l'école en demande (la base ne répond qu'au responsable)
   const docs = ms && (space === "parent" || space === "student") ? (((await s.supabase.rpc("my_documents").eq("school_id", ms.school_id)).data ?? []) as { status: string }[]) : [];
   if (!docs.length) items0 = items0.filter((i) => !i.href.endsWith("/documents") || space === "admin");
+  // Évaluation des professeurs : l'entrée n'existe chez l'élève que pendant la période activée, en première place
+  const toRate = ms && space === "student" ? (((await s.supabase.rpc("my_teacher_survey").eq("school_id", ms.school_id)).data ?? []) as { done: boolean }[]) : [];
+  if (toRate.length) items0 = [items0[0], { href: "/eleve/evaluations", label: "Évaluer mes professeurs" }, ...items0.slice(1)];
   // L'identifiant reste affiché sur toutes les pages (un parent en a un par enfant : ils sont dans son profil)
   const { data: ids } = await s.supabase.rpc("my_login_ids");
   const loginNo = space === "parent" ? undefined : ((ids ?? []) as { login_no: string; role: string; school_id: string | null }[])
@@ -172,7 +177,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
     : <span aria-hidden style={{ width: size, height: size }} className="grid shrink-0 place-items-center rounded-xl bg-electric text-sm font-bold text-white ring-1 ring-white/20">{initials}</span>;
   const theme = SPACE_THEME[space === "student" && isAdultSchool(ms?.school_type) ? "adult" : space];
   const missingDocs = docs.filter((d) => d.status === "manquant").length;
-  const badges: Record<string, number> = { ...await spaceBadges(s, space, ms?.school_id ?? null), "/parent/documents": missingDocs, "/eleve/documents": missingDocs };
+  const badges: Record<string, number> = { ...await spaceBadges(s, space, ms?.school_id ?? null), "/parent/documents": missingDocs, "/eleve/documents": missingDocs, "/eleve/evaluations": toRate.filter((r) => !r.done).length };
   const shortcuts = items.slice(1).map((i) => {
     const I = ICON[i.href] ?? LayoutDashboard;
     return { href: i.href, label: i.label, icon: <I size={24} strokeWidth={1.9} aria-hidden />, badge: badges[i.href] };
