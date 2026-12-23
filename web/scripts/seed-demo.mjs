@@ -168,7 +168,7 @@ async function buildSchool({ name, code, city, address, adminEmail, adminName, w
   }
 
   // Admin
-  const adminId = await user(adminEmail, adminName, null);
+  const adminId = await user(adminEmail, adminName, adminEmail.split("@")[0]);
   await member(S, adminId, "admin", "Proviseur");
 
   if (withAccounts) {

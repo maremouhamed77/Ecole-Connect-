@@ -12,7 +12,7 @@ const none = (m: string, status = 404) => new Response(m, { status, headers: { "
  */
 export async function GET(request: Request) {
   const s = await getSession();
-  if (!s) redirect("/connexion");
+  if (!s) redirect("/");
   const sp = new URL(request.url).searchParams;
   const id = sp.get("id"), classe = sp.get("classe"), period = Number(sp.get("periode"));
   let rows: BulletinRow[] = [];

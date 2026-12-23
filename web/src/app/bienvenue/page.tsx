@@ -12,7 +12,7 @@ type Pending = { name?: string; city?: string; plan?: string };
 export default async function Bienvenue({ searchParams }: { searchParams: Promise<{ erreur?: string }> }) {
   const { erreur } = await searchParams;
   const s = await getSession();
-  if (!s) redirect("/connexion");
+  if (!s) redirect("/");
   const pending = s.user.user_metadata?.pending_school as Pending | undefined;
   if (s.memberships.length && !pending) redirect("/espace");
   if (!pending) redirect("/sans-acces");

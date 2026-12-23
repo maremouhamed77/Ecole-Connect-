@@ -12,12 +12,11 @@ export const metadata = { title: "Mon profil" };
 
 export default async function Profil() {
   const s = await getSession();
-  if (!s) redirect("/connexion");
+  if (!s) redirect("/");
   const space = s.active?.role ?? (s.profile?.is_super_admin ? "super" : null);
   if (!space) redirect("/espace");
-  const { data: me } = space === "student" && s.active
-    ? await s.supabase.from("students").select("matricule").eq("school_id", s.active.school_id).eq("user_id", s.user.id).limit(1).maybeSingle()
-    : { data: null };
+  const { data } = await s.supabase.rpc("my_login_ids");
+  const ids = (data ?? []) as { login_no: string; label: string; role: string }[];
   return (
     <Shell space={space}>
       <PageHeader title="Mon profil" subtitle={s.memberships.map((m) => `${m.staff_title ?? ROLE_LABEL[m.role]} · ${m.school_name}`).join(" — ")} />
@@ -25,9 +24,8 @@ export default async function Profil() {
         <section className="card">
           <h2 className="mb-3 font-semibold text-navy">Informations</h2>
           <dl className="mb-4 space-y-1 text-sm">
-            <div><dt className="inline text-slate-500">E-mail : </dt><dd className="inline">{s.user.email?.endsWith(".invalid") ? "—" : s.user.email}</dd></div>
-            {me && <div><dt className="inline text-slate-500">Numéro d&apos;identifiant : </dt><dd className="inline font-semibold tabular-nums">{me.matricule}</dd></div>}
-            {!me && s.profile?.username && <div><dt className="inline text-slate-500">Identifiant : </dt><dd className="inline font-mono">{s.profile.username}</dd></div>}
+            <div><dt className="inline text-slate-500">E-mail de contact : </dt><dd className="inline">{s.user.email?.endsWith(".invalid") ? "—" : s.user.email}</dd></div>
+            {ids.map((i) => <div key={i.login_no}><dt className="inline text-slate-500">Identifiant{ids.length > 1 && ` (${i.label})`} : </dt><dd className="inline font-semibold tabular-nums">{i.login_no}</dd></div>)}
           </dl>
           <Form action={updateProfile} className="space-y-3">
             {s.active?.role !== "student" && <CivilityField defaultValue={s.profile?.civility} />}<Field name="full_name" label="Prénom et nom" required defaultValue={s.profile?.full_name} />

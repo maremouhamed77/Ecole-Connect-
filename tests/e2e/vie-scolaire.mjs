@@ -1,3 +1,4 @@
+import { espace, ident } from "./espace.mjs";
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 const B = process.env.BASE ?? "http://localhost:3000", out = "/home/user/e2e/vie-scolaire";
@@ -9,7 +10,7 @@ async function ctx(id, mobile = false) {
   const c = await b.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message));
   p.on("console", (m) => { if (m.type() === "error" && !/favicon|Failed to load resource|caret-color/.test(m.text())) errs.push(m.text()); });
-  await p.goto(B + "/connexion"); await p.fill("#f-identifier", id); await p.fill("#f-password", "Demo2026!");
+  await p.goto(B + espace(id)); await p.fill("#f-identifier", await ident(id)); await p.fill("#f-password", "Demo2026!");
   await p.click("button[type=submit]"); await p.waitForLoadState("networkidle"); return p;
 }
 const shot = (p, n) => p.screenshot({ path: `${out}/${n}.jpg`, quality: 82, fullPage: true });

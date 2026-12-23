@@ -2,6 +2,7 @@ import { CivilityField } from "@/components/civility-field";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteStudent, enrollStudent, linkParent, saveParent, setStudentStatus, unlinkParent } from "@/app/admin/actions";
+import { familyLogins } from "@/lib/accounts";
 import { AccountBox } from "@/components/account-box";
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { History } from "@/components/history";
@@ -44,7 +45,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
       {cree && <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Élève créé avec succès.</p>}
 
       <div className="grid gap-6 xl:grid-cols-3">
-        <div className="space-y-6 xl:col-span-2">
+        <div className="min-w-0 space-y-6 xl:col-span-2">
           <section className="card">
             <h2 className="mb-4 font-semibold text-navy">Informations personnelles</h2>
             <StudentForm student={{ ...s, medical_notes: medical?.notes ?? null }} />
@@ -68,7 +69,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
               <Submit>{current ? "Changer de classe" : "Affecter"}</Submit>
             </Form>
             <h3 className="mt-6 text-sm font-semibold text-slate-700">Historique scolaire</h3>
-            <table className="table mt-2">
+            <div className="overflow-x-auto"><table className="table mt-2">
               <thead><tr><th>Année</th><th>Classe</th><th>Type</th><th>Date</th><th>Statut</th></tr></thead>
               <tbody>
                 {(enr ?? []).map((e) => (
@@ -80,7 +81,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
                 ))}
                 {!enr?.length && <tr><td colSpan={5} className="text-slate-500">Aucune inscription.</td></tr>}
               </tbody>
-            </table>
+            </table></div>
           </section>
 
           {!isAdultSchool(active.school_type) && <section className="card">
@@ -135,8 +136,8 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
           </section>}
         </div>
 
-        <div className="space-y-6">
-          <AccountBox kind="student" id={id} userId={s.user_id} email={s.email} />
+        <div className="min-w-0 space-y-6">
+          <AccountBox kind="student" id={id} userId={s.user_id} login={(await familyLogins(supabase, schoolId, [id])).get(id)?.student} />
           <section className="card space-y-3">
             <h2 className="font-semibold text-navy">Dossier</h2>
             <p className="text-sm text-slate-600">L&apos;archivage retire l&apos;élève des listes sans effacer son historique.</p>

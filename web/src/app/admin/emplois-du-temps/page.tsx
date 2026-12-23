@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { addSlot, deleteSlot } from "@/app/actions/scolarite";
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { WeekGrid } from "@/components/scolarite";
@@ -16,7 +17,7 @@ export default async function AdminTimetable({ searchParams }: { searchParams: P
   const tr = (x: string) => adapt(x, active.school_type);
   const canEdit = OFFICE.includes(active.staff_role!);
   const classes = await currentClasses(supabase, schoolId);
-  if (!classes.length) return (<><PageHeader title="Emplois du temps" /><Empty>Créez d&apos;abord vos classes de l&apos;année en cours.</Empty></>);
+  if (!classes.length) return (<><PageHeader title="Emplois du temps" /><Empty>Créez d&apos;abord vos classes de l&apos;année en cours. <Link href="/admin/classes" className="link">Créer mes classes</Link></Empty></>);
   const classId = classes.some((c) => c.id === sp.classe) ? sp.classe! : classes[0].id;
   const [{ data: sl }, { data: cs }, { data: teachers }] = await Promise.all([
     supabase.from("timetable_slots").select(SLOT_SELECT).eq("class_id", classId).order("weekday").order("starts"),

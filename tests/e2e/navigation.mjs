@@ -1,5 +1,6 @@
 // Déconnexion en un geste et boutons « Retour », pour chaque profil, téléphone et ordinateur.
 // Usage : BASE=http://localhost:3000 OUT=/tmp/captures node navigation.mjs (données de démonstration, base locale)
+import { espace, ident } from "./espace.mjs";
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 const B = process.env.BASE ?? "http://localhost:3000", out = process.env.OUT ?? "/tmp/e2e-navigation";
@@ -16,8 +17,8 @@ async function open(mobile) {
   return p;
 }
 async function login(p, id) {
-  await p.goto(B + "/connexion"); await p.fill("#f-identifier", `${id}@demo.ecoleconnect.test`); await p.fill("#f-password", "Demo2026!");
-  await p.click("button[type=submit]"); await p.waitForURL((u) => !/^\/(connexion|espace)$/.test(u.pathname));
+  await p.goto(B + espace(id)); await p.fill("#f-identifier", await ident(id)); await p.fill("#f-password", "Demo2026!");
+  await p.click("button[type=submit]"); await p.waitForURL((u) => !/^\/(espace)?$/.test(u.pathname));
 }
 const back = (p) => p.locator("main").getByRole("button", { name: "Retour", exact: true });
 const visibleLogout = (p) => p.getByRole("button", { name: /^(Se déconnecter|Déconnexion)$/ }).filter({ visible: true }).first();
@@ -35,9 +36,9 @@ for (const mobile of [true, false]) await Promise.all(ROLES.map(([id, home, page
   must(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "débordement horizontal");
   await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: `${out}/${tag}.png` });
   await back(p).click(); await at(p, home);
-  await visibleLogout(p).click(); await at(p, "/connexion?deconnecte=1");
+  await visibleLogout(p).click(); await at(p, "/?deconnecte=1");
   await p.waitForSelector("text=Vous êtes déconnecté"); await p.screenshot({ path: `${out}/${tag}-sortie.png` });
-  await p.goto(B + home); must(new URL(p.url()).pathname === "/connexion", "session encore ouverte");
+  await p.goto(B + home); must(new URL(p.url()).pathname === "/", "session encore ouverte");
   await p.context().close();
 })));
 
@@ -57,7 +58,7 @@ await t("deux niveaux de retour, sans tourner en rond", async () => {
 });
 await t("se déconnecter d'un appareil laisse l'autre connecté", async () => {
   const [x, y] = [await open(true), await open(false)]; await login(x, "parent.diop"); await login(y, "parent.diop");
-  await visibleLogout(x).click(); await at(x, "/connexion?deconnecte=1");
+  await visibleLogout(x).click(); await at(x, "/?deconnecte=1");
   await y.waitForTimeout(500); await y.reload(); must(new URL(y.url()).pathname === "/parent", "l'autre appareil a été déconnecté");
 });
 await t("présentation commerciale : bouton Retour en haut, absent de l'accueil", async () => {

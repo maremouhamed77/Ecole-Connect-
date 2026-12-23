@@ -20,11 +20,12 @@ export default async function Staff() {
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="card overflow-x-auto p-0 lg:col-span-2">
           <table className="table">
-            <thead><tr><th>Nom</th><th>Fonction</th><th>Accès</th><th>Statut</th><th></th></tr></thead>
+            <thead><tr><th>Nom</th><th>Identifiant</th><th>Fonction</th><th>Accès</th><th>Statut</th><th></th></tr></thead>
             <tbody>
               {ms?.map((m) => (
                 <tr key={m.id}>
                   <td>{name.get(m.user_id) || "—"}{m.user_id === user.id && <span className="text-xs text-slate-400"> (vous)</span>}</td>
+                  <td className="whitespace-nowrap tabular-nums">{m.login_no ?? "—"}</td>
                   <td>{m.staff_title ?? "—"}</td>
                   <td>{m.user_id === user.id ? STAFF_LABEL[m.staff_role as StaffRole] : (
                     <Form action={setStaffRole} className="flex min-w-64 flex-wrap items-center gap-2">

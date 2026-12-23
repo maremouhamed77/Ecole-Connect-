@@ -82,7 +82,7 @@ export default async function Lead({ params }: { params: Promise<{ id: string }>
                 </Field>
                 <Field name="city" label="Ville" defaultValue={l.city} />
                 <Field name="admin_name" label="Chef d'établissement" required defaultValue={l.contact_name} />
-                <Field name="admin_email" label="E-mail de connexion" type="email" required defaultValue={l.email} />
+                <Field name="admin_email" label="E-mail de contact" type="email" required defaultValue={l.email} />
                 <Field name="admin_title" label="Fonction">
                   <select id="f-admin_title" name="admin_title" className="input" defaultValue={l.contact_role === "Directeur" ? "Directeur" : "Proviseur"}><option>Proviseur</option><option>Directeur</option><option>Directrice</option><option>Principal</option></select>
                 </Field>

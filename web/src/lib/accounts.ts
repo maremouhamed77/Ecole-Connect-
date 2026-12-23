@@ -30,3 +30,25 @@ export async function createLogin(db: DB, schoolId: string, p: {
   if (!row) return { error: "Création du compte impossible." };
   return { userId: row.user_id, created: row.created };
 }
+
+/** Identifiant à remettre à un membre du personnel (PROF-…, ADM-…), attribué par la base avec son accès à l'établissement. */
+export async function staffLogin(db: DB, schoolId: string, userId: string, role: "admin" | "teacher"): Promise<string | null> {
+  const { data } = await db.from("memberships").select("login_no").eq("school_id", schoolId).eq("user_id", userId).eq("role", role).maybeSingle();
+  return (data?.login_no as string | null) ?? null;
+}
+
+/**
+ * Identifiants des élèves et de leurs parents, construits par la base : ELV-0001-0457, ETU-L-0001-0457 (L, M, D ou F selon le
+ * niveau de la classe) et PAR-0001-0457.
+ */
+export async function familyLogins(db: DB, schoolId: string, students: string[]) {
+  const { data } = await db.rpc("family_login_ids", { p_school: schoolId, p_students: students });
+  return new Map(((data ?? []) as { student_id: string; student_no: string; parent_no: string }[]).map((x) => [x.student_id, { student: x.student_no, parent: x.parent_no }]));
+}
+
+/** Identifiant d'un parent : le numéro de n'importe lequel de ses enfants. */
+export async function parentLogin(db: DB, schoolId: string, parentId: string): Promise<string | null> {
+  const { data } = await db.from("student_parents").select("student_id, students!inner(status)").eq("parent_id", parentId).eq("students.status", "actif");
+  const ids = await familyLogins(db, schoolId, (data ?? []).map((x) => x.student_id));
+  return [...ids.values()].map((x) => x.parent).sort().join(" ou ") || null;
+}

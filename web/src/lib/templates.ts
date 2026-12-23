@@ -9,7 +9,27 @@ export const TEMPLATES = {
     levels: [["6e", 1], ["5e", 2], ["4e", 3], ["3e", 4]] as [string, number][],
     series: [] as [string, string][],
   },
+  superieur: {
+    levels: [["Licence 1", 1], ["Licence 2", 2], ["Licence 3", 3], ["Master 1", 4], ["Master 2", 5]] as [string, number][],
+    series: [] as [string, string][],
+  },
+  formation_pro: {
+    levels: [["1re année", 1], ["2e année", 2], ["3e année", 3]] as [string, number][],
+    series: [] as [string, string][],
+  },
 };
+export type TemplateKey = keyof typeof TEMPLATES;
+export const TEMPLATE_LABEL: Record<TemplateKey, string> = {
+  college: "Collège (6e à 3e)", lycee: "Lycée (Seconde à Terminale, séries L et S)",
+  superieur: "Supérieur (Licence 1 à Master 2)", formation_pro: "Formation professionnelle (1re à 3e année)",
+};
+export const isTemplate = (x: unknown): x is TemplateKey => typeof x === "string" && Object.hasOwn(TEMPLATES, x);
+
+/** Année scolaire d'une date : octobre à juillet, la suivante est proposée dès août. */
+export function schoolYear(d = new Date()) {
+  const y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1;
+  return { label: `${y}-${y + 1}`, starts_on: `${y}-10-01`, ends_on: `${y + 1}-07-31` };
+}
 export const SUBJECTS: [string, string][] = [
   ["FR", "Français"], ["MATH", "Mathématiques"], ["PC", "Sciences physiques"], ["SVT", "SVT"], ["HG", "Histoire-Géographie"],
   ["ANG", "Anglais"], ["ESP", "Espagnol"], ["PHILO", "Philosophie"], ["EPS", "EPS"], ["EC", "Éducation civique"],

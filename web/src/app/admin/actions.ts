@@ -1,5 +1,5 @@
 "use server";
-import { createLogin, freeUsername } from "@/lib/accounts";
+import { createLogin, familyLogins, freeUsername, parentLogin, staffLogin } from "@/lib/accounts";
 import { HEX_RE } from "@/lib/brand";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -232,6 +232,8 @@ export async function createAccount(_: ActionState, f: FormData): Promise<Action
   const { data: person } = await supabase.from(table).select("*").eq("id", id).eq("school_id", schoolId).single();
   if (!person) return { error: "Fiche introuvable." };
   if (person.user_id) return { error: "Cette personne a déjà un compte." };
+  if (kind === "parent" && !(await parentLogin(supabase, schoolId, id)))
+    return { error: "Rattachez d'abord un enfant à ce parent : il se connecte avec le numéro de son enfant." };
 
   const fullName = `${person.first_name} ${person.last_name}`;
   const username = await freeUsername(supabase, kind === "student" ? slug(person.matricule) : slug(`${person.first_name}.${person.last_name}`));
@@ -250,9 +252,12 @@ export async function createAccount(_: ActionState, f: FormData): Promise<Action
   if (lErr) return { error: humanError(lErr) };
   // Pas de revalidation ici : le mot de passe provisoire doit rester affiché à l'écran.
   return secret
-    ? { ok: true, message: `Compte créé. Identifiant de connexion : ${kind === "student" ? person.matricule : username}${person.email ? ` (ou ${person.email})` : ""}.`, secret }
+    ? { ok: true, message: `Compte créé. Identifiant de connexion : ${await loginFor(supabase, schoolId, kind, person, userId)}.`, secret }
     : { ok: true, message: `Un compte ÉcoleConnect existait déjà pour ${person.email} : il a été rattaché à votre établissement.` };
 }
+
+const loginFor = async (db: Parameters<typeof staffLogin>[0], school: string, kind: string, person: { id: string; matricule: string }, userId: string) =>
+  kind === "student" ? (await familyLogins(db, school, [person.id])).get(person.id)?.student : kind === "parent" ? parentLogin(db, school, person.id) : staffLogin(db, school, userId, "teacher");
 
 /** Réinitialisation par l'administration (élèves sans e-mail, oubli…). */
 export async function resetAccountPassword(_: ActionState, f: FormData): Promise<ActionState> {
@@ -411,9 +416,11 @@ export async function addYear(_: ActionState, f: FormData): Promise<ActionState>
   if (!s) fields.starts_on = "Date de début obligatoire.";
   if (!e || (s && e <= s)) fields.ends_on = "La fin doit être après le début.";
   if (Object.keys(fields).length) return fail(fields);
-  const { error } = await supabase.from("academic_years").insert({ school_id: schoolId, label: label!, starts_on: s!, ends_on: e! });
+  // La première année devient l'année en cours : sans elle, classes, notes et finances restent bloquées
+  const { count } = await supabase.from("academic_years").select("*", { count: "exact", head: true }).eq("school_id", schoolId).eq("is_current", true);
+  const { error } = await supabase.from("academic_years").insert({ school_id: schoolId, label: label!, starts_on: s!, ends_on: e!, is_current: count === 0 });
   if (error) return { error: humanError(error) };
-  revalidatePath("/admin/parametres");
+  revalidatePath("/admin", "layout");
   return { ok: true, message: "Année scolaire ajoutée." };
 }
 
@@ -442,6 +449,15 @@ export async function addRef(_: ActionState, f: FormData): Promise<ActionState> 
   if (error) return { error: humanError(error) };
   revalidatePath("/admin/parametres");
   return { ok: true, message: "Ajouté." };
+}
+
+/** Cycle d'études d'un niveau (après le bac) : la lettre de l'identifiant de ses étudiants. */
+export async function setLevelCycle(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const { error } = await supabase.from("levels").update({ cycle: str(f, "cycle") }).eq("id", str(f, "id")!).eq("school_id", schoolId);
+  if (error) return { error: humanError(error) };
+  revalidatePath("/admin/parametres");
+  return { ok: true, message: "Cycle enregistré." };
 }
 
 export async function deleteRef(_: ActionState, f: FormData): Promise<ActionState> {
@@ -480,7 +496,7 @@ export async function addStaff(_: ActionState, f: FormData): Promise<ActionState
   if (error) return { error: humanError(error) };
   revalidatePath("/admin/utilisateurs");
   return secret
-    ? { ok: true, message: `Compte créé pour ${email}.`, secret }
+    ? { ok: true, message: `Compte créé. Identifiant de connexion : ${await staffLogin(supabase, schoolId, userId, "admin")}.`, secret }
     : { ok: true, message: `Compte existant ${email} ajouté à l'équipe.` };
 }
 

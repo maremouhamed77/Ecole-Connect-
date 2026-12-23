@@ -1,5 +1,5 @@
 "use server";
-import { createLogin } from "@/lib/accounts";
+import { createLogin, staffLogin } from "@/lib/accounts";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSuperAdmin, type ActionState } from "@/lib/auth";
@@ -10,7 +10,10 @@ const fail = (fields: Record<string, string>): ActionState => ({ error: "Certain
 type Provision = { name: string; code: string; city?: string | null; address?: string | null; school_type?: string | null; plan_id?: string | null;
   adminEmail: string; adminName: string; adminTitle?: string | null; phone?: string | null; email?: string | null };
 
-/** Crée l'établissement, son année scolaire et le compte du premier administrateur. */
+/**
+ * Crée l'établissement et le compte du premier administrateur. L'année scolaire et les niveaux sont créés
+ * par l'établissement lui-même (components/setup-structure.tsx) : la base interdit au Super Admin d'y écrire.
+ */
 async function provisionSchool(supabase: Awaited<ReturnType<typeof requireSuperAdmin>>["supabase"], v: Provision) {
   const { data: settings } = await supabase.from("platform_settings").select("trial_days").single();
   const trialEnd = new Date(Date.now() + (settings?.trial_days ?? 30) * 864e5).toISOString().slice(0, 10);
@@ -19,8 +22,6 @@ async function provisionSchool(supabase: Awaited<ReturnType<typeof requireSuperA
     school_type: v.school_type ?? "lycee", plan_id: v.plan_id ?? null, status: "essai", trial_ends_on: trialEnd,
   }).select("id").single();
   if (error) return { error };
-  const y = new Date().getMonth() >= 7 ? new Date().getFullYear() : new Date().getFullYear() - 1;
-  await supabase.from("academic_years").insert({ school_id: school.id, label: `${y}-${y + 1}`, starts_on: `${y}-10-01`, ends_on: `${y + 1}-07-31`, is_current: true });
   const pwd = tempPassword();
   const res = await createLogin(supabase, school.id, { email: v.adminEmail, password: pwd, fullName: v.adminName });
   if ("error" in res) return { error: { message: "Établissement créé, mais le compte administrateur a échoué : " + res.error }, schoolId: school.id };
@@ -28,7 +29,7 @@ async function provisionSchool(supabase: Awaited<ReturnType<typeof requireSuperA
   const secret = res.created ? pwd : undefined;
   const { error: mErr } = await supabase.from("memberships").insert({ school_id: school.id, user_id: userId, role: "admin", staff_title: v.adminTitle ?? "Proviseur", staff_role: "direction" });
   if (mErr) return { error: mErr, schoolId: school.id };
-  return { schoolId: school.id as string, secret, trialEnd };
+  return { schoolId: school.id as string, secret, trialEnd, login: await staffLogin(supabase, school.id, userId, "admin") };
 }
 
 function validateProvision(f: FormData) {
@@ -43,9 +44,9 @@ function validateProvision(f: FormData) {
     school_type: str(f, "school_type"), plan_id: str(f, "plan_id"), adminTitle: str(f, "admin_title"), phone: str(f, "phone"), email: str(f, "email") } };
 }
 
-function provisionMessage(name: string, email: string, trialEnd?: string) {
-  return `Établissement « ${name} » créé (essai jusqu'au ${trialEnd?.split("-").reverse().join("/")}). Identifiant administrateur : ${email}. ` +
-    "Transmettez ces identifiants à l'établissement (l'envoi automatique par e-mail sera actif une fois le service d'e-mail configuré).";
+function provisionMessage(name: string, login?: string | null, trialEnd?: string) {
+  return `Établissement « ${name} » créé (essai jusqu'au ${trialEnd?.split("-").reverse().join("/")}). Identifiant de la direction : ${login ?? "voir la fiche"}. ` +
+    "Transmettez ces identifiants à l'établissement : la direction ouvre le site, touche « Créer un compte » pour choisir son mot de passe (l'envoi automatique par e-mail sera actif une fois le service d'e-mail configuré).";
 }
 
 export async function createSchool(_: ActionState, f: FormData): Promise<ActionState> {
@@ -55,7 +56,7 @@ export async function createSchool(_: ActionState, f: FormData): Promise<ActionS
   const r = await provisionSchool(supabase, v);
   if (r.error) return "code" in r.error && r.error.code === "23505" ? fail({ code: "Ce code est déjà utilisé." }) : { error: humanError(r.error as { message: string }) };
   revalidatePath("/super-admin", "layout");
-  return { ok: true, message: provisionMessage(v.name, v.adminEmail, r.trialEnd), secret: r.secret };
+  return { ok: true, message: provisionMessage(v.name, r.login, r.trialEnd), secret: r.secret };
 }
 
 /** Étape 5 du parcours : la demande validée devient un établissement en essai. */
@@ -70,7 +71,7 @@ export async function convertLead(_: ActionState, f: FormData): Promise<ActionSt
   const r = await provisionSchool(supabase, { ...v, phone: lead.phone, email: lead.email });
   if (r.error) return "code" in r.error && r.error.code === "23505" ? fail({ code: "Ce code est déjà utilisé." }) : { error: humanError(r.error as { message: string }) };
   await supabase.from("leads").update({ status: "convertie", school_id: r.schoolId, updated_at: new Date().toISOString() }).eq("id", leadId);
-  return { ok: true, message: provisionMessage(v.name, v.adminEmail, r.trialEnd), secret: r.secret };
+  return { ok: true, message: provisionMessage(v.name, r.login, r.trialEnd), secret: r.secret };
 }
 
 export async function updateLead(_: ActionState, f: FormData): Promise<ActionState> {

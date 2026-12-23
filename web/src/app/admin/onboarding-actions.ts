@@ -1,12 +1,13 @@
 "use server";
-import { createLogin, freeUsername } from "@/lib/accounts";
+import { createLogin, familyLogins, freeUsername } from "@/lib/accounts";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { DEMO_BLOCKED, isDemoUser, requireRole, type ActionState } from "@/lib/auth";
 import { humanError, str, tempPassword } from "@/lib/format";
 import { classOptions, currentYear } from "@/lib/school";
-import { COEFS, ONBOARDING_STEPS, SUBJECTS, TEMPLATES } from "@/lib/templates";
+import { COEFS, ONBOARDING_STEPS, SUBJECTS, TEMPLATES, isTemplate, schoolYear, type TemplateKey } from "@/lib/templates";
 import { isAdultSchool } from "@/lib/terms";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 const admin = () => requireRole("admin");
 
@@ -42,14 +43,45 @@ export async function saveSchoolInfo(_: ActionState, f: FormData): Promise<Actio
   return { ok: true, message: "Enregistré." };
 }
 
-export async function applyStructureTemplate(_: ActionState, f: FormData): Promise<ActionState> {
-  const { supabase, schoolId } = await admin();
-  const t = TEMPLATES[str(f, "template") === "college" ? "college" : "lycee"];
+async function addStructure(supabase: SupabaseClient, schoolId: string, template: TemplateKey) {
+  const t = TEMPLATES[template];
   const { error: e1 } = await supabase.from("levels").upsert(t.levels.map(([name, sort_order]) => ({ school_id: schoolId, name, sort_order })), { onConflict: "school_id,name", ignoreDuplicates: true });
   const { error: e2 } = t.series.length
     ? await supabase.from("series").upsert(t.series.map(([code, name]) => ({ school_id: schoolId, code, name })), { onConflict: "school_id,code", ignoreDuplicates: true })
     : { error: null };
+  return e1 ?? e2;
+}
+
+/** École neuve : crée en une fois l'année scolaire en cours et les niveaux, sans toucher à ce qui existe déjà. */
+export async function setupStructure(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const [{ data: years, error: e1 }, { count, error: e2 }] = await Promise.all([
+    supabase.from("academic_years").select("id, label, is_current").eq("school_id", schoolId).order("starts_on", { ascending: false }),
+    supabase.from("levels").select("*", { count: "exact", head: true }).eq("school_id", schoolId),
+  ]);
   if (e1 || e2) return { error: humanError(e1 ?? e2) };
+  if (!count) {
+    const template = str(f, "template");
+    if (!isTemplate(template)) return { error: "Choisissez les niveaux de votre établissement.", fields: { template: "Choix obligatoire." } };
+    const error = await addStructure(supabase, schoolId, template);
+    if (error) return { error: humanError(error) };
+  }
+  if (!years?.some((y) => y.is_current)) {
+    const now = schoolYear(), known = years?.find((y) => y.label === now.label);
+    const { error } = known
+      ? await supabase.from("academic_years").update({ is_current: true }).eq("id", known.id).eq("school_id", schoolId)
+      : await supabase.from("academic_years").insert({ ...now, school_id: schoolId, is_current: true });
+    if (error) return { error: humanError(error) };
+  }
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: "C'est prêt : vous pouvez créer vos classes." };
+}
+
+export async function applyStructureTemplate(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const template = str(f, "template");
+  const error = await addStructure(supabase, schoolId, isTemplate(template) ? template : "lycee");
+  if (error) return { error: humanError(error) };
   revalidatePath("/admin/configuration");
   return { ok: true, message: "Niveaux et séries ajoutés (les éléments déjà présents sont conservés)." };
 }
@@ -139,10 +171,11 @@ export async function generateClassAccounts(_: CredState, f: FormData): Promise<
     .select("students(id, matricule, first_name, last_name, email, user_id, student_parents(parents(id, first_name, last_name, email, user_id)))")
     .eq("class_id", classId).eq("status", "actif");
   const creds: Credential[] = [];
+  const ids = await familyLogins(supabase, schoolId, (enr ?? []).map((e) => (e.students as unknown as { id: string }).id));
 
-  async function ensure(kind: "student" | "parent", p: { id: string; first_name: string; last_name: string; email: string | null; user_id: string | null; matricule?: string }) {
+  async function ensure(kind: "student" | "parent", p: { id: string; first_name: string; last_name: string; email: string | null; user_id: string | null; matricule: string }, studentId = p.id) {
     if (p.user_id) return;
-    const username = await freeUsername(supabase, kind === "student" ? slug(p.matricule!) : slug(`${p.first_name}.${p.last_name}`));
+    const username = await freeUsername(supabase, kind === "student" ? slug(p.matricule) : slug(`${p.first_name}.${p.last_name}`));
     const pwd = tempPassword();
     const res = await createLogin(supabase, schoolId, {
       email: p.email ?? `${username}@comptes.ecoleconnect.invalid`, password: pwd, fullName: `${p.first_name} ${p.last_name}`, username,
@@ -150,8 +183,7 @@ export async function generateClassAccounts(_: CredState, f: FormData): Promise<
     if ("error" in res) { creds.push({ name: `${p.first_name} ${p.last_name}`, role: kind, login: "—", password: null, note: "Échec : " + res.error }); return; }
     const userId = res.userId;
     const password = res.created ? pwd : null;
-    // Un élève se connecte avec son numéro d'identifiant (login_email le reconnaît)
-    const login = kind === "student" ? p.matricule! : res.created ? username : (p.email ?? username);
+    const login = ids.get(studentId)?.[kind] ?? ""; // le même numéro pour l'élève et ses parents, chacun avec son mot de passe
     await supabase.from("memberships").upsert({ school_id: schoolId, user_id: userId, role: kind, active: true }, { onConflict: "school_id,user_id,role" });
     await supabase.from(kind === "student" ? "students" : "parents").update({ user_id: userId }).eq("id", p.id);
     creds.push({ name: `${p.first_name} ${p.last_name.toUpperCase()}`, role: kind === "student" ? (adult ? "Étudiant" : "Élève") : "Parent", login, password,
@@ -162,7 +194,7 @@ export async function generateClassAccounts(_: CredState, f: FormData): Promise<
   for (const e of enr ?? []) {
     const s = e.students as unknown as P & { matricule: string; student_parents: { parents: P }[] };
     await ensure("student", s);
-    if (withParents) for (const sp of s.student_parents ?? []) await ensure("parent", sp.parents);
+    if (withParents) for (const sp of s.student_parents ?? []) await ensure("parent", { ...sp.parents, matricule: s.matricule }, s.id);
   }
   const failed = creds.filter((c) => c.login === "—").length;
   return {

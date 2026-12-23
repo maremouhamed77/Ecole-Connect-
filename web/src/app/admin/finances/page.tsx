@@ -13,7 +13,7 @@ export default async function Finances({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const { supabase, schoolId, active } = await requireRole("admin", FEES_STAFF);
   const year = await currentYear(supabase, schoolId);
-  if (!year) return (<><PageHeader title="Finances" /><Empty>Définissez d&apos;abord l&apos;année scolaire en cours. {canOpen("/admin/parametres", active.staff_role!) && <Link href="/admin/parametres" className="link">Ouvrir les paramètres</Link>}</Empty></>);
+  if (!year) return (<><PageHeader title="Finances" /><Empty>Définissez d&apos;abord l&apos;année scolaire en cours. {canOpen("/admin/classes", active.staff_role!) && <Link href="/admin/classes" className="link">Préparer mon établissement</Link>}</Empty></>);
   const [balances, classes, { count: fees }] = await Promise.all([
     loadBalances(supabase, schoolId), classOptions(supabase, schoolId, year.id),
     supabase.from("fee_items").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("academic_year_id", year.id),

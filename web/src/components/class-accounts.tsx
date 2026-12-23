@@ -35,7 +35,7 @@ export function ClassAccounts({ classes, parents }: { classes: { id: string; nam
               ))}
             </tbody>
           </table>
-          <p className="mt-3 text-xs text-slate-500">{parents ? "L'élève" : "L'étudiant"} se connecte avec son numéro d&apos;identifiant, le même que sur ses devoirs et ses bulletins. Le mot de passe peut être changé depuis « Mon profil ».</p>
+          <p className="mt-3 text-xs text-slate-500">Première connexion : ouvrir le site, toucher « Créer un compte », puis saisir l&apos;identifiant et le mot de passe provisoire ci-dessus. L&apos;identifiant contient le numéro de {parents ? "l'élève. Ses parents ont le même numéro, précédé de PAR, et leur propre mot de passe" : "l'étudiant"}. Le mot de passe peut être changé depuis « Mon profil ».</p>
         </div>
       )}
     </div>

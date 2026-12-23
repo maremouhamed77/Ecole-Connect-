@@ -17,7 +17,7 @@ export function StaffFields() {
   return (
     <>
       <CivilityField /><Field name="full_name" label="Prénom et nom" required />
-      <Field name="email" label="E-mail" type="email" required />
+      <Field name="email" label="E-mail de contact" type="email" required hint="Pour le mot de passe oublié. La connexion se fait avec l'identifiant créé." />
       <Field name="staff_title" label="Fonction" required>
         <select id="f-staff_title" name="staff_title" className="input" defaultValue="">
           <option value="">— Choisir —</option>{TITLES.map((t) => <option key={t}>{t}</option>)}
