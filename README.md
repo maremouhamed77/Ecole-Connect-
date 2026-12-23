@@ -24,6 +24,11 @@
   base, à partir de 9001 et 901 pour les écoles fictives. Le préfixe oriente, les droits viennent toujours de `memberships`.
   `login_lookup` ne répond que si le mot de passe est juste, et bloque après 10 essais. Un compte d'avant (`profiles.legacy_login`) entre
   encore avec son e-mail jusqu'à sa première connexion avec un identifiant, affiché sur `/mon-identifiant`.
+- **Numéro de l'élève attribué automatiquement** (migration `20261224000024_identifiants_automatiques.sql`) : sans numéro saisi, à la main
+  comme par Excel, la base donne le suivant de l'établissement (`0001`, `0002`…, ou `0458` après `0457`), sans la classe. Un numéro attribué
+  n'est jamais redonné, et une école qui a ses numéros les garde. `A-12` et `A12` comptent comme le même numéro. À l'import, une ligne sans
+  numéro au même nom et à la même date de naissance (ou sans date) qu'un élève connu est ignorée et signalée.
+  Tests : `web/scripts/test-identifiants.mjs` (22) et `tests/e2e/identifiants.mjs` (11).
 - **Créer un compte** : toujours avec l'identifiant et le mot de passe provisoire remis par l'établissement. Une direction dépose une
   demande (`/nouvel-etablissement`, table `leads`) : l'établissement n'existe qu'après validation dans Super Admin > Demandes.
 - L'identifiant de l'élève est affiché sur toutes ses pages, son numéro sur ses devoirs, l'appel, les notes et les bulletins.

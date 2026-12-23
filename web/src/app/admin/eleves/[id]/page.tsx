@@ -41,23 +41,44 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
   const advice = alert?.reasons.length && stateOf(history[0], todayDakar()) !== "classe"
     ? advise({ alert, subjects: (subj ?? []) as SubjectRow[], history, rules: (rulesRow ?? DEFAULT_RULES) as Rules, today: todayDakar(), adult }) : null;
   const current = enr?.find((e) => e.academic_year_id === year?.id);
+  const logins = (await familyLogins(supabase, schoolId, [id])).get(id);
+  const parentAccounts = (links ?? []).filter((l) => (l.parents as unknown as { user_id: string | null }).user_id).length;
   const linkedIds = new Set((links ?? []).map((l) => (l.parents as unknown as { id: string }).id));
 
   return (
     <>
       <Link href="/admin/eleves" className="link text-sm">← Élèves</Link>
       <PageHeader title={`${s.first_name} ${s.last_name.toUpperCase()}`}
-        subtitle={`N° d'identifiant ${s.matricule} · ${current ? (current.classes as unknown as { name: string }).name : "sans classe"} · ${year?.label ?? ""}`}
+        subtitle={`N° ${s.matricule} · ${current ? (current.classes as unknown as { name: string }).name : "sans classe"} · ${year?.label ?? ""}`}
         actions={<>
           {s.status === "archive" ? <Badge tone="red">Archivé</Badge> : <Badge tone="green">Actif</Badge>}
         </>} />
-      {cree && <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Élève créé avec succès.</p>}
+      {cree && <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        {adult ? "Étudiant" : "Élève"} ajouté, identifiant {logins?.student}.{" "}
+        <Link href={`/admin/eleves/nouveau${current ? `?classe=${current.class_id}` : ""}`} className="link">{current ? "En ajouter un autre dans la même classe" : "En ajouter un autre"}</Link>
+      </p>}
+
+      {logins && (
+        <section aria-label="Identifiants de connexion" className="card mb-6 flex flex-wrap gap-x-12 gap-y-4">
+          <div>
+            <h2 className="text-sm text-slate-500">Identifiant de l&apos;{adult ? "étudiant" : "élève"}</h2>
+            <p className="mt-1 text-lg font-bold tabular-nums text-navy">{logins.student}</p>
+            <p className="mt-1 text-sm">{s.user_id ? <Badge tone="green">Compte actif</Badge> : <Badge>Compte à créer</Badge>}</p>
+          </div>
+          {!adult && <div>
+            <h2 className="text-sm text-slate-500">Identifiant des parents</h2>
+            <p className="mt-1 text-lg font-bold tabular-nums text-navy">{logins.parent}</p>
+            <p className="mt-1 text-sm">{!links?.length ? <Badge>Aucun parent rattaché</Badge> : parentAccounts === links.length ? <Badge tone="green">{parentAccounts > 1 ? "Comptes actifs" : "Compte actif"}</Badge>
+              : <Badge>{parentAccounts ? `${parentAccounts} compte(s) actif(s) sur ${links.length}` : "Compte à créer"}</Badge>}</p>
+          </div>}
+        </section>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="min-w-0 space-y-6 xl:col-span-2">
           <section className="card">
             <h2 className="mb-4 font-semibold text-navy">Informations personnelles</h2>
-            <StudentForm student={s} />
+            <StudentForm student={s} adult={adult} />
           </section>
 
           <section className="card">
@@ -146,7 +167,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
         </div>
 
         <div className="min-w-0 space-y-6">
-          <AccountBox kind="student" id={id} userId={s.user_id} login={(await familyLogins(supabase, schoolId, [id])).get(id)?.student} />
+          <AccountBox kind="student" id={id} userId={s.user_id} login={logins?.student} />
           {current && s.status === "actif" && (
             <section className="card space-y-3">
               <h2 className="font-semibold text-navy">Documents en un clic</h2>

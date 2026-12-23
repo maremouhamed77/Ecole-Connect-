@@ -11,8 +11,9 @@ export function ImportStudents() {
         1. Téléchargez le{" "}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- téléchargement de fichier */}
         <a href="/admin/eleves/modele" className="link">modèle Excel</a>. 2. Remplissez une ligne par élève
-        (la colonne « Classe » doit reprendre exactement le nom d&apos;une classe). 3. Importez le fichier. Les matricules déjà
-        enregistrés sont ignorés pour éviter les doublons.
+        (la colonne « Classe » doit reprendre exactement le nom d&apos;une classe). 3. Importez le fichier. Laissez la colonne
+        « Matricule » vide : le numéro et les identifiants sont attribués automatiquement, dans l&apos;ordre du fichier. Si vous avez déjà vos
+        numéros, indiquez-les. Un élève déjà enregistré est ignoré pour éviter les doublons.
       </p>
       <form action={action} className="flex flex-wrap items-center gap-3">
         <input type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="text-sm" />
@@ -28,7 +29,7 @@ export function ImportStudents() {
               {state.report.map((r) => (
                 <tr key={r.line}>
                   <td>{r.line}</td>
-                  <td>{r.status === "ok" ? "✓ importé" : r.status === "ignore" ? "déjà présent" : "✗ erreur"}</td>
+                  <td className="whitespace-nowrap">{r.status === "ok" ? "✓ importé" : r.status === "ignore" ? "ignoré" : "✗ erreur"}</td>
                   <td className={r.status === "erreur" ? "text-red-700" : ""}>{r.text}</td>
                 </tr>
               ))}
