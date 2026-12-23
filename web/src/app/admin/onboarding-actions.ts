@@ -161,9 +161,10 @@ export async function generateClassAccounts(_: CredState, f: FormData): Promise<
     await ensure("student", s);
     if (withParents) for (const sp of s.student_parents ?? []) await ensure("parent", sp.parents);
   }
+  const failed = creds.filter((c) => c.login === "—").length;
   return {
     ok: true, className: cls.name, creds,
-    message: creds.length ? `${creds.length} accès créé(s) pour ${cls.name}.` : `Tous les élèves${withParents ? " et parents" : ""} de ${cls.name} ont déjà un accès.`,
+    message: creds.length ? `${creds.length - failed} accès créé(s) pour ${cls.name}${failed ? `, ${failed} en échec (voir la fiche)` : ""}.` : `Tous les élèves${withParents ? " et parents" : ""} de ${cls.name} ont déjà un accès.`,
   };
 }
 

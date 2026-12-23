@@ -6,7 +6,7 @@ import { CONTEXT_COOKIE, REMEMBER_COOKIE } from "@/lib/supabase/cookies";
 import { DEMO_BLOCKED, homeFor, isDemoUser, type ActionState } from "@/lib/auth";
 import { str } from "@/lib/format";
 
-const GENERIC = "Identifiant ou mot de passe incorrect.";
+const GENERIC = "Identifiant ou mot de passe incorrect. Après 10 essais, la connexion par identifiant est bloquée pendant 10 minutes.";
 
 export type Espace = "parent" | "eleve" | "etablissement";
 export type ProfilEtab = "direction" | "administration" | "enseignant";
