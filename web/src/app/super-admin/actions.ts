@@ -10,7 +10,10 @@ const fail = (fields: Record<string, string>): ActionState => ({ error: "Certain
 type Provision = { name: string; code: string; city?: string | null; address?: string | null; school_type?: string | null; plan_id?: string | null;
   adminEmail: string; adminName: string; adminTitle?: string | null; phone?: string | null; email?: string | null };
 
-/** Crée l'établissement, son année scolaire et le compte du premier administrateur. */
+/**
+ * Crée l'établissement et le compte du premier administrateur. L'année scolaire et les niveaux sont créés
+ * par l'établissement lui-même (components/setup-structure.tsx) : la base interdit au Super Admin d'y écrire.
+ */
 async function provisionSchool(supabase: Awaited<ReturnType<typeof requireSuperAdmin>>["supabase"], v: Provision) {
   const { data: settings } = await supabase.from("platform_settings").select("trial_days").single();
   const trialEnd = new Date(Date.now() + (settings?.trial_days ?? 30) * 864e5).toISOString().slice(0, 10);
@@ -19,8 +22,6 @@ async function provisionSchool(supabase: Awaited<ReturnType<typeof requireSuperA
     school_type: v.school_type ?? "lycee", plan_id: v.plan_id ?? null, status: "essai", trial_ends_on: trialEnd,
   }).select("id").single();
   if (error) return { error };
-  const y = new Date().getMonth() >= 7 ? new Date().getFullYear() : new Date().getFullYear() - 1;
-  await supabase.from("academic_years").insert({ school_id: school.id, label: `${y}-${y + 1}`, starts_on: `${y}-10-01`, ends_on: `${y + 1}-07-31`, is_current: true });
   const pwd = tempPassword();
   const res = await createLogin(supabase, school.id, { email: v.adminEmail, password: pwd, fullName: v.adminName });
   if ("error" in res) return { error: { message: "Établissement créé, mais le compte administrateur a échoué : " + res.error }, schoolId: school.id };

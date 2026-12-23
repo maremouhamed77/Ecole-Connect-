@@ -112,6 +112,8 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
               <p className="w-full text-sm text-slate-600">Gagnez du temps avec un modèle du système sénégalais, puis ajustez :</p>
               <Form action={applyStructureTemplate}><input type="hidden" name="template" value="lycee" /><Submit className="btn-secondary btn-sm">Modèle lycée (2nde → Tle, séries L et S)</Submit></Form>
               <Form action={applyStructureTemplate}><input type="hidden" name="template" value="college" /><Submit className="btn-secondary btn-sm">Modèle collège (6e → 3e)</Submit></Form>
+              <Form action={applyStructureTemplate}><input type="hidden" name="template" value="superieur" /><Submit className="btn-secondary btn-sm">Modèle supérieur (Licence 1 → Master 2)</Submit></Form>
+              <Form action={applyStructureTemplate}><input type="hidden" name="template" value="formation_pro" /><Submit className="btn-secondary btn-sm">Modèle formation pro (1re → 3e année)</Submit></Form>
             </div>
             <div className="grid gap-6 sm:grid-cols-2">
               <div>
