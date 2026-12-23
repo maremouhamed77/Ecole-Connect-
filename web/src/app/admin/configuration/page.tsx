@@ -6,6 +6,7 @@ import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { ImportStudents } from "@/components/import-students";
 import { Badge, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { etape } from "@/lib/etapes";
 import { fmtDate } from "@/lib/format";
 import { ONBOARDING_STEPS } from "@/lib/templates";
 import { adapt } from "@/lib/terms";
@@ -144,8 +145,8 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
             </div>
             <Form action={quickAddClass} className="grid grid-cols-2 gap-3" resetOnSuccess>
               <Field name="name" label="Nom de la classe" required placeholder="Tle S2 A" className="col-span-2" />
-              <Field name="level_id" label="Niveau" required>
-                <select id="f-level_id" name="level_id" className="input" defaultValue=""><option value="">—</option>{levels?.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
+              <Field name="level_id" label="Niveau" required missing={etape("niveaux", levels)}>
+                <select id="f-level_id" name="level_id" className="input" defaultValue=""><option value="">{levels?.length ? "—" : "Aucun niveau créé"}</option>{levels?.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
               </Field>
               <Field name="series_id" label="Série">
                 <select id="f-series_id" name="series_id" className="input" defaultValue=""><option value="">Aucune</option>{series?.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}</select>

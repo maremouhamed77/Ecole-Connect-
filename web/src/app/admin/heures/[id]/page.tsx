@@ -5,6 +5,7 @@ import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { MonthNav } from "@/components/month-nav";
 import { Badge, Empty, PageHeader, Stat } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { etape } from "@/lib/etapes";
 import { todayDakar } from "@/lib/distance";
 import { fmtDate, fmtXof } from "@/lib/format";
 import { hours, LINE_STATUS, monthLabel, monthOf, proof } from "@/lib/heures";
@@ -75,8 +76,8 @@ export default async function TeacherHours({ params, searchParams }: { params: P
           <summary className="cursor-pointer font-semibold text-navy">Ajouter une heure hors emploi du temps</summary>
           <Form action={setRecord} className="mt-4 grid gap-4 sm:grid-cols-4" resetOnSuccess>
             <input type="hidden" name="teacher_id" value={id} /><input type="hidden" name="status" value="fait" />
-            <Field name="class_id" label="Classe" required>
-              <select id="f-class_id" name="class_id" className="input" defaultValue=""><option value="" disabled>Choisir…</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+            <Field name="class_id" label="Classe" required missing={etape("classes", classes)}>
+              <select id="f-class_id" name="class_id" className="input" defaultValue=""><option value="" disabled>{classes.length ? "Choisir…" : "Aucune classe créée"}</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
             </Field>
             <Field name="day" label="Date" type="date" required /><Field name="starts" label="Début" type="time" required /><Field name="ends" label="Fin" type="time" required />
             <Field name="note" label="Motif" required placeholder="ex. Rattrapage du 12, remplacement" className="sm:col-span-4" />

@@ -1,5 +1,6 @@
 import { saveStudent } from "@/app/admin/actions";
 import { Field, Form, Submit } from "./form";
+import { etape } from "@/lib/etapes";
 
 type S = Record<string, string | null>;
 export function StudentForm({ student, classes, classId, adult }: { student?: S; classes?: { id: string; name: string }[]; classId?: string; adult?: boolean }) {
@@ -27,9 +28,10 @@ export function StudentForm({ student, classes, classId, adult }: { student?: S;
         <Field name="medical_notes" label="Informations médicales utiles (confidentiel)" defaultValue={v.medical_notes} className="sm:col-span-3" />
         {classes && (
           <>
-            <Field name="class_id" label="Classe (année en cours)">
+            <Field name="class_id" label="Classe (année en cours)"
+              missing={etape("classes", classes, { note: "La classe est facultative ici : enregistrez d'abord la fiche, puis choisissez la classe dans son encadré « Scolarité »." })}>
               <select id="f-class_id" name="class_id" className="input" defaultValue={classId ?? ""}>
-                <option value="">— Plus tard —</option>
+                <option value="">{classes.length ? "— Plus tard —" : "Aucune classe créée"}</option>
                 {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </Field>

@@ -3,6 +3,7 @@ import { deleteAttendance, recordAbsence, setJustified } from "@/app/actions/sco
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { Badge, Empty, PageHeader, Stat } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { etape } from "@/lib/etapes";
 import { todayDakar } from "@/lib/distance";
 import { ATT_KIND, fmtDay, hhmm } from "@/lib/scolarite";
 import { adapt } from "@/lib/terms";
@@ -50,9 +51,9 @@ export default async function AdminAttendance({ searchParams }: { searchParams: 
       <details className="card mb-6">
         <summary className="cursor-pointer font-semibold text-navy">Enregistrer une absence ou un retard</summary>
         <Form action={recordAbsence} className="mt-4 grid gap-4 sm:grid-cols-3 lg:grid-cols-6" resetOnSuccess>
-          <Field name="student_id" label={tr("Élève")} required className="lg:col-span-2">
+          <Field name="student_id" label={tr("Élève")} required className="lg:col-span-2" missing={etape("eleves", students, { schoolType: active.school_type })}>
             <select id="f-student_id" name="student_id" className="input" defaultValue="">
-              <option value="" disabled>Choisir…</option>
+              <option value="" disabled>{students?.length ? "Choisir…" : tr("Aucun élève ajouté")}</option>
               {(students ?? []).map((s) => <option key={s.id} value={s.id}>{s.last_name.toUpperCase()} {s.first_name} · N° {s.matricule}</option>)}
             </select>
           </Field>

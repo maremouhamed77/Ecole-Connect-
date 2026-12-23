@@ -30,6 +30,7 @@ export async function DelegatesBox({ supabase, classId, students, schoolType }: 
           })}
         </ul>
       )}
+      {!students.length && <p className="mt-3 text-sm text-slate-500">{adapt("Ajoutez d'abord des élèves à cette classe.", schoolType)}</p>}
       {others.length > 0 && (
         <Form action={addDelegate} className="mt-4 grid gap-3 sm:grid-cols-[1fr_200px_auto] sm:items-end" resetOnSuccess>
           <input type="hidden" name="class_id" value={classId} />
