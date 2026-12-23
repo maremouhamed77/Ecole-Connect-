@@ -25,8 +25,8 @@ export function NavLink({ href, label, icon, badge, exact }: { href: string; lab
   const on = exact ? path === href : within(path, href);
   return (
     <Link href={href} aria-current={path === href ? "page" : undefined}
-      className={"flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-[13px] lg:py-1.5 origin-left transition duration-200 hover:scale-105 hover:bg-white/10 motion-reduce:transform-none " + (on ? "bg-(--c,#ffffff)/20 font-semibold text-white" : "text-white/90")}>
-      <span className="flex items-center gap-2.5"><span className="shrink-0 text-(--c,currentColor)">{icon}</span>{label}</span>
+      className={"flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-[13px] lg:py-1.5 origin-left transition duration-200 hover:scale-105 hover:bg-sky-100 motion-reduce:transform-none dark:hover:bg-white/10 " + (on ? "bg-(--c,var(--color-electric))/15 font-semibold text-navy dark:bg-(--c,#ffffff)/20 dark:text-white" : "text-navy dark:text-white/90")}>
+      <span className="flex items-center gap-2.5"><span className="shrink-0 text-[color-mix(in_oklab,var(--c,currentColor),black_30%)] dark:text-(--c,currentColor)">{icon}</span>{label}</span>
       <NavBadge n={badge} />
     </Link>
   );
@@ -51,7 +51,7 @@ export function NavSections({ top, sections, initialOpen, cookie }: { top: React
     <nav aria-label="Menu" className="space-y-1">
       {sections.length > 1 && (
         <button type="button" onClick={() => save(any ? [] : sections.map((s) => s.key))}
-          className="z-10 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-navy-700 px-3 py-2 text-[11px] font-semibold text-white/80 ring-1 ring-white/15 transition duration-200 ring-inset hover:bg-navy-600 hover:text-white dark:bg-[#0B1020] dark:hover:bg-[#1B2136] lg:sticky lg:top-0 lg:py-1.5">
+          className="z-10 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-panel px-3 py-2 text-[11px] font-semibold text-fg-soft ring-1 ring-line transition duration-200 ring-inset hover:bg-sky-50 hover:text-fg dark:text-white/80 dark:ring-white/15 dark:hover:text-white dark:bg-[#0B1020] dark:hover:bg-[#1B2136] lg:sticky lg:top-0 lg:py-1.5">
           {/* pointer-events-none : l'icône change au clic, le menu du téléphone croirait à un clic en dehors */}
           <AllIcon size={13} aria-hidden className="pointer-events-none" />{any ? "Tout réduire" : "Tout dérouler"}
         </button>
@@ -77,10 +77,10 @@ function Section({ section: s, open, toggle }: { section: NavSection; open: bool
   return (
     <div ref={box} style={{ ["--c" as string]: s.color }}>
       <button type="button" onClick={toggle} aria-expanded={open} aria-controls={id}
-        className={"flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border-l-[3px] border-(--c) py-2 pr-2.5 pl-2.5 text-left text-white origin-left transition duration-200 hover:scale-105 hover:bg-(--c)/45 focus-visible:scale-105 motion-reduce:transform-none lg:py-1.5 " + (open || here ? "bg-(--c)/35" : "bg-(--c)/18")}>
+        className={"flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border-l-[3px] border-(--c) py-2 pr-2.5 pl-2.5 text-left text-navy dark:text-white origin-left transition duration-200 hover:scale-105 hover:bg-(--c)/25 dark:hover:bg-(--c)/45 focus-visible:scale-105 motion-reduce:transform-none lg:py-1.5 " + (open || here ? "bg-(--c)/18 dark:bg-(--c)/35" : "bg-(--c)/10 dark:bg-(--c)/18")}>
         <span className="min-w-0">
           <span className="block text-[11px] leading-5 font-bold tracking-wide uppercase">{s.title}</span>
-          {!open && here && <span className="block truncate text-[11px] text-white/90">{here.label}</span>}
+          {!open && here && <span className="block truncate text-[11px] opacity-90">{here.label}</span>}
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {!open && <NavBadge n={s.badge} />}

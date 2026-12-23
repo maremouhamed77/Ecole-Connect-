@@ -1,6 +1,7 @@
 "use client";
 import { ArrowUp } from "lucide-react";
 import Link from "next/link";
+import { softTint } from "@/lib/theme";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -47,7 +48,7 @@ export function ScrollTop({ className = "" }: { className?: string }) {
   }, []);
   return (
     <button type="button" aria-label="Revenir en haut de la page" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-      className={"fixed right-4 z-40 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-navy text-white shadow-lg shadow-navy/30 ring-4 ring-white/80 dark:bg-[#E11D2E] dark:shadow-[#E11D2E]/30 transition duration-300 hover:brightness-110 " +
+      className={"fixed right-4 z-40 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-electric text-white shadow-lg shadow-electric/25 ring-4 ring-white/80 dark:bg-[#E11D2E] dark:shadow-[#E11D2E]/30 transition duration-300 hover:brightness-110 " +
         (show ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0") + " " + className}>
       <ArrowUp size={22} aria-hidden />
     </button>
@@ -62,10 +63,10 @@ function Badge({ n }: { n?: number }) {
   return <span aria-label={`${n} nouveau(x)`} className="absolute -top-1 -right-1 min-w-5 rounded-full bg-[#E11D2E] px-1.5 text-center text-[11px] leading-5 font-bold text-white ring-2 ring-panel">{n > 99 ? "99+" : n}</span>;
 }
 
-// Dégradés des cercles de raccourcis (un par entrée, dans l'ordre).
+// Affichage sombre : dégradés des cercles de raccourcis (un par entrée, dans l'ordre). En clair : teintes pâles du logo.
 const RINGS = [
-  "from-[#2563EB] to-[#7C5CFF]", "from-[#E11D2E] to-[#F97316]", "from-[#19C3B1] to-[#2563EB]", "from-[#F59E0B] to-[#E11D2E]",
-  "from-[#7C5CFF] to-[#EC4899]", "from-[#10B981] to-[#19C3B1]", "from-[#5FB0F5] to-[#2563EB]", "from-[#EC4899] to-[#E11D2E]",
+  "dark:from-[#2563EB] dark:to-[#7C5CFF]", "dark:from-[#E11D2E] dark:to-[#F97316]", "dark:from-[#19C3B1] dark:to-[#2563EB]", "dark:from-[#F59E0B] dark:to-[#E11D2E]",
+  "dark:from-[#7C5CFF] dark:to-[#EC4899]", "dark:from-[#10B981] dark:to-[#19C3B1]", "dark:from-[#5FB0F5] dark:to-[#2563EB]", "dark:from-[#EC4899] dark:to-[#E11D2E]",
 ];
 
 /** Fonctionnalités ouvertes, de la plus récente à la moins récente, mémorisées dans un cookie propre au compte. */
@@ -99,9 +100,9 @@ export function HomeShortcuts({ home, items, theme, recent }: { home: string; it
   const used = last.flatMap((h) => items.find((i) => i.href === h) ?? []);
   const shown = recent ? [...used, ...items.filter((i) => !used.includes(i))].slice(0, RECENT_MAX) : many && !all ? items.slice(0, 5) : items;
   const circle = (n: number, content: React.ReactNode, badge?: number) => (
-    <span className={"relative rounded-full bg-gradient-to-tr p-[3px] transition duration-300 group-hover:scale-105 group-hover:rotate-3 " + RINGS[n % RINGS.length]}>
+    <span className={"relative rounded-full bg-sky/50 p-[2px] dark:bg-gradient-to-tr dark:p-[3px] transition duration-300 group-hover:scale-105 group-hover:rotate-3 " + RINGS[n % RINGS.length]}>
       <span className="block rounded-full bg-panel p-[3px] dark:bg-[#070E24]">
-        <span className={"flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br text-white shadow-lg sm:h-16 sm:w-16 " + RINGS[n % RINGS.length]}>{content}</span>
+        <span className={"flex h-14 w-14 items-center justify-center rounded-full sm:h-16 sm:w-16 dark:bg-gradient-to-br dark:text-white dark:shadow-lg " + softTint(n) + " " + RINGS[n % RINGS.length]}>{content}</span>
       </span>
       <Badge n={badge} />
     </span>

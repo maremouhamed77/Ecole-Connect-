@@ -30,7 +30,7 @@ export function ProfileMenu({ name, role, email, ids, switchable, theme, compact
   return (
     <div ref={box} className="relative">
       <button ref={trigger} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={id} aria-label={`Mon profil : ${name}`}
-        className={"flex cursor-pointer items-center gap-2.5 rounded-full text-left transition duration-200 focus-visible:outline-2 focus-visible:outline-electric " + (compact ? "p-0.5 ring-2 ring-white/25" : "bg-panel py-1 pr-3 pl-1 text-fg ring-1 ring-line hover:bg-panel-hover")}>
+        className={"flex cursor-pointer items-center gap-2.5 rounded-full text-left transition duration-200 focus-visible:outline-2 focus-visible:outline-electric " + (compact ? "p-0.5 ring-2 ring-line" : "bg-panel py-1 pr-3 pl-1 text-fg ring-1 ring-line hover:bg-panel-hover")}>
         {avatar}
         {!compact && <>
           <span className="min-w-0 leading-tight">
@@ -52,7 +52,7 @@ export function ProfileMenu({ name, role, email, ids, switchable, theme, compact
           {switchable && <Link href="/choisir-espace" className={row}><Repeat size={16} aria-hidden />Changer d&apos;espace</Link>}
           <ThemeSwitch initial={theme} className={"w-full cursor-pointer " + row} />
         </div>
-        <LogoutButton className="w-full rounded-xl bg-[#E11D2E] px-3 py-2.5 text-sm font-semibold text-white transition hover:brightness-110" />
+        <LogoutButton className="w-full rounded-xl bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700 ring-1 ring-red-200 transition hover:bg-red-100 dark:bg-[#E11D2E] dark:text-white dark:ring-0 dark:hover:bg-[#E11D2E] dark:hover:brightness-110" />
       </div>
     </div>
   );

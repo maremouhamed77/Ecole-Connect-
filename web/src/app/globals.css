@@ -64,22 +64,25 @@ section[id] { scroll-margin-top: 110px; }
    Palette tirée du logo : bleu nuit (fond), bleu ciel (ondes), ambre (pompon), blanc (toque).
    Ces couleurs servent au cadre (menus, barres, panneaux) ; les pages gardent les classes habituelles. */
 @theme {
-  --color-page: #F2F6FC;        /* fond des pages */
+  --color-page: #F8FBFF;        /* fond des pages */
+  --color-login: #FFFFFF;       /* page de connexion */
   --color-panel: #FFFFFF;       /* barres et panneaux */
   --color-panel-hover: #E8F3FE;
   --color-fg: #0B2545;          /* texte sur page et panneau */
   --color-fg-soft: #52627A;
-  --color-line: #D9E3F0;
+  --color-line: #DFE9F5;
 }
 [data-theme=dark] {
   color-scheme: dark;
-  --color-page: #070E24; --color-panel: #0E1A38; --color-panel-hover: #1B2A52;
+  --color-page: #070E24; --color-login: #070E24; --color-panel: #0E1A38; --color-panel-hover: #1B2A52;
   --color-fg: #FFFFFF; --color-fg-soft: #AEBBD0; --color-line: #24304F;
 }
 .app {
   background: var(--color-page);
   --color-slate-400: #5C6B82; --color-slate-500: #52627A; --color-slate-600: #43536B; /* petits textes lisibles sur fond clair */
 }
+/* Choix sélectionné : teinte pâle en clair, rouge plein en sombre (plus bas). */
+.app .bg-navy.text-white { background-color: var(--color-sky-100); color: var(--color-navy-600); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-sky), transparent 45%); }
 /* Sombre : on redéfinit la palette à l'intérieur de .app, les textes foncés deviennent clairs et les fonds clairs deviennent bleu nuit. */
 [data-theme=dark] .app {
   color-scheme: dark;
@@ -101,7 +104,7 @@ section[id] { scroll-margin-top: 110px; }
 }
 [data-theme=dark] .app :is(.bg-white, .card, .input, .btn-secondary, .btn-danger, [class*="bg-white/8"], [class*="bg-white/9"]) { background-color: #0E1A38; }
 [data-theme=dark] .app .card { box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 12px 32px -16px rgba(0,0,0,.6); }
-[data-theme=dark] .app :is(.bg-navy, .bg-night) { background-color: var(--color-crimson); color: #fff; }
+[data-theme=dark] .app :is(.bg-navy, .bg-navy.text-white, .bg-night) { background-color: var(--color-crimson); color: #fff; box-shadow: none; }
 [data-theme=dark] .app .btn-primary:not(:hover) { background-color: var(--brand-action, #2563EB); }
 [data-theme=dark] .app .table th { background-color: #0B1530; }
 [data-theme=dark] .app .input { border-color: #2A3B66; color: #F1F5FB; }

@@ -66,25 +66,25 @@ export async function LifeHub({ role, searchParams }: { role: Role; searchParams
         </Link>
       )}
       {next && (
-        <Link href={`${c.base}/${eventsSlug}${c.q}`} className="mb-5 block rounded-3xl bg-gradient-to-r from-[#E11D2E] to-[#7A1030] p-5 text-white shadow-lg transition duration-200 hover:-translate-y-0.5 sm:p-6">
-          <p className="text-xs font-semibold text-white/80">Prochain rendez-vous</p>
+        <Link href={`${c.base}/${eventsSlug}${c.q}`} className="mb-5 block rounded-3xl bg-sky-100 p-5 text-navy ring-1 ring-sky/50 dark:bg-gradient-to-r dark:from-[#E11D2E] dark:to-[#7A1030] dark:text-white dark:shadow-lg dark:ring-0 transition duration-200 hover:-translate-y-0.5 sm:p-6">
+          <p className="text-xs font-semibold text-navy-600 dark:text-white/80">Prochain rendez-vous</p>
           <p className="mt-1 text-xl font-bold sm:text-2xl">{next.title}</p>
-          <p className="mt-1 text-sm text-white/90">{fmtWhen(next.starts_at)}{next.location ? ` · ${next.location}` : ""}</p>
+          <p className="mt-1 text-sm dark:text-white/90">{fmtWhen(next.starts_at)}{next.location ? ` · ${next.location}` : ""}</p>
         </Link>
       )}
       {!sections.length ? <Empty>{role === "admin" ? "Toutes les rubriques sont masquées. Ouvrez « Gérer les rubriques » pour en afficher." : "Aucune rubrique n'est ouverte pour le moment."}</Empty> : (
         <Stagger as="ul" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
           {sections.map((s, i) => (
             <StaggerItem key={s.id} as="li" hover>
-              <Link href={`${c.base}/${s.slug}${c.q}`} className={"relative flex h-full min-h-40 flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br p-4 text-white shadow-lg sm:p-5 " + lifeGradient(i)}>
+              <Link href={`${c.base}/${s.slug}${c.q}`} className={"relative flex h-full min-h-40 flex-col justify-between overflow-hidden rounded-3xl p-4 sm:p-5 dark:shadow-lg " + lifeGradient(i)}>
                 <span aria-hidden className="absolute -right-5 -bottom-6 opacity-15"><LifeIcon name={s.icon} size={120} /></span>
                 <span className="flex items-start justify-between gap-2">
-                  <span className="grid size-11 place-items-center rounded-2xl bg-black/25"><LifeIcon name={s.icon} /></span>
-                  {now(s) && <span className="rounded-full bg-black/35 whitespace-nowrap px-2.5 py-1 text-[11px] font-semibold">{now(s)}</span>}
+                  <span className="grid size-11 place-items-center rounded-2xl bg-panel dark:bg-black/25"><LifeIcon name={s.icon} /></span>
+                  {now(s) && <span className="rounded-full bg-panel dark:bg-black/35 whitespace-nowrap px-2.5 py-1 text-[11px] font-semibold">{now(s)}</span>}
                 </span>
                 <span className="relative mt-4 block">
                   <span className="block text-base leading-tight font-bold sm:text-lg">{c.tr(s.title)}</span>
-                  {s.intro && <span className="mt-1 hidden text-sm leading-snug text-white/95 sm:block">{c.tr(s.intro)}</span>}
+                  {s.intro && <span className="mt-1 hidden text-sm leading-snug sm:block">{c.tr(s.intro)}</span>}
                 </span>
               </Link>
             </StaggerItem>
@@ -115,7 +115,7 @@ export async function LifeSection({ role, params, searchParams }: { role: Role; 
         <Link href={c.base + c.q} className="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-sky-50">Toutes</Link>
         {[section, ...sections.filter((s) => s.visible && s.id !== section.id)].map((s) => (
           <Link key={s.id} href={`${c.base}/${s.slug}${c.q}`} aria-current={s.id === section.id ? "page" : undefined}
-            className={"shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium " + (s.id === section.id ? "bg-[#E11D2E] text-white" : "text-slate-600 ring-1 ring-slate-200 hover:bg-sky-50")}>{c.tr(s.title)}</Link>
+            className={"shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium " + (s.id === section.id ? "bg-navy text-white" : "text-slate-600 ring-1 ring-slate-200 hover:bg-sky-50")}>{c.tr(s.title)}</Link>
         ))}
       </nav>
       {family && choices && <KidSwitcher kids={c.kids} current={c.kid} path={`${c.base}/${section.slug}`} />}

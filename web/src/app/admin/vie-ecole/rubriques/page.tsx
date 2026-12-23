@@ -26,7 +26,7 @@ export default async function LifeSectionsAdmin({ searchParams }: { searchParams
         <ul className="space-y-3">
           {sections.map((s, i) => (
             <li key={s.id} className={"card flex flex-wrap items-center gap-3 " + (s.visible ? "" : "opacity-70")}>
-              <span className={"grid size-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-white " + lifeGradient(i)}><LifeIcon name={s.icon} size={22} /></span>
+              <span className={"grid size-11 shrink-0 place-items-center rounded-2xl " + lifeGradient(i)}><LifeIcon name={s.icon} size={22} /></span>
               <div className="min-w-40 flex-1">
                 <p className="font-semibold text-navy"><span>{adapt(s.title, active.school_type)}</span> {!s.visible && <Badge>Masquée</Badge>}</p>
                 {s.intro && <p className="text-sm text-slate-500">{adapt(s.intro, active.school_type)}</p>}
