@@ -13,7 +13,7 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
   const { erreur, deconnecte } = await searchParams;
   return (
     <>
-      <h1 className="mb-6 text-3xl font-bold tracking-tight text-white">Se connecter</h1>
+      <h1 className="mb-6 text-3xl font-bold tracking-tight text-navy">Se connecter</h1>
       {deconnecte && <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">Vous êtes déconnecté. À bientôt !</p>}
       {erreur === "lien" && <p role="alert" className="mb-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">Ce lien a expiré ou n&apos;est plus valide. Refaites une demande.</p>}
       <Form action={login} className="space-y-4">

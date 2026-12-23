@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /* Identité visuelle ÉcoleConnect */
 @theme {
@@ -8,8 +9,8 @@
   --color-sky: #5FB0F5;       /* bleu clair secondaire */
   --color-sky-100: #E8F3FE;
   --color-sky-50: #F4F9FF;
-  --color-accent: #F97316;    /* complémentaire : notifications / actions importantes */
-  --color-accent-50: #FFF4EC;
+  --color-accent: #F4A100;    /* pompon de la toque : actions importantes */
+  --color-accent-50: #FFF6E0;
   --font-sans: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -17,12 +18,12 @@ html { -webkit-text-size-adjust: 100%; }
 button, summary, select, [role="tab"], label:has(input[type="checkbox"]) { cursor: pointer; }
 a, button, summary, select, input, textarea { transition-duration: 200ms; }
 :focus-visible { outline: 2px solid var(--color-electric); outline-offset: 2px; }
-body { background: #F6F8FC; color: #0F172A; font-family: var(--font-sans); }
+body { background: var(--color-page); color: #0F172A; font-family: var(--font-sans); }
 
 @utility btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-electric disabled:cursor-not-allowed disabled:opacity-50; }
 @utility btn-primary { @apply btn bg-electric text-white shadow-sm shadow-electric/20 hover:bg-[color-mix(in_oklab,var(--color-electric),black_14%)]; }
 @utility btn-secondary { @apply btn bg-white text-navy ring-1 ring-slate-300 hover:bg-sky-50; }
-@utility btn-accent { @apply btn bg-accent text-night hover:brightness-95; }
+@utility btn-accent { @apply btn bg-accent text-[#0B2545] hover:brightness-95; }
 @utility btn-danger { @apply btn bg-white text-red-700 ring-1 ring-red-200 hover:bg-red-50; }
 @utility btn-sm { @apply px-3 py-1.5 text-xs; }
 @utility input { @apply block w-full rounded-xl transition duration-200 border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-electric focus:ring-4 focus:ring-electric/15 focus:outline-none; }
@@ -59,10 +60,28 @@ body { background: #F6F8FC; color: #0F172A; font-family: var(--font-sans); }
 html { scroll-behavior: smooth; }
 section[id] { scroll-margin-top: 110px; }
 
-/* ===== Espaces connectés : thème sombre (bleu nuit / noir, accents rouges) =====
-   On redéfinit les couleurs de la palette à l'intérieur de .app-dark : les textes foncés
-   deviennent clairs et les fonds clairs deviennent des teintes de bleu nuit. */
-.app-dark {
+/* ===== Espaces connectés : clair par défaut, sombre au choix (<html data-theme>, lib/theme.ts) =====
+   Palette tirée du logo : bleu nuit (fond), bleu ciel (ondes), ambre (pompon), blanc (toque).
+   Ces couleurs servent au cadre (menus, barres, panneaux) ; les pages gardent les classes habituelles. */
+@theme {
+  --color-page: #F2F6FC;        /* fond des pages */
+  --color-panel: #FFFFFF;       /* barres et panneaux */
+  --color-panel-hover: #E8F3FE;
+  --color-fg: #0B2545;          /* texte sur page et panneau */
+  --color-fg-soft: #52627A;
+  --color-line: #D9E3F0;
+}
+[data-theme=dark] {
+  color-scheme: dark;
+  --color-page: #070E24; --color-panel: #0E1A38; --color-panel-hover: #1B2A52;
+  --color-fg: #FFFFFF; --color-fg-soft: #AEBBD0; --color-line: #24304F;
+}
+.app {
+  background: var(--color-page);
+  --color-slate-400: #5C6B82; --color-slate-500: #52627A; --color-slate-600: #43536B; /* petits textes lisibles sur fond clair */
+}
+/* Sombre : on redéfinit la palette à l'intérieur de .app, les textes foncés deviennent clairs et les fonds clairs deviennent bleu nuit. */
+[data-theme=dark] .app {
   color-scheme: dark;
   color: #E6ECFA;
   --color-navy: #E6ECFA; --color-night: #F5F7FF; --color-navy-600: #7AA5FF; --color-navy-700: #1B2B57;
@@ -78,12 +97,13 @@ section[id] { scroll-margin-top: 110px; }
   background:
     radial-gradient(60rem 30rem at 100% -10%, rgba(225, 29, 46, .10), transparent 60%),
     radial-gradient(50rem 30rem at -10% 0%, rgba(37, 99, 235, .18), transparent 60%),
-    #070E24;
+    var(--color-page);
 }
-.app-dark :is(.bg-white, .card, .input, .btn-secondary, .btn-danger, [class*="bg-white/8"], [class*="bg-white/9"]) { background-color: #0E1A38; }
-.app-dark .card { box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 12px 32px -16px rgba(0,0,0,.6); }
-.app-dark :is(.bg-navy, .bg-night) { background-color: var(--color-crimson); color: #fff; }
-.app-dark .table th { background-color: #0B1530; }
-.app-dark .input { border-color: #2A3B66; color: #F1F5FB; }
-.app-dark option { background: #0E1A38; color: #F1F5FB; }
-.app-dark ::placeholder { color: #6B7A92; }
+[data-theme=dark] .app :is(.bg-white, .card, .input, .btn-secondary, .btn-danger, [class*="bg-white/8"], [class*="bg-white/9"]) { background-color: #0E1A38; }
+[data-theme=dark] .app .card { box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 12px 32px -16px rgba(0,0,0,.6); }
+[data-theme=dark] .app :is(.bg-navy, .bg-night) { background-color: var(--color-crimson); color: #fff; }
+[data-theme=dark] .app .btn-primary:not(:hover) { background-color: var(--brand-action, #2563EB); }
+[data-theme=dark] .app .table th { background-color: #0B1530; }
+[data-theme=dark] .app .input { border-color: #2A3B66; color: #F1F5FB; }
+[data-theme=dark] .app option { background: #0E1A38; color: #F1F5FB; }
+[data-theme=dark] .app ::placeholder { color: #6B7A92; }

@@ -47,7 +47,7 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
           {ONBOARDING_STEPS.map((s, i) => (
             <li key={s}>
               <Link href={`?etape=${i + 1}`} className={"flex items-center gap-1.5 rounded-lg px-2 py-1.5 " + (i + 1 === step ? "bg-navy text-white" : "hover:bg-slate-100")}>
-                <span className={"flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold " + (checks[i] ? "bg-emerald-500 text-white" : i + 1 === step ? "bg-white text-navy" : "bg-slate-200 text-slate-600")}>{checks[i] ? "✓" : i + 1}</span>
+                <span className={"flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold " + (checks[i] ? "bg-[#047857] text-white" : i + 1 === step ? "bg-white text-navy" : "bg-slate-200 text-slate-600")}>{checks[i] ? "✓" : i + 1}</span>
                 <span className="truncate">{s}</span>
               </Link>
             </li>
@@ -215,7 +215,7 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
           <div>
             <ul className="space-y-2 text-sm">
               {ONBOARDING_STEPS.slice(0, 9).map((s, i) => (
-                <li key={s} className="flex items-center gap-2">{checks[i] ? <span className="text-emerald-600">✓</span> : <span className="text-amber-600">○</span>}
+                <li key={s} className="flex items-center gap-2">{checks[i] ? <span className="text-emerald-700">✓</span> : <span className="text-amber-700">○</span>}
                   <Link href={`?etape=${i + 1}`} className={checks[i] ? "" : "link"}>{s}</Link>{!checks[i] && <span className="text-xs text-slate-400">(à compléter, facultatif pour démarrer)</span>}</li>
               ))}
             </ul>

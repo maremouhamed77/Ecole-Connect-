@@ -47,7 +47,7 @@ export function ScrollTop({ className = "" }: { className?: string }) {
   }, []);
   return (
     <button type="button" aria-label="Revenir en haut de la page" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-      className={"fixed right-4 z-40 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-[#E11D2E] text-white shadow-lg shadow-[#E11D2E]/30 ring-4 ring-white/80 transition duration-300 hover:brightness-110 " +
+      className={"fixed right-4 z-40 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-navy text-white shadow-lg shadow-navy/30 ring-4 ring-white/80 dark:bg-[#E11D2E] dark:shadow-[#E11D2E]/30 transition duration-300 hover:brightness-110 " +
         (show ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0") + " " + className}>
       <ArrowUp size={22} aria-hidden />
     </button>
@@ -59,7 +59,7 @@ type Theme = { from: string; to: string; label: string };
 
 function Badge({ n }: { n?: number }) {
   if (!n) return null;
-  return <span aria-label={`${n} nouveau(x)`} className="absolute -top-1 -right-1 min-w-5 rounded-full bg-[#E11D2E] px-1.5 text-center text-[11px] leading-5 font-bold text-white ring-2 ring-[#070E24]">{n > 99 ? "99+" : n}</span>;
+  return <span aria-label={`${n} nouveau(x)`} className="absolute -top-1 -right-1 min-w-5 rounded-full bg-[#E11D2E] px-1.5 text-center text-[11px] leading-5 font-bold text-white ring-2 ring-panel">{n > 99 ? "99+" : n}</span>;
 }
 
 // Dégradés des cercles de raccourcis (un par entrée, dans l'ordre).
@@ -100,35 +100,35 @@ export function HomeShortcuts({ home, items, theme, recent }: { home: string; it
   const shown = recent ? [...used, ...items.filter((i) => !used.includes(i))].slice(0, RECENT_MAX) : many && !all ? items.slice(0, 5) : items;
   const circle = (n: number, content: React.ReactNode, badge?: number) => (
     <span className={"relative rounded-full bg-gradient-to-tr p-[3px] transition duration-300 group-hover:scale-105 group-hover:rotate-3 " + RINGS[n % RINGS.length]}>
-      <span className="block rounded-full bg-[#070E24] p-[3px]">
+      <span className="block rounded-full bg-panel p-[3px] dark:bg-[#070E24]">
         <span className={"flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br text-white shadow-lg sm:h-16 sm:w-16 " + RINGS[n % RINGS.length]}>{content}</span>
       </span>
       <Badge n={badge} />
     </span>
   );
   return (
-    <nav aria-label="Raccourcis" className="relative mb-7 overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B1638] via-[#0A1230] to-[#16091A] p-4 ring-1 ring-white/10 sm:p-5">
-      <div aria-hidden className="pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full blur-3xl" style={{ background: (theme?.to ?? "#E11D2E") + "40" }} />
-      <div aria-hidden className="pointer-events-none absolute -bottom-20 left-10 h-48 w-48 rounded-full blur-3xl" style={{ background: (theme?.from ?? "#2563EB") + "4D" }} />
-      <p className="relative flex items-center gap-2 text-[11px] font-bold tracking-[0.2em] text-white/70 uppercase">
+    <nav aria-label="Raccourcis" className="relative mb-7 overflow-hidden rounded-3xl bg-panel p-4 ring-1 ring-line sm:p-5 dark:bg-gradient-to-br dark:from-[#0B1638] dark:via-[#0A1230] dark:to-[#16091A]">
+      <div aria-hidden className="pointer-events-none absolute hidden dark:block -top-16 -right-10 h-48 w-48 rounded-full blur-3xl" style={{ background: (theme?.to ?? "#E11D2E") + "40" }} />
+      <div aria-hidden className="pointer-events-none absolute hidden dark:block -bottom-20 left-10 h-48 w-48 rounded-full blur-3xl" style={{ background: (theme?.from ?? "#2563EB") + "4D" }} />
+      <p className="relative flex items-center gap-2 text-[11px] font-bold tracking-[0.2em] text-fg-soft uppercase">
         <span className="h-1.5 w-1.5 rounded-full" style={{ background: theme?.from ?? "#E11D2E" }} />{theme ? theme.label : "Accès rapide"}
       </p>
       <div className="relative mt-3 grid grid-cols-3 gap-x-2 gap-y-4 sm:flex sm:flex-wrap sm:gap-5">
         {shown.map((i, n) => (
           <Link key={i.href} href={i.href} className="group flex flex-col items-center gap-2 text-center sm:w-[88px]">
             {circle(n, i.icon, i.badge)}
-            <span className="text-[11.5px] leading-tight font-medium text-white/85 group-hover:text-white">{i.label}</span>
+            <span className="text-[11.5px] leading-tight font-medium text-fg">{i.label}</span>
           </Link>
         ))}
         {many && (
           <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="group flex cursor-pointer flex-col items-center gap-2 text-center sm:w-[88px]">
-            <span className="relative rounded-full bg-white/15 p-[3px] transition duration-300 group-hover:scale-105">
-              <span className="block rounded-full bg-[#070E24] p-[3px]">
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10 text-2xl font-bold text-white sm:h-16 sm:w-16">{all ? "−" : "+"}</span>
+            <span className="relative rounded-full bg-line p-[3px] transition duration-300 group-hover:scale-105">
+              <span className="block rounded-full bg-panel p-[3px] dark:bg-[#070E24]">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-panel-hover text-2xl font-bold text-fg sm:h-16 sm:w-16">{all ? "−" : "+"}</span>
               </span>
               {!all && <Badge n={items.slice(5).reduce((a, i) => a + (i.badge ?? 0), 0)} />}
             </span>
-            <span className="text-[11.5px] leading-tight font-medium text-white/85">{all ? "Moins" : "Plus"}</span>
+            <span className="text-[11.5px] leading-tight font-medium text-fg">{all ? "Moins" : "Plus"}</span>
           </button>
         )}
       </div>
@@ -140,13 +140,13 @@ export function HomeShortcuts({ home, items, theme, recent }: { home: string; it
 export function MobileTabBar({ items, accent = "#E11D2E" }: { items: Shortcut[]; accent?: string }) {
   const path = usePathname();
   return (
-    <nav aria-label="Navigation rapide" className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#05070F]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden">
+    <nav aria-label="Navigation rapide" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden">
       <div className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map((i) => {
           const on = path === i.href || (i.href.split("/").length > 2 && path.startsWith(i.href));
           return (
             <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined}
-              className={"relative flex flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium transition " + (on ? "text-white" : "text-white/55")}>
+              className={"relative flex flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium transition " + (on ? "text-fg" : "text-fg-soft")}>
               {on && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full" style={{ background: accent }} />}
               <span className={"relative flex h-8 w-8 items-center justify-center rounded-full transition " + (on ? "text-white shadow-lg" : "")} style={on ? { background: accent } : undefined}>{i.icon}<Badge n={i.badge} /></span>
               <span className="max-w-full truncate">{i.label}</span>

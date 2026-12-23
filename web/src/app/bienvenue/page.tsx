@@ -17,23 +17,23 @@ export default async function Bienvenue({ searchParams }: { searchParams: Promis
   if (s.memberships.length && !pending) redirect("/espace");
   if (!pending) redirect("/sans-acces");
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-ink p-5 text-white">
-      <div className="w-full max-w-lg rounded-[2rem] bg-[#0E1A38] p-8 ring-1 ring-white/10 sm:p-10">
-        <Logo light />
-        <p className="mt-8 text-xs font-bold tracking-[.25em] text-crimson uppercase">Adresse confirmée</p>
+    <div className="app flex min-h-dvh items-center justify-center p-5">
+      <div className="w-full max-w-lg rounded-[2rem] bg-panel p-8 text-fg ring-1 ring-line sm:p-10">
+        <Logo />
+        <p className="mt-8 text-sm font-semibold text-emerald-700">Adresse confirmée</p>
         <h1 className="mt-3 text-3xl font-extrabold">Bienvenue, {String(s.user.user_metadata?.full_name ?? "").split(" ")[0]} !</h1>
-        <div className="mt-6 flex items-center gap-4 rounded-2xl bg-white/5 p-4 ring-1 ring-white/10">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-electric/20 text-[#7FA6FF]"><Building2 /></span>
-          <div><p className="font-bold">{pending.name}</p><p className="text-sm text-white/60">{pending.city} · essai gratuit</p></div>
+        <div className="mt-6 flex items-center gap-4 rounded-2xl bg-page p-4 ring-1 ring-line">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-sky-100 text-navy-600"><Building2 /></span>
+          <div><p className="font-bold">{pending.name}</p><p className="text-sm text-fg-soft">{pending.city} · essai gratuit</p></div>
         </div>
-        {erreur && <p role="alert" className="mt-5 rounded-xl bg-red-500/15 px-4 py-3 text-sm text-red-200 ring-1 ring-red-400/30">La création n&apos;a pas abouti. Réessayez dans un instant ; si cela continue, appelez votre interlocuteur ÉcoleConnect.</p>}
+        {erreur && <p role="alert" className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">La création n&apos;a pas abouti. Réessayez dans un instant ; si cela continue, appelez votre interlocuteur ÉcoleConnect.</p>}
         <form action={createMySchool} className="mt-8">
-          <button className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-crimson px-6 py-4 text-lg font-bold shadow-lg shadow-crimson/30 transition hover:brightness-110">
+          <button className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-electric px-6 py-4 text-lg font-bold text-white transition hover:brightness-110">
             <Rocket className="size-5" /> Ouvrir l&apos;espace de mon école
           </button>
         </form>
-        <p className="mt-4 text-center text-sm text-white/50">Un assistant vous guide ensuite pour ajouter vos classes, vos enseignants et vos élèves.</p>
-        <LogoutButton formClassName="mt-6 text-center" className="rounded-full px-5 py-2.5 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/10" />
+        <p className="mt-4 text-center text-sm text-fg-soft">Un assistant vous guide ensuite pour ajouter vos classes, vos enseignants et vos élèves.</p>
+        <LogoutButton formClassName="mt-6 text-center" className="rounded-full px-5 py-2.5 text-sm font-semibold text-fg ring-1 ring-line hover:bg-panel-hover" />
       </div>
     </div>
   );

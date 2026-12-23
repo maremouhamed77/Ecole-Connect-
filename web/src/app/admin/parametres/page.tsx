@@ -1,3 +1,6 @@
+import { cookies } from "next/headers";
+import { ThemeChoice } from "@/components/theme";
+import { THEME_COOKIE, themeOf } from "@/lib/theme";
 import { addRef, addYear, deleteRef, setCurrentYear, setLevelCycle, updateSchool } from "@/app/admin/actions";
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { Badge, PageHeader } from "@/components/ui";
@@ -53,6 +56,8 @@ export default async function Settings() {
             <div><Submit>Enregistrer</Submit></div>
           </Form>
         </section>
+        <div className="space-y-6">
+        <section className="card" id="affichage"><ThemeChoice initial={themeOf((await cookies()).get(THEME_COOKIE)?.value)} /></section>
         <section className="card">
           <h2 className="font-semibold text-navy">Abonnement ÉcoleConnect</h2>
           <dl className="mt-3 space-y-2 text-sm">
@@ -64,6 +69,7 @@ export default async function Settings() {
           </dl>
           <p className="mt-3 text-xs text-slate-400">Géré par ÉcoleConnect. Code établissement : {s.code}</p>
         </section>
+        </div>
       </div>
 
       <section className="card mt-6" id="identite">

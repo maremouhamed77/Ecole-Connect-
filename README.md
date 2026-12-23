@@ -65,8 +65,16 @@ Demande : nouvelle → en attente de validation → démonstration programmée �
 
 **Animations (Motion, motion.dev)** : `web/src/components/motion.tsx` (LazyMotion + domAnimation, environ 30 Ko gzip). Révélations au défilement, cascades, onglets animés, transitions de pages et compteurs. `MotionConfig reducedMotion="user"` respecte « réduire les animations » ; sans JavaScript, le contenu reste visible (`noscript`) ; les chiffres sont rendus côté serveur. Vérification : `tests/e2e/motion-check.mjs`.
 
+**Affichage clair (par défaut) ou sombre** : réglage personnel dans Paramètres, Mon profil et le bouton de profil. Il est gardé dans le
+cookie `ec_theme` de l'appareil et posé par le serveur sur `<html data-theme>` (`lib/theme.ts`, `components/theme.tsx`). Palette claire tirée
+du logo : bleu nuit `#0B2545` (menu, titres), bleu d'action `#2563EB`, bleu ciel `#5FB0F5` (sélections `#E8F3FE`), ambre `#F4A100` (actions
+importantes), fond `#F2F6FC`, cartes blanches ; le rouge est réservé aux alertes. Dans une page, garder les classes habituelles (`bg-white`,
+`text-navy`, `text-slate-*`) : `.app` les traduit en sombre. Dans le cadre, utiliser `page`, `panel`, `fg`, `fg-soft`, `line`. Une couleur
+d'école trop pâle est foncée juste assez pour rester lisible (`readable`, `lib/brand.ts`). Les pages commerciales gardent leur fond sombre.
+Test : `tests/e2e/affichage.mjs` (réglage, et contraste des textes de toutes les pages dans les deux affichages).
+
 Système visuel inspiré des règles UI UX Pro Max pour un SaaS : police Plus Jakarta Sans, icônes Lucide (pas d'emojis),
-bleu de confiance (#2563EB) sur bleu nuit, accent orange discret, cartes douces et grille « bento », transitions de 200 ms,
+bleu de confiance (#2563EB) et bleu nuit, ambre discret, cartes douces et grille « bento », transitions de 200 ms,
 focus visible, `prefers-reduced-motion` respecté, aucun faux chiffre ni faux témoignage.
 
 ## Enseignement à distance

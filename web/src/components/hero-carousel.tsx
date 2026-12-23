@@ -31,7 +31,7 @@ export function HeroCarousel({ slides, interval = 5500 }: { slides: Slide[]; int
         <div className="flex items-center gap-2">
           {slides.map((s, n) => (
             <button key={s.src} type="button" onClick={() => setI(n)} aria-label={`Photo ${n + 1}`} aria-current={n === i}
-              className="group relative h-1.5 cursor-pointer overflow-hidden rounded-full bg-white/30 transition-all duration-300"
+              className="group relative h-1.5 cursor-pointer overflow-hidden rounded-full bg-white/80 ring-1 ring-navy/25 transition-all duration-300 dark:bg-white/30 dark:ring-0"
               style={{ width: n === i ? 44 : 14 }}>
               {n === i && <span key={i} className="absolute inset-y-0 left-0 bg-crimson" style={{ animation: paused ? "none" : `progress ${interval}ms linear forwards` }} />}
             </button>

@@ -1,3 +1,6 @@
+import { cookies } from "next/headers";
+import { ThemeChoice } from "@/components/theme";
+import { THEME_COOKIE, themeOf } from "@/lib/theme";
 import { InstallButton } from "@/components/install-app";
 import { CivilityField } from "@/components/civility-field";
 import { redirect } from "next/navigation";
@@ -33,6 +36,7 @@ export default async function Profil() {
             <Submit>Enregistrer</Submit>
           </Form>
         </section>
+        <section className="card" id="affichage"><ThemeChoice initial={themeOf((await cookies()).get(THEME_COOKIE)?.value)} /></section>
         <section className="card">
           <h2 className="mb-1 font-semibold text-navy">Application sur le téléphone</h2>
           <p className="mb-3 text-sm text-slate-600">Ajoutez ÉcoleConnect à l&apos;écran d&apos;accueil pour l&apos;ouvrir comme une application.</p>
