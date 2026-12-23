@@ -5,7 +5,7 @@ const ENTITY: Record<string, string> = {
   schools: "Établissement", support_access_grants: "Accès support ÉcoleConnect",
   leads: "Demande commerciale", invoices: "Facture", support_tickets: "Ticket d'assistance", plans: "Formule",
   life_sections: "Rubrique de la vie de l'école", life_activities: "Fiche de la vie de l'école",
-  required_documents: "Pièce demandée",
+  required_documents: "Pièce demandée", teacher_surveys: "Évaluation des professeurs",
   teaching_records: "Heure de cours", teacher_statements: "État d'heures",
   bulletin_periods: "Bulletins de classe", fee_items: "Frais de scolarité", fee_adjustments: "Remise ou supplément", fee_payments: "Paiement reçu",
 };
