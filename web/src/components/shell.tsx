@@ -4,7 +4,7 @@ import { SPACE_THEME, spaceBadges } from "@/lib/badges";
 import {
   BarChart3, BookOpen, CalendarDays, ClipboardCheck, FileText, GraduationCap, HeartHandshake, Home, Inbox, KeyRound,
   LayoutDashboard, LifeBuoy, ListChecks, Megaphone, NotebookPen, Presentation, Receipt, ScrollText, Settings, ShieldCheck, Tags, UserCog,
-  Users, Wand2, School, Video, ClipboardList, MessageSquare, Wallet, PartyPopper, HeartPulse, FileBadge, Clock, type LucideIcon,
+  Users, Wand2, School, Video, ClipboardList, MessageSquare, Wallet, PartyPopper, HeartPulse, FileBadge, Clock, FolderOpen, type LucideIcon,
 } from "lucide-react";
 import { getSession, ROLE_LABEL, type Role } from "@/lib/auth";
 import { DemoBanner, Logo } from "./ui";
@@ -24,6 +24,7 @@ type Item = { href: string; label: string; group?: string };
 // Icônes vectorielles (Lucide) associées aux entrées de menu
 const ICON: Record<string, LucideIcon> = {
   "/admin/suivi": HeartPulse, "/admin/documents": FileBadge, "/admin/heures": Clock,
+  "/admin/dossiers": FolderOpen, "/parent/documents": FolderOpen, "/eleve/documents": FolderOpen,
   "/admin/vie-ecole": PartyPopper, "/enseignant/vie-ecole": PartyPopper, "/parent/vie-ecole": PartyPopper, "/eleve/vie-ecole": PartyPopper,
   "/admin/bulletins": FileText, "/enseignant/bulletins": FileText, "/parent/bulletins": FileText, "/eleve/bulletins": FileText,
   "/admin/messages": MessageSquare, "/enseignant/messages": MessageSquare, "/parent/messages": MessageSquare, "/eleve/messages": MessageSquare,
@@ -61,6 +62,7 @@ const NAV: Record<Role | "super", Item[]> = {
   admin: [
     { href: "/admin", label: "Tableau de bord" },
     { group: "À traiter", href: "/admin/suivi", label: "Élèves à suivre" },
+    { href: "/admin/dossiers", label: "Dossiers incomplets" },
     { href: "/admin/documents", label: "Documents en un clic" },
     { href: "/admin/heures", label: "Heures des vacataires" },
     { group: "Établissement", href: "/admin/eleves", label: "Élèves" },
@@ -108,6 +110,7 @@ const NAV: Record<Role | "super", Item[]> = {
     { group: "Vie scolaire", href: "/parent/vie-scolaire", label: "Absences et retards" },
     { group: "École", href: "/parent/messages", label: "Messages" },
     { href: "/parent/informations", label: "Informations et agenda" },
+    { href: "/parent/documents", label: "Documents à fournir" },
     { href: "/parent/finances", label: "Frais de scolarité" },
   ],
   student: [
@@ -143,7 +146,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
     if ((dl as unknown[] | null)?.length) items0 = [items0[0], { group: "Délégué de classe", href: "/eleve/delegue", label: "Cahier de la classe" }, ...items0.slice(1)];
   }
   // Dans le supérieur, l'étudiant gère lui-même ses échanges et ses frais
-  if (space === "student" && isAdultSchool(s.active?.school_type)) items0 = [...items0, { group: "École", href: "/eleve/messages", label: "Messages" }, { href: "/eleve/finances", label: "Frais de scolarité" }];
+  if (space === "student" && isAdultSchool(s.active?.school_type)) items0 = [...items0, { group: "École", href: "/eleve/messages", label: "Messages" }, { href: "/eleve/documents", label: "Documents à fournir" }, { href: "/eleve/finances", label: "Frais de scolarité" }];
   const schoolName = space === "super" ? "Plateforme ÉcoleConnect" : s.active?.school_name ?? s.memberships.find((m) => m.role === space)?.school_name;
   const isDemo = space === "super" ? s.user.email?.endsWith("@demo.ecoleconnect.test") : (s.active?.school_code ?? s.memberships[0]?.school_code ?? "").startsWith("DEMO");
   const ms = space === "super" ? null : (s.active ?? s.memberships.find((m) => m.role === space) ?? null);
@@ -151,6 +154,9 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
   // « Vie de l'école » : la liste déroulante contient les rubriques de cet établissement, et d'aucun autre
   const life = ms ? await loadSections(s.supabase, ms.school_id) : [];
   if (space !== "admin" && !life.length) items0 = items0.filter((i) => !i.href.endsWith("/vie-ecole"));
+  // Pièces du dossier : l'entrée n'apparaît que si l'école en demande (la base ne répond qu'au responsable)
+  const docs = ms && (space === "parent" || space === "student") ? (((await s.supabase.rpc("my_documents").eq("school_id", ms.school_id)).data ?? []) as { status: string }[]) : [];
+  if (!docs.length) items0 = items0.filter((i) => !i.href.endsWith("/documents") || space === "admin");
   // L'identifiant reste affiché sur toutes les pages (un parent en a un par enfant : ils sont dans son profil)
   const { data: ids } = await s.supabase.rpc("my_login_ids");
   const loginNo = space === "parent" ? undefined : ((ids ?? []) as { login_no: string; role: string; school_id: string | null }[])
@@ -165,7 +171,8 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
     ? <img src={schoolLogo} alt="" width={size} height={size} style={{ width: size, height: size }} className="shrink-0 rounded-xl bg-white object-contain p-1" />
     : <span aria-hidden style={{ width: size, height: size }} className="grid shrink-0 place-items-center rounded-xl bg-electric text-sm font-bold text-white ring-1 ring-white/20">{initials}</span>;
   const theme = SPACE_THEME[space === "student" && isAdultSchool(ms?.school_type) ? "adult" : space];
-  const badges = await spaceBadges(s, space, ms?.school_id ?? null);
+  const missingDocs = docs.filter((d) => d.status === "manquant").length;
+  const badges: Record<string, number> = { ...await spaceBadges(s, space, ms?.school_id ?? null), "/parent/documents": missingDocs, "/eleve/documents": missingDocs };
   const shortcuts = items.slice(1).map((i) => {
     const I = ICON[i.href] ?? LayoutDashboard;
     return { href: i.href, label: i.label, icon: <I size={24} strokeWidth={1.9} aria-hidden />, badge: badges[i.href] };
