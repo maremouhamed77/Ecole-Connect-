@@ -49,12 +49,12 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ i
           <div className="absolute top-10 -right-24 h-96 w-96 rounded-full bg-crimson/20 blur-[120px]" />
         </div>
         <div className="relative mx-auto max-w-6xl px-5 text-center">
-          <p className="animate-fade-up text-xs font-bold tracking-[.25em] text-crimson uppercase">Démonstration en libre accès</p>
+          <p className="animate-fade-up text-xs font-bold tracking-[.25em] text-crimson uppercase">Démonstration</p>
           <h1 className="animate-fade-up mt-4 text-4xl leading-[1.02] font-extrabold tracking-tight uppercase sm:text-6xl lg:text-7xl">
             Entrez dans l&apos;école.<br /><span className="text-white/50">Sans compte.</span>
           </h1>
           <p className="animate-fade-up mx-auto mt-6 max-w-2xl text-lg text-white/70">
-            Choisissez un profil et découvrez ÉcoleConnect de l&apos;intérieur, comme un parent, un élève, un enseignant ou la direction.
+            Choisissez un profil : vous quittez votre compte et découvrez ÉcoleConnect de l&apos;intérieur, comme un parent, un élève, un enseignant ou la direction.
           </p>
           <div className="animate-fade-up mt-8 flex flex-wrap justify-center gap-3">
             {SPACES.map((s) => (
@@ -128,7 +128,7 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ i
         <div className="mx-auto mt-12 flex max-w-6xl flex-col items-center gap-4 px-5 text-center">
           <p className="text-white/70">Convaincu ? Mettez ÉcoleConnect en place dans votre établissement.</p>
           <div className="flex flex-wrap justify-center gap-3">
-            <Link href="/inscription/ecole" className="rounded-full bg-white px-6 py-3 font-bold text-ink transition hover:bg-white/90">Inscrire mon établissement</Link>
+            <Link href="/super-admin/etablissements" className="rounded-full bg-white px-6 py-3 font-bold text-ink transition hover:bg-white/90">Inscrire un établissement</Link>
             <Link href="/contact" className="inline-flex items-center gap-2 rounded-full px-6 py-3 font-semibold ring-1 ring-white/25 transition hover:bg-white/10">
               <CalendarDays className="size-4" /> Parler à l&apos;équipe
             </Link>

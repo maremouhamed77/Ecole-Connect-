@@ -6,12 +6,15 @@ import { BULLETIN_SELECT, MENTIONS, nbPeriods, note2, ordinal, type BulletinData
 import { fmtDate } from "@/lib/format";
 import { avgTone, PERIOD_LABEL } from "@/lib/scolarite";
 import { currentClasses } from "@/lib/school";
+import { StudentNo } from "@/components/student-no";
+import { adapt } from "@/lib/terms";
 
 export const metadata = { title: "Bulletins" };
 
 export default async function AdminBulletins({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const { supabase, schoolId } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin");
+  const tr = (x: string) => adapt(x, active.school_type);
   const [classes, { data: school }] = await Promise.all([
     currentClasses(supabase, schoolId), supabase.from("schools").select("period_type").eq("id", schoolId).single(),
   ]);
@@ -23,12 +26,12 @@ export default async function AdminBulletins({ searchParams }: { searchParams: P
     supabase.rpc("preview_bulletins", { p_class: classId, p_period: period }),
     supabase.from("bulletins").select(BULLETIN_SELECT).eq("class_id", classId).eq("period", period),
     supabase.from("bulletin_periods").select("starts_on, ends_on, published_at").eq("class_id", classId).eq("period", period).maybeSingle(),
-    supabase.from("enrollments").select("students(id, first_name, last_name)").eq("class_id", classId).eq("status", "actif"),
+    supabase.from("enrollments").select("students(id, first_name, last_name, matricule)").eq("class_id", classId).eq("status", "actif"),
   ]);
   const rowOf = new Map(((saved ?? []) as BulletinRow[]).map((b) => [b.student_id, b]));
   const published = !!state?.published_at;
   const dataOf = new Map(((live ?? []) as { student_id: string; data: BulletinData }[]).map((x) => [x.student_id, published ? rowOf.get(x.student_id)?.data ?? null : x.data]));
-  const students = ((enr ?? []).map((e) => e.students) as unknown as { id: string; first_name: string; last_name: string }[])
+  const students = ((enr ?? []).map((e) => e.students) as unknown as { id: string; first_name: string; last_name: string; matricule: string }[])
     .sort((a, b) => a.last_name.localeCompare(b.last_name) || a.first_name.localeCompare(b.first_name));
   const lines = students.flatMap((s) => dataOf.get(s.id)?.subjects ?? []);
   const missing = lines.filter((l) => !l.comment).length;
@@ -37,7 +40,7 @@ export default async function AdminBulletins({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title="Bulletins" subtitle="Moyennes et rangs calculés à partir des notes. Ajoutez l'avis du conseil, puis publiez aux familles."
+      <PageHeader title="Bulletins" subtitle={tr("Moyennes et rangs calculés à partir des notes. Ajoutez l'avis du conseil, puis publiez aux familles.")}
         actions={hasGrades ? <a href={`/bulletins/pdf?classe=${classId}&periode=${period}`} target="_blank" className="btn-secondary">{published ? "PDF de la classe" : "PDF provisoire"}</a> : undefined} />
       <form method="get" className="mb-5 flex flex-wrap items-end gap-3">
         <div><label htmlFor="classe" className="label">Classe</label>
@@ -53,13 +56,13 @@ export default async function AdminBulletins({ searchParams }: { searchParams: P
             <div className="text-sm">
               {published ? <Badge tone="green">Publiés le {fmtDate(state!.published_at)}</Badge> : <Badge tone="amber">Non publiés</Badge>}
               <p className="mt-2 text-slate-600">
-                {published ? "Les familles les voient et peuvent les télécharger. Pour corriger, rouvrez la période : ils seront masqués jusqu'à la prochaine publication."
+                {published ? tr("Les familles les voient et peuvent les télécharger. Pour corriger, rouvrez la période : ils seront masqués jusqu'à la prochaine publication.")
                   : missing ? `${missing} appréciation(s) d'enseignant manquante(s) sur ${lines.length}. Enregistrez vos saisies avant de publier.` : "Toutes les appréciations sont saisies. Enregistrez vos saisies avant de publier."}
               </p>
             </div>
             {published
-              ? <ConfirmAction key="r" action={reopenBulletins} label="Rouvrir pour corriger" confirmLabel="Masquer aux familles et rouvrir" hidden={hidden} />
-              : <ConfirmAction key="p" action={publishBulletins} label="Publier aux familles" confirmLabel="Confirmer la publication" className="btn-primary" hidden={hidden} />}
+              ? <ConfirmAction key="r" action={reopenBulletins} label="Rouvrir pour corriger" confirmLabel={tr("Masquer aux familles et rouvrir")} hidden={hidden} />
+              : <ConfirmAction key="p" action={publishBulletins} label={tr("Publier aux familles")} confirmLabel="Confirmer la publication" className="btn-primary" hidden={hidden} />}
           </section>
 
           <Form key={`${classId}-${period}-${published}`} action={saveCouncil}>
@@ -78,7 +81,7 @@ export default async function AdminBulletins({ searchParams }: { searchParams: P
                   <li key={s.id} className="card">
                     <input type="hidden" name="eleve" value={s.id} />
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-semibold text-navy">{s.last_name.toUpperCase()} {s.first_name}</p>
+                      <p className="font-semibold text-navy">{s.last_name.toUpperCase()} {s.first_name}<StudentNo value={s.matricule} /></p>
                       <p className="text-sm text-slate-500">
                         <strong className={"text-base tabular-nums " + avgTone(d?.general ?? null)}>{note2(d?.general)}</strong>/20
                         {d?.rank ? ` · ${ordinal(d.rank)} sur ${d.ranked}` : ""}{d ? ` · ${d.absences} absence(s), ${d.lates} retard(s)` : ""}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, EyeOff, LogIn, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, EyeOff, Play } from "lucide-react";
 import { FEATURE_ICON, PROFILE_ICON } from "@/components/profile-tiles";
 import { PROFILES } from "@/lib/profiles";
 
@@ -22,7 +22,7 @@ export default async function Profile({ params }: { params: Promise<{ profil: st
       <section className={"relative overflow-hidden bg-gradient-to-br text-white " + p.gradient}>
         <span aria-hidden className="absolute -right-20 -bottom-24 h-80 w-80 rounded-full bg-white/10" />
         <div className="relative mx-auto max-w-6xl px-5 pt-8 pb-12 sm:pt-12 sm:pb-16">
-          <Link href="/#explorer" className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold hover:bg-white/25"><ArrowLeft size={16} aria-hidden /> Les 4 profils</Link>
+          <Link href="/presentation#explorer" className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold hover:bg-white/25"><ArrowLeft size={16} aria-hidden /> Les 4 profils</Link>
           <div className="mt-6 flex items-center gap-4">
             <span className="grid h-16 w-16 shrink-0 place-items-center rounded-3xl bg-white/20 ring-1 ring-white/30"><I size={32} aria-hidden /></span>
             <div>
@@ -31,7 +31,6 @@ export default async function Profile({ params }: { params: Promise<{ profil: st
             </div>
           </div>
           <div className="mt-7 flex flex-wrap gap-3">
-            <Link href={p.space} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 font-bold text-night hover:bg-white/90"><LogIn size={18} aria-hidden /> {p.spaceLabel}</Link>
             <Link href="/demo" className="inline-flex items-center gap-2 rounded-full bg-black/25 px-5 py-3 font-semibold ring-1 ring-white/30 hover:bg-black/35"><Play size={18} aria-hidden /> Essayer la démo</Link>
           </div>
         </div>

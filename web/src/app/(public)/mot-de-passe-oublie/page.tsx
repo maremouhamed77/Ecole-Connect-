@@ -7,7 +7,7 @@ export const metadata = { title: "Mot de passe oublié" };
 export default function Oubli() {
   return (
     <>
-      <h1 className="text-2xl font-bold text-navy">Mot de passe oublié</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-navy">Mot de passe oublié</h1>
       <p className="mt-1 mb-6 text-sm text-slate-500">
         Saisissez l&apos;adresse e-mail de votre compte. Vous recevrez un lien pour choisir un nouveau mot de passe.
       </p>
@@ -16,9 +16,9 @@ export default function Oubli() {
         <Submit className="btn-primary w-full">Envoyer le lien</Submit>
       </Form>
       <p className="mt-6 text-sm text-slate-500">
-        Pas d&apos;adresse e-mail (élève) ? Le secrétariat peut réinitialiser votre mot de passe.
+        Pas d&apos;adresse e-mail ? Le secrétariat peut réinitialiser votre mot de passe.
       </p>
-      <Link href="/connexion" className="link mt-4 inline-block text-sm">← Retour à la connexion</Link>
+      <Link href="/" className="link mt-4 inline-block text-sm">← Retour à la connexion</Link>
     </>
   );
 }

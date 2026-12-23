@@ -6,6 +6,7 @@ import { ConfirmAction, Form, Submit } from "@/components/form";
 import { Badge, PageHeader } from "@/components/ui";
 import { fmtShort, workStatus, WORK_LABEL, WORK_TONE, type WorkRow } from "@/lib/distance";
 import { teacherContext } from "../../distance-data";
+import { StudentNo } from "@/components/student-no";
 
 export const metadata = { title: "Travaux rendus" };
 
@@ -19,11 +20,11 @@ export default async function WorkDetail({ params }: { params: Promise<{ id: str
   if (!data) notFound();
   const w = data as unknown as WorkRow;
   const [{ data: enr }, { data: subs }] = await Promise.all([
-    supabase.from("enrollments").select("students(id, first_name, last_name)").eq("class_id", w.class_id).eq("status", "actif"),
+    supabase.from("enrollments").select("students(id, first_name, last_name, matricule)").eq("class_id", w.class_id).eq("status", "actif"),
     supabase.from("submissions").select("id, student_id, body, link_url, submitted_at, feedback, feedback_at").eq("assignment_id", id),
   ]);
   const byStudent = new Map(((subs ?? []) as Sub[]).map((s) => [s.student_id, s]));
-  const students = ((enr ?? []).map((e) => e.students) as unknown as { id: string; first_name: string; last_name: string }[])
+  const students = ((enr ?? []).map((e) => e.students) as unknown as { id: string; first_name: string; last_name: string; matricule: string }[])
     .sort((a, b) => Number(byStudent.has(b.id)) - Number(byStudent.has(a.id)) || a.last_name.localeCompare(b.last_name));
 
   return (
@@ -39,7 +40,7 @@ export default async function WorkDetail({ params }: { params: Promise<{ id: str
           return (
             <li key={st.id} className="card">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold text-navy">{st.last_name.toUpperCase()} {st.first_name}</p>
+                <p className="font-semibold text-navy">{st.last_name.toUpperCase()} {st.first_name}<StudentNo value={st.matricule} /></p>
                 <div className="flex items-center gap-2 text-xs text-slate-500">
                   {s && <span>rendu le {fmtShort(s.submitted_at)}</span>}
                   {s && w.due_at && new Date(s.submitted_at) > new Date(w.due_at) && <Badge tone="red">après la date limite</Badge>}

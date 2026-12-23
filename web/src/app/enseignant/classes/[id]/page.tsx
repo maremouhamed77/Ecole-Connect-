@@ -7,7 +7,7 @@ import { fmtDate } from "@/lib/format";
 
 export default async function TeacherClass({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase, schoolId, user } = await requireRole("teacher");
+  const { supabase, schoolId, user, active } = await requireRole("teacher");
   const { data: me } = await supabase.from("teachers").select("id").eq("school_id", schoolId).eq("user_id", user.id).maybeSingle();
   if (!me) notFound();
   const { data: mine } = await supabase.from("class_subjects").select("coefficient, subjects(name), classes(name, room)").eq("class_id", id).eq("teacher_id", me.id);
@@ -32,7 +32,7 @@ export default async function TeacherClass({ params }: { params: Promise<{ id: s
           </tbody>
         </table>
       </div>
-      <DelegatesBox supabase={supabase} classId={id} students={students} />
+      <DelegatesBox supabase={supabase} classId={id} students={students} schoolType={active.school_type} />
     </>
   );
 }

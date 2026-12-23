@@ -16,46 +16,34 @@ export const NAV_SITE = [
   { href: "/contact", label: "Contact" },
 ];
 
-export const SPACES = [
-  { href: "/espaces/parent", label: "Espace parent" },
-  { href: "/espaces/eleve", label: "Espace élève" },
-  { href: "/espaces/etablissement", label: "Espace établissement" },
-];
 const NAV_TOP = NAV_SITE.filter((n) => n.href !== "/demo" && n.href !== "/a-propos");
 
-export function SiteHeader({ loggedIn }: { loggedIn: boolean }) {
+/** En-tête des pages commerciales : elles ne s'ouvrent qu'avec le compte Super Administrateur. */
+export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-night/80 text-white backdrop-blur-lg">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3">
         <div className="flex items-center gap-3">
-          <BackButton home="/" className="bg-white/10 p-2 text-white ring-1 ring-white/20 hover:bg-white/20 min-[400px]:px-3.5" labelClassName="hidden min-[400px]:inline" />
-          <Link href="/" aria-label="Accueil ÉcoleConnect"><Logo light size={34} /></Link>
+          <BackButton home="/presentation" className="bg-white/10 p-2 text-white ring-1 ring-white/20 hover:bg-white/20 min-[400px]:px-3.5" labelClassName="hidden min-[400px]:inline" />
+          <Link href="/presentation" aria-label="Accueil de la présentation"><Logo light size={34} /></Link>
         </div>
         <nav className="hidden items-center gap-6 whitespace-nowrap text-sm text-white/75 xl:flex">
-          <Link href="/" className="transition hover:text-white">Accueil</Link>
+          <Link href="/presentation" className="transition hover:text-white">Accueil</Link>
           {NAV_TOP.map((n) => <Link key={n.href} href={n.href} className="transition hover:text-white">{n.label}</Link>)}
         </nav>
         <div className="hidden items-center gap-2 whitespace-nowrap xl:flex">
-          {loggedIn ? (
-            <Link href="/espace" className="rounded-full px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 hover:bg-white/10">Mon espace</Link>
-          ) : SPACES.map((n) => (
-            <Link key={n.href} href={n.href} className="rounded-full px-3.5 py-2 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/10">{n.label}</Link>
-          ))}
-          {loggedIn && <LogoutButton className="rounded-full px-3 py-2 text-sm font-semibold text-white/80 hover:text-white" />}
-          <Link href="/demo" className="ml-1 rounded-full bg-crimson px-5 py-2.5 text-sm font-semibold shadow-lg shadow-crimson/30 transition hover:brightness-110">Essayer la démo</Link>
+          <Link href="/super-admin" className="rounded-full px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 hover:bg-white/10">Mon espace</Link>
+          <LogoutButton className="rounded-full px-3 py-2 text-sm font-semibold text-white/80 hover:text-white" />
+          <Link href="/demo" className="ml-1 rounded-full bg-crimson px-5 py-2.5 text-sm font-semibold shadow-lg shadow-crimson/30 transition hover:brightness-110">Ouvrir la démo</Link>
         </div>
         <AutoCloseDetails className="relative xl:hidden">
           <summary className="cursor-pointer list-none rounded-lg bg-white/10 px-3 py-2 text-sm">Menu</summary>
           <div className="absolute right-0 mt-2 max-h-[80dvh] w-72 overflow-y-auto rounded-2xl bg-night p-3 shadow-2xl ring-1 ring-white/10">
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">{loggedIn ? "Mon compte" : "Mon espace"}</p>
-            {loggedIn ? (
-              <Link href="/espace" className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white/10">Mon espace</Link>
-            ) : SPACES.map((n) => <Link key={n.href} href={n.href} className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white/10">{n.label}</Link>)}
-            {loggedIn && <LogoutButton className="px-3 py-2 text-sm font-semibold" />}
-            <p className="mt-2 border-t border-white/10 px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">Découvrir</p>
-            <Link href="/" className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">Accueil</Link>
+            <Link href="/super-admin" className="block rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white/10">Mon espace</Link>
+            <LogoutButton className="px-3 py-2 text-sm font-semibold" />
+            <p className="mt-2 border-t border-white/10 px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/45">Présentation</p>
+            <Link href="/presentation" className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">Accueil</Link>
             {NAV_SITE.map((n) => <Link key={n.href} href={n.href} className="block rounded-lg px-3 py-2 text-sm hover:bg-white/10">{n.label}</Link>)}
-            <Link href="/demo" className="mt-2 block rounded-full bg-crimson px-4 py-2.5 text-center text-sm font-semibold">Essayer la démo</Link>
           </div>
         </AutoCloseDetails>
       </div>
@@ -91,7 +79,6 @@ export function SiteFooter() {
           <Link href="/a-propos" className="block hover:text-white">À propos</Link>
           <Link href="/securite" className="block hover:text-white">Sécurité des données</Link>
           <Link href="/contact" className="block hover:text-white">Contact</Link>
-          <Link href="/connexion" className="block hover:text-white">Espace établissement</Link>
         </div>
       </div>
       <div className="border-t border-white/10 py-5 text-center text-xs text-white/40">© {YEAR} ÉcoleConnect · Dakar, Sénégal</div>
@@ -154,7 +141,7 @@ export function CtaBand() {
       <Glow />
       <Reveal className="relative mx-auto max-w-3xl px-5 text-center">
         <h2 className="text-3xl font-bold sm:text-4xl">Prêt à connecter votre établissement ?</h2>
-        <p className="mt-4 text-white/70">Entrez dans la démonstration en un clic, sans compte. Une question ? L&apos;équipe vous répond.</p>
+        <p className="mt-4 text-white/70">Entrez dans la démonstration en un clic. Une question ? L&apos;équipe vous répond.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link href="/demo" className="rounded-full bg-crimson px-7 py-3.5 font-semibold shadow-lg shadow-crimson/30 hover:brightness-110">Essayer la démo maintenant</Link>
           <Link href="/contact" className="rounded-full bg-white/10 px-7 py-3.5 font-semibold ring-1 ring-white/20 hover:bg-white/15">Parler à l&apos;équipe</Link>

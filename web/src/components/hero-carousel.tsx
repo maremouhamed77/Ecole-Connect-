@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useState } from "react";
 
-export type Slide = { src: string; alt: string; tag: string; caption: string };
+export type Slide = { src: string; alt: string; tag?: string; caption?: string };
 
 /** Carrousel plein cadre : les photos se succèdent en fondu avec un léger zoom. */
 export function HeroCarousel({ slides, interval = 5500 }: { slides: Slide[]; interval?: number }) {
@@ -24,13 +24,13 @@ export function HeroCarousel({ slides, interval = 5500 }: { slides: Slide[]; int
       ))}
       {/* Légende + pagination */}
       <div className="absolute top-5 right-5 z-10 flex flex-col items-end gap-4 lg:top-auto lg:right-8 lg:bottom-6 lg:w-80">
-        <div key={i} className="hidden animate-fade-up rounded-2xl bg-ink/70 p-4 text-white ring-1 ring-white/10 backdrop-blur-md lg:block">
+        {slides[i].tag && <div key={i} className="hidden animate-fade-up rounded-2xl bg-ink/70 p-4 text-white ring-1 ring-white/10 backdrop-blur-md lg:block">
           <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] text-crimson uppercase"><span className="h-px w-6 bg-crimson" />{slides[i].tag}</p>
           <p className="mt-1.5 text-sm font-medium">{slides[i].caption}</p>
-        </div>
+        </div>}
         <div className="flex items-center gap-2">
           {slides.map((s, n) => (
-            <button key={s.src} type="button" onClick={() => setI(n)} aria-label={`Photo ${n + 1} : ${s.tag}`} aria-current={n === i}
+            <button key={s.src} type="button" onClick={() => setI(n)} aria-label={`Photo ${n + 1}`} aria-current={n === i}
               className="group relative h-1.5 cursor-pointer overflow-hidden rounded-full bg-white/30 transition-all duration-300"
               style={{ width: n === i ? 44 : 14 }}>
               {n === i && <span key={i} className="absolute inset-y-0 left-0 bg-crimson" style={{ animation: paused ? "none" : `progress ${interval}ms linear forwards` }} />}

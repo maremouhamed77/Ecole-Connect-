@@ -7,7 +7,8 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], variable: "
 
 export const metadata: Metadata = {
   title: { default: "ÉcoleConnect", template: "%s · ÉcoleConnect" },
-  description: "Une école connectée, une éducation mieux suivie.",
+  description: "Accès réservé.",
+  robots: { index: false, follow: false }, // site privé : absent des moteurs de recherche
   appleWebApp: { capable: true, title: "ÉcoleConnect", statusBarStyle: "black-translucent" },
 };
 export const viewport: Viewport = { themeColor: "#05070F", width: "device-width", initialScale: 1 };

@@ -21,7 +21,7 @@ export default async function StudentFees({ params }: { params: Promise<{ eleve:
   return (
     <>
       <Link href="/admin/finances" className="link text-sm">← Finances</Link>
-      <PageHeader title={`${s.first_name} ${s.last_name.toUpperCase()}`} subtitle={`Matricule ${s.matricule}${fees.balance ? ` · ${fees.balance.class_name}` : ""}${fees.year ? ` · ${fees.year.label}` : ""}`}
+      <PageHeader title={`${s.first_name} ${s.last_name.toUpperCase()}`} subtitle={`N° d'identifiant ${s.matricule}${fees.balance ? ` · ${fees.balance.class_name}` : ""}${fees.year ? ` · ${fees.year.label}` : ""}`}
         actions={<Link href={`/admin/eleves/${s.id}`} className="btn-secondary">Fiche élève</Link>} />
       {fees.balance ? <BalanceCards b={fees.balance} /> : <div className="mb-6"><Empty>Cet élève n&apos;est inscrit dans aucune classe cette année.</Empty></div>}
       <div className="grid gap-6 *:min-w-0 xl:grid-cols-2">

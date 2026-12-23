@@ -1,21 +1,9 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, BellRing, Building2, HeartHandshake, LayoutGrid, Presentation, ShieldCheck, Tag, UserPlus, Users, CalendarDays, Check, GraduationCap, MapPin, MonitorPlay, NotebookPen, Smartphone, UserCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BellRing, Building2, HeartHandshake, LayoutGrid, Presentation, ShieldCheck, Tag, Users, CalendarDays, Check, GraduationCap, MapPin, MonitorPlay, NotebookPen, Smartphone, UserCheck } from "lucide-react";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion";
 import { SectionTitle } from "@/components/site";
-
-// Photos libres de droits (licence Unsplash : usage commercial gratuit, sans autorisation).
-// Ce sont des photos d'illustration : aucune ne montre un établissement client.
-const U = (id: string, w = 900) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=70`;
-export const PHOTOS = {
-  classe: U("photo-1632215861513-130b66fe97f4", 1200),
-  lecture: U("photo-1666281134747-caa676fc2201"),
-  eleves: U("photo-1632215863479-201029d93143"),
-  ecole: U("photo-1622884004005-772c7dcf0742"),
-  distance: U("photo-1594077810908-9ffd89d704ac"),
-  etudiant: U("photo-1694175271713-a6e2cc378980", 1400) + "&crop=faces",
-  etudiante: U("photo-1765650114706-6f71e3cc904a") + "&crop=faces&h=1100",
-};
+import { PHOTOS } from "@/lib/photos";
 
 function Photo({ src, alt, className = "", children }: { src: string; alt: string; className?: string; children?: React.ReactNode }) {
   return (
@@ -89,8 +77,7 @@ export function MobileSection() {
             ))}
           </Stagger>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/connexion" className="btn-primary rounded-full px-6 py-3"><Smartphone size={18} aria-hidden /> Se connecter</Link>
-            <Link href="/espaces" className="btn-secondary rounded-full px-6 py-3">Accéder à mon espace <ArrowRight size={16} aria-hidden /></Link>
+            <Link href="/pour-qui/parents" className="btn-primary rounded-full px-6 py-3"><Smartphone size={18} aria-hidden /> Voir l&apos;espace parent <ArrowRight size={16} aria-hidden /></Link>
           </div>
         </div>
         <Reveal y={40} className="relative mx-auto h-[540px] w-full max-w-md">
@@ -140,7 +127,6 @@ export function ExploreGrid() {
     ["/securite", "Sécurité", "Avec les preuves", ShieldCheck, "bg-ink text-white"],
     ["/tarifs", "Tarifs", "De 50 000 à 250 000 FCFA", Tag],
     ["/demo", "Démonstration", "Essayer en un clic", Presentation, "bg-crimson text-white"],
-    ["/espaces", "Mon espace", "Parent, élève ou établissement", UserPlus],
     ["/a-propos", "À propos", "Le projet ÉcoleConnect", Users],
   ];
   return (

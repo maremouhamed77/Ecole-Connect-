@@ -6,6 +6,7 @@ import { Empty, PageHeader } from "@/components/ui";
 import { classStudents } from "@/lib/class-students";
 import { EVAL_SELECT, fmtDay, fmtNum, GRADE_STATUS, type Evaluation, type Grade } from "@/lib/scolarite";
 import { teacherContext } from "../../distance-data";
+import { StudentNo } from "@/components/student-no";
 
 export const metadata = { title: "Saisie des notes" };
 
@@ -48,7 +49,7 @@ export default async function GradeEntry({ params }: { params: Promise<{ id: str
                   const g = grades.get(st.id);
                   return (
                     <tr key={st.id}>
-                      <td className="font-medium text-navy">{st.last_name.toUpperCase()} {st.first_name}</td>
+                      <td className="font-medium text-navy">{st.last_name.toUpperCase()} {st.first_name}<StudentNo value={st.matricule} /></td>
                       <td>
                         <label className="sr-only" htmlFor={`n-${st.id}`}>Note de {st.first_name} {st.last_name}</label>
                         <input id={`n-${st.id}`} name={`note_${st.id}`} inputMode="decimal" defaultValue={g?.value ?? ""} className="input py-1.5 text-right tabular-nums" placeholder="–" />

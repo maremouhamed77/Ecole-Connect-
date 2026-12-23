@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { note2, ordinal, type BulletinData } from "./bulletin";
 import { fmtDate } from "./format";
 import { PERIOD_LABEL } from "./scolarite";
+import { isAdultSchool } from "@/lib/terms";
 
 const W = 595.28, H = 841.89, M = 40; // A4 portrait
 const INK = rgb(0.06, 0.09, 0.16), GREY = rgb(0.38, 0.43, 0.52), LINE = rgb(0.8, 0.83, 0.88), SOFT = rgb(0.955, 0.965, 0.98);
@@ -38,10 +39,10 @@ function wrap(text: string, font: PDFFont, size: number, width: number, max: num
   return out;
 }
 
-export type PdfSchool = { name: string; address: string | null; city: string | null; phone: string | null; email: string | null; brand_primary: string | null; logo: { mime: string; data: string } | null };
+export type PdfSchool = { name: string; school_type: string | null; address: string | null; city: string | null; phone: string | null; email: string | null; brand_primary: string | null; logo: { mime: string; data: string } | null };
 export async function pdfSchool(supabase: SupabaseClient, schoolId: string): Promise<PdfSchool | null> {
   const [{ data: s }, { data: logo }] = await Promise.all([
-    supabase.from("schools").select("name, address, city, phone, email, brand_primary").eq("id", schoolId).maybeSingle(),
+    supabase.from("schools").select("name, school_type, address, city, phone, email, brand_primary").eq("id", schoolId).maybeSingle(),
     supabase.from("school_logos").select("mime, data").eq("school_id", schoolId).maybeSingle(),
   ]);
   return s ? { ...s, logo } : null;
@@ -112,7 +113,7 @@ function bulletin(c: Ctx, b: BulletinPdf) {
 
   page.drawRectangle({ x: M, y: y - 44, width: inner, height: 48, color: SOFT });
   text(`${b.student.last_name.toUpperCase()} ${b.student.first_name}`, M + 10, y - 13, { bold: true, size: 13 });
-  text([`Matricule ${b.student.matricule}`, b.student.birth_date ? `Naissance : ${fmtDate(b.student.birth_date)}${b.student.birth_place ? ` à ${b.student.birth_place}` : ""}` : ""].filter(Boolean).join("   ·   "), M + 10, y - 31, { size: 8.5, color: GREY });
+  text([`N° d'identifiant ${b.student.matricule}`, b.student.birth_date ? `Naissance : ${fmtDate(b.student.birth_date)}${b.student.birth_place ? ` à ${b.student.birth_place}` : ""}` : ""].filter(Boolean).join("   ·   "), M + 10, y - 31, { size: 8.5, color: GREY });
   text(`Classe : ${d.class}`, W - M - 160, y - 13, { bold: true, size: 11, align: "right", width: 150 });
   text(`Effectif : ${d.class_size}`, W - M - 160, y - 31, { size: 8.5, align: "right", width: 150, color: GREY });
   y -= 58;
@@ -166,7 +167,7 @@ function bulletin(c: Ctx, b: BulletinPdf) {
   council.forEach((l) => { text(l, M, y, { size: 9 }); y -= 12; });
   if (b.decision) { text(`Décision : ${b.decision}`, M, y - 2, { bold: true, size: 9 }); y -= 14; }
   y -= 14;
-  text("Signature du parent", M, y, { size: 8, color: GREY });
+  text(isAdultSchool(c.school.school_type) ? "Signature de l'étudiant" : "Signature du parent", M, y, { size: 8, color: GREY });
   text("Le chef d'établissement", W - M - 160, y, { size: 8, color: GREY, align: "right", width: 160 });
   footer(c, page, b.published_at ? `Publié le ${fmtDate(b.published_at)}. Absent, dispensé et non rendu ne comptent pas dans les moyennes.` : "Document provisoire, sans valeur officielle : les bulletins ne sont pas encore publiés.");
 }

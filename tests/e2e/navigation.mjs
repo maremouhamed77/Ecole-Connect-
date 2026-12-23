@@ -60,13 +60,13 @@ await t("se déconnecter d'un appareil laisse l'autre connecté", async () => {
   await visibleLogout(x).click(); await at(x, "/connexion?deconnecte=1");
   await y.waitForTimeout(500); await y.reload(); must(new URL(y.url()).pathname === "/parent", "l'autre appareil a été déconnecté");
 });
-await t("site public : bouton Retour en haut, absent de l'accueil", async () => {
-  const p = await open(true); const h = p.locator("header").getByRole("button", { name: "Retour", exact: true });
-  await p.goto(B + "/"); await p.waitForLoadState("networkidle"); must(await h.count() === 0, "Retour sur l'accueil");
+await t("présentation commerciale : bouton Retour en haut, absent de l'accueil", async () => {
+  const p = await open(true); await login(p, "superadmin");
+  const h = p.locator("header").getByRole("button", { name: "Retour", exact: true });
+  await p.goto(B + "/presentation"); await p.waitForLoadState("networkidle"); must(await h.count() === 0, "Retour sur l'accueil");
   await p.click("nav[aria-label='Navigation rapide'] a[href='/tarifs']"); await at(p, "/tarifs");
   must(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "débordement horizontal");
-  await p.screenshot({ path: `${out}/site.png` }); await h.click(); await at(p, "/");
-  await p.goto(B + "/espaces/parent"); await h.click(); await at(p, "/espaces");
+  await h.click(); await at(p, "/presentation");
 });
 await b.close();
 if (errs.length) console.log("Erreurs navigateur :", [...new Set(errs)]);

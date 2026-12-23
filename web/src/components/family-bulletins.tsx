@@ -5,6 +5,7 @@ import { BULLETIN_SELECT, note2, ordinal, type BulletinRow } from "@/lib/bulleti
 import { familyContext, type FamilyRole } from "@/lib/family-data";
 import { fmtDate } from "@/lib/format";
 import { avgTone, PERIOD_LABEL } from "@/lib/scolarite";
+import { kidName } from "@/lib/family";
 
 /** Bulletins publiés d'un élève, toutes années confondues. */
 export async function FamilyBulletins({ role, searchParams }: { role: FamilyRole; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -15,7 +16,7 @@ export async function FamilyBulletins({ role, searchParams }: { role: FamilyRole
   const rows = ((data ?? []) as BulletinRow[]).filter((b) => b.data).sort((a, b) => b.data!.year.localeCompare(a.data!.year) || b.period - a.period);
   return (
     <>
-      <PageHeader title="Bulletins" subtitle={`${kid.first_name} ${kid.last_name.toUpperCase()}${kid.className ? ` · ${kid.className}` : ""}`} />
+      <PageHeader title="Bulletins" subtitle={`${kidName(kid)}${kid.className ? ` · ${kid.className}` : ""}`} />
       <KidSwitcher kids={kids} current={kid} path={`${base}/bulletins`} />
       {!rows.length ? <Empty>Aucun bulletin publié pour le moment. Il apparaîtra ici après le conseil de classe.</Empty> : (
         <div className="space-y-4">

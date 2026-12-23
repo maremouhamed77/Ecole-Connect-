@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { generateClassAccounts, type CredState } from "@/app/admin/onboarding-actions";
 import { Submit } from "./form";
 
-export function ClassAccounts({ classes }: { classes: { id: string; name: string }[] }) {
+export function ClassAccounts({ classes, parents }: { classes: { id: string; name: string }[]; parents: boolean }) {
   const [state, action] = useActionState<CredState, FormData>(generateClassAccounts, {});
   return (
     <div>
@@ -14,7 +14,7 @@ export function ClassAccounts({ classes }: { classes: { id: string; name: string
             <option value="">— Choisir —</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
-        <label className="flex items-center gap-2 pb-3 text-sm"><input type="checkbox" name="parents" defaultChecked className="accent-navy" /> Inclure les parents rattachés</label>
+        {parents && <label className="flex items-center gap-2 pb-3 text-sm"><input type="checkbox" name="parents" defaultChecked className="accent-navy" /> Inclure les parents rattachés</label>}
         <Submit>Générer les accès</Submit>
       </form>
       {state.error && <p className="mt-3 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-800">{state.error}</p>}
@@ -35,7 +35,7 @@ export function ClassAccounts({ classes }: { classes: { id: string; name: string
               ))}
             </tbody>
           </table>
-          <p className="mt-3 text-xs text-slate-500">Connexion sur la page « Se connecter » d&apos;ÉcoleConnect. Le mot de passe peut être changé depuis « Mon profil ».</p>
+          <p className="mt-3 text-xs text-slate-500">{parents ? "L'élève" : "L'étudiant"} se connecte avec son numéro d&apos;identifiant, le même que sur ses devoirs et ses bulletins. Le mot de passe peut être changé depuis « Mon profil ».</p>
         </div>
       )}
     </div>

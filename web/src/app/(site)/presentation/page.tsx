@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, Fingerprint, Lock, Smartphone, Users } from "lucide-react";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { HeroCarousel } from "@/components/hero-carousel";
-import { PHOTOS, SenegalSchools } from "@/components/photos";
+import { SenegalSchools } from "@/components/photos";
+import { PHOTOS } from "@/lib/photos";
 import { ProfileTiles } from "@/components/profile-tiles";
 import { SectionNav } from "@/components/quick-nav";
 import { CtaBand, SectionTitle } from "@/components/site";
@@ -50,7 +51,6 @@ export default async function Home() {
                 Essayer la démo
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ink transition duration-300 group-hover:rotate-45"><ArrowUpRight size={18} aria-hidden /></span>
               </Link>
-              <Link href="/espaces" className="font-semibold text-white/85 underline decoration-crimson decoration-2 underline-offset-8 transition hover:text-white">Accéder à mon espace</Link>
             </div></div>
           </div>
           <a href="#explorer" className="absolute bottom-7 left-5 flex items-center gap-2.5 text-xs font-bold tracking-[0.22em] text-white/70 uppercase transition hover:text-white">
