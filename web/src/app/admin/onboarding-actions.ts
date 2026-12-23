@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { DEMO_BLOCKED, isDemoUser, requireRole, type ActionState } from "@/lib/auth";
 import { humanError, str, tempPassword } from "@/lib/format";
 import { classOptions, currentYear } from "@/lib/school";
-import { COEFS, ONBOARDING_STEPS, SUBJECTS, TEMPLATES } from "@/lib/templates";
+import { COEFS, ONBOARDING_STEPS, SUBJECTS, TEMPLATES, isTemplate, schoolYear, type TemplateKey } from "@/lib/templates";
 import { isAdultSchool } from "@/lib/terms";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 const admin = () => requireRole("admin");
 
@@ -42,14 +43,45 @@ export async function saveSchoolInfo(_: ActionState, f: FormData): Promise<Actio
   return { ok: true, message: "Enregistré." };
 }
 
-export async function applyStructureTemplate(_: ActionState, f: FormData): Promise<ActionState> {
-  const { supabase, schoolId } = await admin();
-  const t = TEMPLATES[str(f, "template") === "college" ? "college" : "lycee"];
+async function addStructure(supabase: SupabaseClient, schoolId: string, template: TemplateKey) {
+  const t = TEMPLATES[template];
   const { error: e1 } = await supabase.from("levels").upsert(t.levels.map(([name, sort_order]) => ({ school_id: schoolId, name, sort_order })), { onConflict: "school_id,name", ignoreDuplicates: true });
   const { error: e2 } = t.series.length
     ? await supabase.from("series").upsert(t.series.map(([code, name]) => ({ school_id: schoolId, code, name })), { onConflict: "school_id,code", ignoreDuplicates: true })
     : { error: null };
+  return e1 ?? e2;
+}
+
+/** École neuve : crée en une fois l'année scolaire en cours et les niveaux, sans toucher à ce qui existe déjà. */
+export async function setupStructure(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const [{ data: years, error: e1 }, { count, error: e2 }] = await Promise.all([
+    supabase.from("academic_years").select("id, label, is_current").eq("school_id", schoolId).order("starts_on", { ascending: false }),
+    supabase.from("levels").select("*", { count: "exact", head: true }).eq("school_id", schoolId),
+  ]);
   if (e1 || e2) return { error: humanError(e1 ?? e2) };
+  if (!count) {
+    const template = str(f, "template");
+    if (!isTemplate(template)) return { error: "Choisissez les niveaux de votre établissement.", fields: { template: "Choix obligatoire." } };
+    const error = await addStructure(supabase, schoolId, template);
+    if (error) return { error: humanError(error) };
+  }
+  if (!years?.some((y) => y.is_current)) {
+    const now = schoolYear(), known = years?.find((y) => y.label === now.label);
+    const { error } = known
+      ? await supabase.from("academic_years").update({ is_current: true }).eq("id", known.id).eq("school_id", schoolId)
+      : await supabase.from("academic_years").insert({ ...now, school_id: schoolId, is_current: true });
+    if (error) return { error: humanError(error) };
+  }
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: "C'est prêt : vous pouvez créer vos classes." };
+}
+
+export async function applyStructureTemplate(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const template = str(f, "template");
+  const error = await addStructure(supabase, schoolId, isTemplate(template) ? template : "lycee");
+  if (error) return { error: humanError(error) };
   revalidatePath("/admin/configuration");
   return { ok: true, message: "Niveaux et séries ajoutés (les éléments déjà présents sont conservés)." };
 }

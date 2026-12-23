@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { subjectColor } from "@/components/scolarite";
 import { Empty, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
@@ -10,7 +11,7 @@ export default async function AdminGrades({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const { supabase, schoolId } = await requireRole("admin");
   const classes = await currentClasses(supabase, schoolId);
-  if (!classes.length) return (<><PageHeader title="Notes" /><Empty>Créez d&apos;abord vos classes de l&apos;année en cours.</Empty></>);
+  if (!classes.length) return (<><PageHeader title="Notes" /><Empty>Créez d&apos;abord vos classes de l&apos;année en cours. <Link href="/admin/classes" className="link">Créer mes classes</Link></Empty></>);
   const classId = classes.some((c) => c.id === sp.classe) ? sp.classe! : classes[0].id;
   const { data } = await supabase.from("evaluations").select(EVAL_SELECT).eq("class_id", classId).order("eval_date", { ascending: false });
   const evals = (data ?? []) as unknown as Evaluation[];

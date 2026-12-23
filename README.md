@@ -82,6 +82,9 @@ npm run dev                               # http://127.0.0.1:3000
 cd ../tests/e2e && npm i playwright exceljs && node e2e.mjs && node journey.mjs
 ```
 
+**École neuve** : l'année en cours et les niveaux se créent en un clic depuis la page Classes (`components/setup-structure.tsx`), car la base
+interdit au Super Administrateur d'écrire dans les données d'une école. Test : `tests/e2e/ecole-neuve.mjs`.
+
 ## Comptes de démonstration (fictifs) — mot de passe `Demo2026!`
 
 | Espace | Identifiant |

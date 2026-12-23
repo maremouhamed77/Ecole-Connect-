@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { publishBulletins, reopenBulletins, saveCouncil } from "@/app/actions/bulletins";
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { Badge, Empty, PageHeader } from "@/components/ui";
@@ -18,7 +19,7 @@ export default async function AdminBulletins({ searchParams }: { searchParams: P
   const [classes, { data: school }] = await Promise.all([
     currentClasses(supabase, schoolId), supabase.from("schools").select("period_type").eq("id", schoolId).single(),
   ]);
-  if (!classes.length) return (<><PageHeader title="Bulletins" /><Empty>Créez d&apos;abord vos classes de l&apos;année en cours.</Empty></>);
+  if (!classes.length) return (<><PageHeader title="Bulletins" /><Empty>Créez d&apos;abord vos classes de l&apos;année en cours. <Link href="/admin/classes" className="link">Créer mes classes</Link></Empty></>);
   const type = school?.period_type ?? "semestre", last = nbPeriods(type);
   const classId = classes.some((c) => c.id === sp.classe) ? sp.classe! : classes[0].id;
   const period = Number(sp.periode) >= 1 && Number(sp.periode) <= last ? Number(sp.periode) : 1;

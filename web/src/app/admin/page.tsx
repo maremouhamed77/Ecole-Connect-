@@ -37,7 +37,7 @@ export default async function AdminDashboard() {
   const alerts: { tone: "amber" | "red" | "sky"; text: string; href?: string }[] = [];
   if (school?.status === "expire") alerts.push({ tone: "red", text: "Votre abonnement est arrivé à échéance. Contactez ÉcoleConnect pour le renouveler.", href: "/admin/abonnement" });
   if (school?.status === "essai") alerts.push({ tone: "amber", text: `Période d'essai jusqu'au ${fmtDate(school.trial_ends_on)}.` });
-  if (!year) alerts.push({ tone: "red", text: "Aucune année scolaire en cours n'est définie.", href: "/admin/parametres" });
+  if (!year) alerts.push({ tone: "red", text: "Aucune année scolaire en cours n'est définie.", href: "/admin/classes" });
   if (unassigned > 0) alerts.push({ tone: "amber", text: t(`${unassigned} élève(s) actif(s) sans classe pour l'année en cours.`), href: "/admin/eleves?classe=aucune" });
 
   return (

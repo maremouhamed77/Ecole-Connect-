@@ -394,9 +394,11 @@ export async function addYear(_: ActionState, f: FormData): Promise<ActionState>
   if (!s) fields.starts_on = "Date de début obligatoire.";
   if (!e || (s && e <= s)) fields.ends_on = "La fin doit être après le début.";
   if (Object.keys(fields).length) return fail(fields);
-  const { error } = await supabase.from("academic_years").insert({ school_id: schoolId, label: label!, starts_on: s!, ends_on: e! });
+  // La première année devient l'année en cours : sans elle, classes, notes et finances restent bloquées
+  const { count } = await supabase.from("academic_years").select("*", { count: "exact", head: true }).eq("school_id", schoolId).eq("is_current", true);
+  const { error } = await supabase.from("academic_years").insert({ school_id: schoolId, label: label!, starts_on: s!, ends_on: e!, is_current: count === 0 });
   if (error) return { error: humanError(error) };
-  revalidatePath("/admin/parametres");
+  revalidatePath("/admin", "layout");
   return { ok: true, message: "Année scolaire ajoutée." };
 }
 
