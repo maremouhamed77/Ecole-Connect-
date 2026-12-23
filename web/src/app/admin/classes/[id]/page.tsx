@@ -6,6 +6,7 @@ import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { Badge, PageHeader } from "@/components/ui";
 import { familyLogins } from "@/lib/accounts";
 import { requireRole } from "@/lib/auth";
+import { etape } from "@/lib/etapes";
 
 export default async function ClassPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -26,6 +27,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
     .sort((a, b) => a.last_name.localeCompare(b.last_name));
   const logins = await familyLogins(supabase, schoolId, students.map((s) => s.id));
   const totalCoef = rows.reduce((a, r) => a + Number(r.coefficient), 0);
+  const freeSubjects = (subjects ?? []).filter((s) => !rows.some((r) => r.subject_id === s.id));
   const girls = students.filter((s) => s.gender === "F").length;
 
   return (
@@ -60,18 +62,18 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
               ))}
               {!rows.length && <p className="text-sm text-slate-500">Aucune matière pour cette classe.</p>}
             </div>
-            <Form action={saveClassSubject} className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-4" resetOnSuccess>
+            <Form action={saveClassSubject} className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-4 sm:items-end" resetOnSuccess>
               <input type="hidden" name="class_id" value={id} />
-              <Field name="subject_id" label="Ajouter une matière">
+              <Field name="subject_id" label="Ajouter une matière" missing={etape("matieres", subjects)}>
                 <select id="f-subject_id" name="subject_id" className="input" defaultValue="">
-                  <option value="">— Choisir —</option>
-                  {subjects?.filter((s) => !rows.some((r) => r.subject_id === s.id)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  <option value="">{!subjects?.length ? "Aucune matière" : freeSubjects.length ? "— Choisir —" : "Toutes sont déjà ajoutées"}</option>
+                  {freeSubjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               </Field>
               <Field name="coefficient" label="Coefficient" defaultValue="1" />
-              <Field name="teacher_id" label="Enseignant">
+              <Field name="teacher_id" label="Enseignant" missing={etape("enseignants", teachers)}>
                 <select id="f-teacher_id" name="teacher_id" className="input" defaultValue="">
-                  <option value="">— Plus tard —</option>
+                  <option value="">{teachers?.length ? "— Plus tard —" : "Aucun enseignant"}</option>
                   {teachers?.map((t) => <option key={t.id} value={t.id}>{t.last_name.toUpperCase()} {t.first_name}</option>)}
                 </select>
               </Field>

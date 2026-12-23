@@ -124,6 +124,10 @@ cd ../tests/e2e && npm i playwright exceljs && node e2e.mjs && node journey.mjs
 **École neuve** : l'année en cours et les niveaux se créent en un clic depuis la page Classes (`components/setup-structure.tsx`), car la base
 interdit au Super Administrateur d'écrire dans les données d'une école. Test : `tests/e2e/ecole-neuve.mjs`.
 
+**Étape qui manque** : quand une liste de choix est vide parce qu'il faut d'abord créer autre chose (classe, matière, enseignant, élève…),
+`<Field missing={etape("classes", classes)}>` affiche un bouton « i » jaune à côté du nom du champ : pourquoi, où aller, et le lien.
+Il disparaît dès que la liste est remplie. Textes : `web/src/lib/etapes.ts`. Même test.
+
 ## Comptes de démonstration (fictifs) — mot de passe `Demo2026!`
 
 On se connecte avec l'identifiant attribué par la base (`select * from my_login_ids()` ou page Utilisateurs), pas avec ces adresses.

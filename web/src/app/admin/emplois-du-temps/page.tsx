@@ -43,7 +43,7 @@ export default async function AdminTimetable({ searchParams }: { searchParams: P
 
       <section className="card mb-6">
         <h2 className="mb-4 font-semibold text-navy">Ajouter un cours</h2>
-        {!subjects.length ? <Empty>Aucune matière n&apos;est rattachée à cette classe (fiche de la classe).</Empty> : (
+        {!subjects.length ? <Empty>Cette classe n&apos;a pas encore de matière. Ajoutez-en sur sa fiche. <Link href={`/admin/classes/${classId}`} className="link">Ouvrir la fiche de la classe</Link></Empty> : (
           <Form action={addSlot} className="grid gap-4 sm:grid-cols-3 lg:grid-cols-7" resetOnSuccess>
             <input type="hidden" name="class_id" value={classId} />
             <Field name="subject_id" label="Matière" required className="lg:col-span-2">

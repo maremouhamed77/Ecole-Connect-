@@ -75,6 +75,40 @@ await Promise.all([...[["lycee", false, "Seconde", "Seconde A"], ["superieur", t
     const r = await p.goto(`${B}/admin/${u}`); must(r.ok() && !/d.abord/.test(await main(p)), `${u} encore bloquée`);
   }
 })),
+...[["lycee", false], ["superieur", true]].map(([type, mobile]) => t(`liste vide, le bouton « i » explique l'étape qui manque (${type}, ${mobile ? "téléphone" : "ordinateur"})`, async () => {
+  const { id, pwd } = await create(await newSup(), `I${type.slice(0, 3).toUpperCase()}-${run}`, type);
+  const p = await open(mobile); await login(p, id, pwd);
+  const info = (n) => p.getByRole("button", { name: `${n} : pourquoi la liste est vide` }), fits = async (w) => must(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w} : débordement`);
+  // Fiche élève sans classe : le bouton est là, l'explication s'ouvre, se ferme, et mène à la page Classes
+  await p.goto(B + "/admin/eleves/nouveau"); must((await p.locator("#f-class_id").innerText()).trim() === "Aucune classe créée", "liste vide non expliquée");
+  await info("Classe (année en cours)").click(); await p.getByText("La classe est facultative ici").waitFor(); await fits("nouvel élève");
+  await p.screenshot({ path: `${out}/${type}-i-nouveau.png`, fullPage: true });
+  await p.fill("#f-first_name", "Awa"); await p.fill("#f-last_name", "Essai"); await p.locator("main form button[type=submit]").last().click(); await p.waitForURL(/eleves\/[0-9a-f-]{36}/);
+  const box = p.locator("section.card", { has: p.getByRole("heading", { name: "Scolarité" }) }), why = box.getByText("Créez d'abord une classe"), i = box.getByRole("button", { name: /pourquoi la liste est vide/ });
+  must(!(await why.count()), "explication ouverte d'office");
+  await box.scrollIntoViewIfNeeded(); await p.screenshot({ path: `${out}/${type}-i-ferme.png` });
+  await i.click(); await why.waitFor(); must(await i.getAttribute("aria-expanded") === "true", "aria-expanded"); await fits("fiche élève");
+  await box.scrollIntoViewIfNeeded(); await p.screenshot({ path: `${out}/${type}-i-ouvert.png` });
+  await p.evaluate(() => { document.documentElement.dataset.theme = "dark"; }); await p.screenshot({ path: `${out}/${type}-i-sombre.png` }); await p.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+  await i.click(); must(!(await why.count()), "ne se referme pas");
+  await box.getByRole("button", { name: "Affecter" }).click(); await why.waitFor(); // un envoi sans classe explique aussi
+  const sheet = p.url();
+  if (type === "lycee") { await info("Parent").click(); await p.getByText("juste à côté").waitFor(); }
+  // Mêmes explications ailleurs
+  await p.goto(B + "/admin/acces"); await info("Classe").click(); await p.getByText("Créez d'abord une classe").waitFor(); await fits("accès");
+  await p.goto(B + "/admin/configuration?etape=5"); await info("Niveau").click(); await p.getByRole("link", { name: "Ouvrir l'étape 4" }).waitFor(); await fits("configuration");
+  // On suit le lien, on crée la classe, on revient en arrière : la classe est dans la liste et le bouton a disparu
+  await p.goto(sheet); await i.click(); await box.getByRole("link", { name: "Créer une classe" }).click(); await p.waitForURL(/admin\/classes$/);
+  await p.getByRole("button", { name: "Créer l'année et les niveaux" }).click(); await p.locator("#f-level_id").waitFor();
+  await p.fill("#f-name", "Classe Essai"); await p.selectOption("#f-level_id", { index: 1 }); await p.getByRole("button", { name: "Créer la classe" }).click(); await p.waitForURL(/classes\/[0-9a-f-]{36}/);
+  // Fiche d'une classe : matières et enseignants manquants
+  await info("Ajouter une matière").click(); await p.getByRole("link", { name: "Ajouter une matière" }).waitFor();
+  await info("Enseignant").click(); await p.getByRole("link", { name: "Ajouter un enseignant" }).waitFor(); await fits("classe");
+  await p.screenshot({ path: `${out}/${type}-i-classe.png`, fullPage: true });
+  await p.goBack(); await p.waitForURL(/admin\/classes$/); await p.goBack(); await p.waitForURL(sheet);
+  await box.locator("option", { hasText: "Classe Essai" }).waitFor({ state: "attached" }); must(!(await i.count()), "bouton encore là");
+  await box.locator("#f-class_id").selectOption({ label: "Classe Essai" }); await box.getByRole("button", { name: "Affecter" }).click(); await box.getByText("Affectation enregistrée.").waitFor();
+})),
 t("année ajoutée à la main dans les paramètres : elle devient l'année en cours", async () => {
   const { id, pwd } = await create(await newSup(), `NMAN-${run}`, "lycee");
   const p = await open(); await login(p, id, pwd); await p.goto(B + "/admin/parametres");

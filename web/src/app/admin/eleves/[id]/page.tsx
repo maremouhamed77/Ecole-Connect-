@@ -9,6 +9,7 @@ import { History } from "@/components/history";
 import { StudentForm } from "@/components/student-form";
 import { Badge, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { etape } from "@/lib/etapes";
 import { fmtDate } from "@/lib/format";
 import { classOptions, currentYear } from "@/lib/school";
 import { isAdultSchool } from "@/lib/terms";
@@ -45,6 +46,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
   const logins = (await familyLogins(supabase, schoolId, [id])).get(id);
   const parentAccounts = (links ?? []).filter((l) => (l.parents as unknown as { user_id: string | null }).user_id).length;
   const linkedIds = new Set((links ?? []).map((l) => (l.parents as unknown as { id: string }).id));
+  const otherParents = (allParents ?? []).filter((p) => !linkedIds.has(p.id));
 
   return (
     <>
@@ -90,9 +92,9 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
             <h2 className="font-semibold text-navy">Scolarité</h2>
             <Form action={enrollStudent} className="mt-3 flex flex-wrap items-end gap-3">
               <input type="hidden" name="student_id" value={id} />
-              <Field name="class_id" label={`Classe ${year?.label ?? ""}`}>
+              <Field name="class_id" label={`Classe ${year?.label ?? ""}`.trim()} missing={etape("classes", classes)}>
                 <select id="f-class_id" name="class_id" className="input" defaultValue={current?.class_id ?? ""}>
-                  <option value="">— Choisir —</option>
+                  <option value="">{classes.length ? "— Choisir —" : "Aucune classe créée"}</option>
                   {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </Field>
@@ -141,10 +143,10 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
               <Form action={linkParent} className="space-y-3">
                 <h3 className="text-sm font-semibold text-slate-700">Rattacher un parent existant</h3>
                 <input type="hidden" name="student_id" value={id} />
-                <Field name="parent_id" label="Parent">
+                <Field name="parent_id" label="Parent" missing={etape("parents", otherParents)}>
                   <select id="f-parent_id" name="parent_id" className="input" defaultValue="">
-                    <option value="">— Choisir —</option>
-                    {(allParents ?? []).filter((p) => !linkedIds.has(p.id)).map((p) => (
+                    <option value="">{otherParents.length ? "— Choisir —" : "Aucun autre parent"}</option>
+                    {otherParents.map((p) => (
                       <option key={p.id} value={p.id}>{p.last_name.toUpperCase()} {p.first_name} {p.phone ? `(${p.phone})` : ""}</option>
                     ))}
                   </select>

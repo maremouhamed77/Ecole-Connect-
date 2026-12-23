@@ -1,19 +1,19 @@
 "use client";
 import { useActionState } from "react";
 import { generateClassAccounts, type CredState } from "@/app/admin/onboarding-actions";
-import { Submit } from "./form";
+import { Field, Submit } from "./form";
+import { etape } from "@/lib/etapes";
 
 export function ClassAccounts({ classes, parents }: { classes: { id: string; name: string }[]; parents: boolean }) {
   const [state, action] = useActionState<CredState, FormData>(generateClassAccounts, {});
   return (
     <div>
       <form action={action} className="flex flex-wrap items-end gap-3 print:hidden">
-        <label className="text-sm">
-          <span className="label">Classe</span>
-          <select name="class_id" className="input" defaultValue="">
-            <option value="">— Choisir —</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        <Field name="class_id" label="Classe" missing={etape("classes", classes)}>
+          <select id="f-class_id" name="class_id" className="input" defaultValue="">
+            <option value="">{classes.length ? "— Choisir —" : "Aucune classe créée"}</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-        </label>
+        </Field>
         {parents && <label className="flex items-center gap-2 pb-3 text-sm"><input type="checkbox" name="parents" defaultChecked className="accent-navy" /> Inclure les parents rattachés</label>}
         <Submit>Générer les accès</Submit>
       </form>

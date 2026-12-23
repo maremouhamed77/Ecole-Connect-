@@ -5,6 +5,7 @@ import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { History } from "@/components/history";
 import { Badge, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { etape } from "@/lib/etapes";
 import { classOptions, currentYear } from "@/lib/school";
 import { fmtNum } from "@/lib/scolarite";
 
@@ -49,7 +50,7 @@ export default async function SubjectPage({ params }: { params: Promise<{ id: st
         <div className="min-w-0 space-y-6 xl:col-span-2">
           <section className="card" aria-labelledby="professeurs">
             <h2 id="professeurs" className="font-semibold text-navy">Professeurs affectés</h2>
-            {!teachers.length ? <p className="mt-3 text-sm text-slate-500">Aucun professeur pour le moment. Choisissez-en un pour chaque classe ci-dessous.</p> : (
+            {!teachers.length ? <p className="mt-3 text-sm text-slate-500">Aucun professeur pour le moment. {staff?.length ? "Choisissez-en un pour chaque classe ci-dessous." : <Link href="/admin/enseignants/nouveau" className="link">Ajoutez d&apos;abord vos enseignants</Link>}</p> : (
               <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                 {teachers.map((t) => {
                   const mine = rows.filter((r) => r.teacher_id === t.id), h = hours(mine);
@@ -96,7 +97,7 @@ export default async function SubjectPage({ params }: { params: Promise<{ id: st
                   </select>
                 </Field>
                 <Field name="coefficient" label="Coefficient" defaultValue="1" />
-                <Field name="teacher_id" label="Professeur"><select id="f-teacher_id" name="teacher_id" className="input" defaultValue="">{options()}</select></Field>
+                <Field name="teacher_id" label="Professeur" missing={etape("enseignants", staff)}><select id="f-teacher_id" name="teacher_id" className="input" defaultValue="">{options()}</select></Field>
                 <div className="flex items-end"><Submit>Ajouter</Submit></div>
               </Form>
             )}
