@@ -41,6 +41,7 @@ t("après le bac, sans détail par matière : « étudiant »", /l'étudiant en 
 const m = ["justificatif", "rencontre", "soutien"].flatMap((k) => [false, true].map((ad) => draft(k, alert(abs), subjects, ad, "Lycée A")));
 t("messages préparés complets", m.every((x) => x && x.subject && x.body.includes("Lycée A") && !/undefined|null|NaN|vousaider/.test(x.body)));
 t("le message ne donne ni moyenne ni classement", !/\d,\d|sur 20|classe/.test(m.map((x) => x.body).join()));
+t("« d'Awa », « de Moussa »", draft("rencontre", alert(abs), subjects, false, "x").body.includes("scolarité d'Awa") && draft("rencontre", { ...alert(abs), first_name: "Moussa" }, subjects, false, "x").body.includes("scolarité de Moussa"));
 t("modèle inconnu : rien", draft("autre", alert(abs), subjects, false, "x") === null);
 t("l'exemple fictif donne des conseils", advise({ ...EXAMPLE, history: [], rules, today, adult: false }).length >= 3);
 console.log(`\nRésultat : ${ok} réussis, ${ko} échec(s)`);

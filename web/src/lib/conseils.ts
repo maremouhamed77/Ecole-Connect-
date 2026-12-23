@@ -73,14 +73,17 @@ export function advise({ alert: a, subjects, history, rules, today, adult }: { a
   return out;
 }
 
+/** « d'Awa », « de Moussa » */
+const de = (name: string) => (/^[aeiouyàâäéèêëîïôöùûü]/i.test(name) ? "d'" : "de ") + name;
+
 export type Draft = { subject: string; body: string };
 /** Message préparé pour la famille (ou l'étudiant). Rien ne part sans relecture : il s'ouvre dans « Nouveau message ». */
 export function draft(key: string | undefined, a: Alert, subjects: SubjectRow[], adult: boolean, school: string): Draft | null {
   const you = adult, name = a.first_name, end = `\n\nCordialement,\nL'administration, ${school}`;
-  if (key === "justificatif" && a.unjustified_days > 0) return { subject: you ? "Vos absences" : `Absences de ${name}`,
+  if (key === "justificatif" && a.unjustified_days > 0) return { subject: you ? "Vos absences" : `Absences ${de(name)}`,
     body: `Bonjour,\n\nAu cours des 30 derniers jours, nous avons relevé ${a.unjustified_days} jour${s(a.unjustified_days)} d'absence sans justificatif${you ? "" : ` pour ${name}`}.\n\nPouvez-vous nous en indiquer le motif, depuis la page Absences de votre espace ou en répondant à ce message ?${end}` };
   if (key === "rencontre") return { subject: you ? "Proposition de rendez-vous" : `Rendez-vous au sujet de ${name}`,
-    body: `Bonjour,\n\nNous souhaitons vous rencontrer pour faire le point ${you ? "sur votre scolarité" : `sur la scolarité de ${name}`} et voir comment ${you ? "vous " : "l'"}aider.\n\nQuels jours et quelles heures vous conviennent ?${end}` };
+    body: `Bonjour,\n\nNous souhaitons vous rencontrer pour faire le point ${you ? "sur votre scolarité" : `sur la scolarité ${de(name)}`} et voir comment ${you ? "vous " : "l'"}aider.\n\nQuels jours et quelles heures vous conviennent ?${end}` };
   const poor = weak(subjects);
   if (key === "soutien" && poor.length) return { subject: you ? "Proposition de soutien" : `Proposition de soutien pour ${name}`,
     body: `Bonjour,\n\n${you ? "Vous rencontrez" : `${name} rencontre`} des difficultés en ce moment en ${list(poor.map((x) => x.subject))}. Nous vous proposons un soutien dans ${poor.length > 1 ? "ces matières" : "cette matière"}.\n\nQu'en pensez-vous, et quels moments de la semaine conviendraient ?${end}` };
