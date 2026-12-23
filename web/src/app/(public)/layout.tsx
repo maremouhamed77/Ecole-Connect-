@@ -17,7 +17,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-sky/25 to-white/35 dark:hidden" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-login to-transparent lg:inset-y-0 lg:-right-px lg:left-auto lg:h-auto lg:w-40 lg:bg-gradient-to-l" />
       </section>
-      <section className="relative flex flex-1 flex-col items-center px-6 pt-2 pb-8 lg:justify-center lg:py-12">
+      <section className="relative flex flex-1 flex-col items-center px-6 lg:shadow-[-2px_0_0_var(--color-login)] pt-2 pb-8 lg:justify-center lg:py-12">
         <div className="w-full max-w-sm">
           <Link href="/" aria-label="ÉcoleConnect, accueil" className="mb-6 flex w-fit lg:mb-10"><Logo size={40} /></Link>
           {children}
