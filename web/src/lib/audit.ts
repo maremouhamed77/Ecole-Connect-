@@ -4,6 +4,7 @@ const ENTITY: Record<string, string> = {
   class_subjects: "Matière de classe", enrollments: "Inscription", memberships: "Accès utilisateur",
   schools: "Établissement", support_access_grants: "Accès support ÉcoleConnect",
   leads: "Demande commerciale", invoices: "Facture", support_tickets: "Ticket d'assistance", plans: "Formule",
+  life_sections: "Rubrique de la vie de l'école", life_activities: "Fiche de la vie de l'école",
   bulletin_periods: "Bulletins de classe", fee_items: "Frais de scolarité", fee_adjustments: "Remise ou supplément", fee_payments: "Paiement reçu",
 };
 const ACTION: Record<string, string> = { INSERT: "Ajout", UPDATE: "Modification", DELETE: "Suppression" };
@@ -17,6 +18,7 @@ export function describeLog(l: Log) {
     row.school_name ? String(row.school_name) :
     row.receipt_no ? `reçu ${row.receipt_no}` :
     row.label ? String(row.label) :
+    row.title ? String(row.title) :
     row.number ? String(row.number) :
     row.subject ? String(row.subject) :
     row.reason ? `motif : ${row.reason}` :

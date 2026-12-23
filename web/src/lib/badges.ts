@@ -48,9 +48,11 @@ export async function spaceBadges(s: S, space: Role | "super", schoolId: string 
       return { "/enseignant/travail-a-distance": n(r), "/enseignant/messages": await msgs };
     }
     const msgs = unread("administration");
-    const r = await db.from("attendance").select("id", { count: "exact", head: true })
-      .eq("school_id", schoolId).eq("justified", false).not("family_reason", "is", null);
-    return { "/admin/absences": n(r), "/admin/messages": await msgs };
+    const [r, ideas] = await Promise.all([
+      db.from("attendance").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("justified", false).not("family_reason", "is", null),
+      db.from("life_activities").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("status", "proposee"),
+    ]);
+    return { "/admin/absences": n(r), "/admin/vie-ecole": n(ideas), "/admin/messages": await msgs };
   } catch {
     return {};
   }
