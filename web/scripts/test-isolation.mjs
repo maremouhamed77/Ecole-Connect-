@@ -200,25 +200,23 @@ try {
   r = await a.rpc("cancel_fee_payment", { p_id: payId, p_reason: "Erreur de saisie" }); t("la direction annule avec un motif", !r.error, r.error?.message);
   r = await parentA.rpc("student_balances", { p_school: A.id }); t("un paiement annulé ne compte plus", Number(r.data?.[0]?.paid) === 0);
 
-  const start = (c, side, student, extra = {}) => c.rpc("start_conversation", { p_side: side, p_student: student, p_subject: "Question", p_body: "Bonjour", ...extra });
-  r = await start(parentA, "famille", B.student2.id); t("un parent de A n'écrit pas au sujet d'un élève de B", !!r.error);
-  r = await start(parentA, "famille", A.student.id); t("un parent n'écrit pas au sujet de l'enfant d'un autre", !!r.error);
-  r = await start(parentA, "famille", A.student2.id, { p_teacher: B.teacher.id }); t("un parent de A n'écrit pas à un enseignant de B", !!r.error);
-  r = await start(a, "administration", B.student2.id, { p_family: B.parentU.id }); t("la direction de A n'écrit pas aux parents de B", !!r.error);
-  r = await start(a, "administration", A.student2.id, { p_family: B.parentU.id }); t("ni en les rattachant à un élève de A", !!r.error);
+  const start = (c, side, to, student = null) => c.rpc("open_conversation", { p_school: A.id, p_side: side, p_to: to, p_subject: "Question", p_body: "Bonjour", p_student: student });
+  r = await start(parentA, "famille", "administration", B.student2.id); t("un parent de A n'écrit pas au sujet d'un élève de B", !!r.error);
+  r = await start(parentA, "famille", "administration", A.student.id); t("un parent n'écrit pas au sujet de l'enfant d'un autre", !!r.error);
+  r = await start(a, "administration", `parent:${B.parent.id}`, B.student2.id); t("la direction de A n'écrit pas aux parents de B", !!r.error);
+  r = await start(a, "administration", `parent:${B.parent.id}`, A.student2.id); t("ni en les rattachant à un élève de A", !!r.error);
+  r = await start(profA, "enseignant", `enseignant:${B.teacher.id}`); t("un enseignant de A n'écrit pas à un enseignant de B", !!r.error);
   r = await a.rpc("student_family_accounts", { p_student: B.student2.id }); t("les contacts des familles de B restent invisibles", !r.data?.length);
-  r = await start(parentA, "famille", A.student2.id, { p_teacher: A.teacher.id }); t("un parent écrit à l'enseignant de son enfant", !r.error, r.error?.message);
+  r = await a.rpc("message_recipients", { p_school: B.id, p_side: "administration", p_student: null }); t("ni les destinataires de B", !r.data?.length);
+  r = await start(parentA, "famille", "administration", A.student2.id); t("un parent écrit à l'administration", !r.error, r.error?.message);
   const conv = r.data;
-  r = await profA.from("messages").select("body").eq("conversation_id", conv); t("l'enseignant lit le message", r.data?.length === 1);
-  r = await profA.rpc("my_conversations", { p_school: A.id, p_side: "enseignant" }); t("et il est compté comme non lu", Number(r.data?.[0]?.unread) === 1);
-  for (const [who, c] of [["la direction de A", a], ["la direction de B", bAdmin], ["un parent de B", parentB], ["un enseignant de B", profB]]) {
+  for (const [who, c] of [["un enseignant de A", profA], ["la direction de B", bAdmin], ["un parent de B", parentB], ["un enseignant de B", profB]]) {
     r = await c.from("messages").select("id").eq("conversation_id", conv); t(`${who} ne lit pas cette conversation privée`, !r.data?.length);
   }
-  for (const [side, c] of [["administration", a], ["enseignant", profB], ["famille", parentB]]) {
+  for (const [side, c] of [["administration", bAdmin], ["enseignant", profB], ["famille", parentB], ["enseignant", profA]]) {
     r = await c.rpc("send_message", { p_conv: conv, p_side: side, p_body: "intrusion" }); t(`y répondre comme « ${side} » sans en faire partie est refusé`, !!r.error);
   }
-  r = await profA.rpc("send_message", { p_conv: conv, p_side: "enseignant", p_body: "Bonjour, avec plaisir." }); t("l'enseignant répond", !r.error, r.error?.message);
-  r = await parentA.from("messages").insert({ conversation_id: conv, sender_id: A.teacherU.id, sender_side: "ecole", sender_name: "Prof", body: "faux" }); t("se faire passer pour l'enseignant est refusé", !!r.error);
+  r = await parentA.from("messages").insert({ conversation_id: conv, sender_id: A.admin.id, sender_side: "ecole", sender_name: "Direction", body: "faux" }); t("se faire passer pour l'administration est refusé", !!r.error);
   r = await parentA.from("messages").delete().eq("conversation_id", conv).select(); t("un message envoyé ne s'efface pas", !r.data?.length);
   r = await client().rpc("my_conversations", { p_school: A.id, p_side: "administration" }); t("un visiteur non connecté n'a accès à rien", !!r.error);
 

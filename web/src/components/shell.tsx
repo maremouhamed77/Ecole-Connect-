@@ -124,6 +124,7 @@ const NAV: Record<Role | "super", Item[]> = {
     { href: "/eleve/travail-a-distance", label: "Travail à faire" },
     { href: "/eleve/cours-en-ligne", label: "Cours en ligne" },
     { group: "Vie scolaire", href: "/eleve/vie-scolaire", label: "Absences et retards" },
+    { group: "École", href: "/eleve/messages", label: "Messages" },
     { href: "/eleve/informations", label: "Informations et agenda" },
   ],
   super: [
@@ -147,8 +148,8 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
     const { data: dl } = await s.supabase.rpc("my_delegate_class_ids");
     if ((dl as unknown[] | null)?.length) items0 = [items0[0], { group: "Délégué de classe", href: "/eleve/delegue", label: "Cahier de la classe" }, ...items0.slice(1)];
   }
-  // Dans le supérieur, l'étudiant gère lui-même ses échanges et ses frais
-  if (space === "student" && isAdultSchool(s.active?.school_type)) items0 = [...items0, { group: "École", href: "/eleve/messages", label: "Messages" }, { href: "/eleve/documents", label: "Documents à fournir" }, { href: "/eleve/finances", label: "Frais de scolarité" }];
+  // Dans le supérieur, l'étudiant gère lui-même son dossier et ses frais
+  if (space === "student" && isAdultSchool(s.active?.school_type)) items0 = [...items0, { href: "/eleve/documents", label: "Documents à fournir" }, { href: "/eleve/finances", label: "Frais de scolarité" }];
   const schoolName = space === "super" ? "Plateforme ÉcoleConnect" : s.active?.school_name ?? s.memberships.find((m) => m.role === space)?.school_name;
   const isDemo = space === "super" ? s.user.email?.endsWith("@demo.ecoleconnect.test") : (s.active?.school_code ?? s.memberships[0]?.school_code ?? "").startsWith("DEMO");
   const ms = space === "super" ? null : (s.active ?? s.memberships.find((m) => m.role === space) ?? null);

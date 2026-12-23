@@ -21,6 +21,7 @@ async function login(id, mobile) {
 }
 const shot = async (p, n, fullPage = false) => { await p.waitForTimeout(700); await p.screenshot({ path: `${out}/${n}.png`, fullPage }); };
 const [admin, tel, parent, eleve, prof] = await Promise.all([login("proviseur"), login("proviseur", true), login("parent.diop", true), login("eleve.awa"), login("prof.maths")]);
+const AWA = "DEMO-LYC-0049"; // deux élèves s'appellent Awa Diop
 const card = (p, name) => p.locator("main ul.space-y-4 > li").filter({ hasText: name }).first();
 
 await t("accueil et menu : nombre de dossiers incomplets", async () => {
@@ -36,7 +37,7 @@ await t("filtre par pièce", async () => {
   const li = admin.locator("main ul.space-y-4 > li"), n = await li.count(); must(n > 0 && n === await li.filter({ hasText: "Photos d'identité" }).count(), "filtre");
 });
 await t("relancer un parent par message, une seule fois par jour", async () => {
-  await admin.goto(B + "/admin/dossiers?q=diop"); const li = card(admin, "DIOP Awa");
+  await admin.goto(B + "/admin/dossiers?q=diop"); const li = card(admin, AWA);
   await li.getByRole("button", { name: "Relancer par message" }).click(); await li.getByText("Relance envoyée pour 1 dossier").waitFor(); await li.getByText(/Dernière relance le .* par message/).waitFor();
   await shot(admin, "4-relance-envoyee");
   await li.getByRole("button", { name: "Relancer par message" }).click(); await li.getByText("Déjà relancé aujourd'hui").waitFor();
@@ -51,9 +52,9 @@ await t("relance groupée : ceux déjà relancés ne reçoivent rien", async () 
   await admin.getByRole("button", { name: "Envoyer les relances" }).click(); await admin.getByText(/déjà relancés? depuis moins de 7 jours/).waitFor();
 });
 await t("un clic sur Reçu : la pièce ne manque plus, le parent le voit", async () => {
-  await admin.goto(B + "/admin/dossiers?q=diop"); const li = card(admin, "DIOP Awa");
-  await li.getByRole("button", { name: /Extrait de naissance/ }).click(); await admin.waitForFunction(() => ![...document.querySelectorAll("main ul.space-y-4 > li")].some((x) => x.innerText.includes("DIOP Awa")));
-  await admin.goto(B + "/admin/dossiers?etat=complets&q=diop"); must(await card(admin, "DIOP Awa").getByText("Complet", { exact: true }).count(), "pas complet");
+  await admin.goto(B + "/admin/dossiers?q=diop"); const li = card(admin, AWA);
+  await li.getByRole("button", { name: /Extrait de naissance/ }).click(); await admin.waitForFunction(() => ![...document.querySelectorAll("main ul.space-y-4 > li")].some((x) => x.innerText.includes("DEMO-LYC-0049")));
+  await admin.goto(B + "/admin/dossiers?etat=complets&q=diop"); must(await card(admin, AWA).getByText("Complet", { exact: true }).count(), "pas complet");
   await parent.goto(B + "/parent/documents"); const kid = parent.getByRole("link", { name: /^Awa/ }); if (await kid.count()) await kid.click(); await parent.getByText("Le dossier est complet").waitFor();
 });
 await t("pointer une classe : seules les cases changées partent", async () => {
