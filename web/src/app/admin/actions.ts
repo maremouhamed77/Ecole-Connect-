@@ -165,6 +165,10 @@ export async function saveTeacher(_: ActionState, f: FormData): Promise<ActionSt
   const fields = validatePerson(f);
   const hired = str(f, "hired_on");
   if (hired && !DATE_RE.test(hired)) fields.hired_on = "Date invalide.";
+  const kind = str(f, "contract_kind") === "vacataire" ? "vacataire" : "permanent";
+  const rate = str(f, "hourly_rate") ? Number(str(f, "hourly_rate")) : null;
+  if (rate !== null && !(Number.isInteger(rate) && rate >= 1 && rate <= 1000000)) fields.hourly_rate = "Montant en FCFA, sans virgule.";
+  const saveContract = (teacherId: string) => supabase.from("teacher_contracts").upsert({ teacher_id: teacherId, school_id: schoolId, kind, hourly_rate_xof: rate });
   if (Object.keys(fields).length) return fail(fields);
   const row = {
     matricule: str(f, "matricule")?.toUpperCase() ?? null, first_name: str(f, "first_name")!, last_name: str(f, "last_name")!,
@@ -174,11 +178,14 @@ export async function saveTeacher(_: ActionState, f: FormData): Promise<ActionSt
   if (id) {
     const { error } = await supabase.from("teachers").update(row).eq("id", id).eq("school_id", schoolId);
     if (error) return { error: humanError(error) };
+    const { error: e2 } = await saveContract(id);
+    if (e2) return { error: "Fiche enregistrée, mais pas le contrat : " + humanError(e2) };
     revalidatePath(`/admin/enseignants/${id}`);
     return { ok: true, message: "Enseignant enregistré." };
   }
   const { data, error } = await supabase.from("teachers").insert({ ...row, school_id: schoolId }).select("id").single();
   if (error) return error.code === "23505" ? fail({ matricule: "Ce matricule existe déjà." }) : { error: humanError(error) };
+  await saveContract(data.id);
   redirect(`/admin/enseignants/${data.id}`);
 }
 

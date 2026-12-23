@@ -144,14 +144,19 @@ export async function saveRollCall(_: ActionState, f: FormData): Promise<ActionS
       rows.push({ school_id: s.active.school_id, student_id: sid, class_id: classId, kind: "retard", day, starts, minutes: m >= 1 && m <= 240 ? m : 5, recorded_by: s.user.id });
     }
   }
-  if (!rows.length) return { ok: true, message: "Appel enregistré : tous les élèves sont présents." };
   let n = 0;
   for (const r of rows) {
     const { error: e } = await s.supabase.from("attendance").insert(r);
     if (!e) n++; else if (e.code !== "23505") return { error: humanError(e) };
   }
+  // L'appel, même sans absent, constate que le cours a eu lieu (heures des vacataires)
+  const { data: seen, error: e2 } = s.active.role === "teacher"
+    ? await s.supabase.rpc("record_roll_call", { p_class: classId, p_day: day, p_starts: starts, p_ends: ends }) : { data: null, error: null };
   revalidatePath("/", "layout");
-  return { ok: true, message: `Appel enregistré : ${n} absence(s) ou retard(s) signalé(s).` };
+  const heard = e2 ? " L'heure de cours n'a pas pu être constatée : signalez-la à l'administration."
+    : seen === "a_confirmer" ? " L'administration confirmera l'heure de cours (hors emploi du temps ou appel fait un autre jour)."
+    : seen === "mois_valide" ? " Les heures de ce mois sont déjà validées : voyez l'administration si ce cours manque." : "";
+  return { ok: true, message: (rows.length ? `Appel enregistré : ${n} absence(s) ou retard(s) signalé(s).` : "Appel enregistré : tous les élèves sont présents.") + heard };
 }
 
 /** Validation par la vie scolaire (justifiée ou non, avec le motif retenu). */

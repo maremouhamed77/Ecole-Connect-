@@ -6,8 +6,8 @@ import { fmtDate } from "./format";
 import { PERIOD_LABEL } from "./scolarite";
 import { isAdultSchool } from "@/lib/terms";
 
-const W = 595.28, H = 841.89, M = 40; // A4 portrait
-const INK = rgb(0.06, 0.09, 0.16), GREY = rgb(0.38, 0.43, 0.52), LINE = rgb(0.8, 0.83, 0.88), SOFT = rgb(0.955, 0.965, 0.98);
+export const W = 595.28, H = 841.89, M = 40; // A4 portrait
+export const INK = rgb(0.06, 0.09, 0.16), GREY = rgb(0.38, 0.43, 0.52), LINE = rgb(0.8, 0.83, 0.88), SOFT = rgb(0.955, 0.965, 0.98);
 
 /** Les polices standard du PDF ne couvrent que l'alphabet occidental : les autres signes sont simplifiés. */
 export function clean(s: string | null | undefined): string {
@@ -17,7 +17,7 @@ export function clean(s: string | null | undefined): string {
       return /^[\x20-\x7e]+$/.test(base) ? base : "";
     });
 }
-function wrap(text: string, font: PDFFont, size: number, width: number, max: number): string[] {
+export function wrap(text: string, font: PDFFont, size: number, width: number, max: number): string[] {
   const out: string[] = [];
   let line = "";
   const push = (w: string) => {
@@ -48,7 +48,7 @@ export async function pdfSchool(supabase: SupabaseClient, schoolId: string): Pro
   return s ? { ...s, logo } : null;
 }
 
-async function open(school: PdfSchool) {
+export async function open(school: PdfSchool) {
   const doc = await PDFDocument.create();
   const [font, bold] = await Promise.all([doc.embedFont(StandardFonts.Helvetica), doc.embedFont(StandardFonts.HelveticaBold)]);
   let logo: PDFImage | null = null;
@@ -60,9 +60,9 @@ async function open(school: PdfSchool) {
   const brand = rgb(...([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]));
   return { doc, font, bold, logo, brand, school };
 }
-type Ctx = Awaited<ReturnType<typeof open>>;
+export type Ctx = Awaited<ReturnType<typeof open>>;
 type TextOpt = { size?: number; bold?: boolean; color?: RGB; align?: "left" | "right" | "center"; width?: number };
-function pen(c: Ctx, page: PDFPage) {
+export function pen(c: Ctx, page: PDFPage) {
   return (s: string, x: number, y: number, o: TextOpt = {}) => {
     const f = o.bold ? c.bold : c.font, size = o.size ?? 9, t = clean(s);
     const w = f.widthOfTextAtSize(t, size);
@@ -71,7 +71,7 @@ function pen(c: Ctx, page: PDFPage) {
   };
 }
 /** En-tête de l'établissement ; renvoie la hauteur où continuer. */
-function header(c: Ctx, page: PDFPage, title: string, subtitle: string) {
+export function header(c: Ctx, page: PDFPage, title: string, subtitle: string) {
   const text = pen(c, page);
   page.drawRectangle({ x: 0, y: H - 6, width: W, height: 6, color: c.brand });
   let x = M;
@@ -90,7 +90,7 @@ function header(c: Ctx, page: PDFPage, title: string, subtitle: string) {
   page.drawLine({ start: { x: M, y: H - 94 }, end: { x: W - M, y: H - 94 }, thickness: 0.8, color: LINE });
   return H - 94;
 }
-const footer = (c: Ctx, page: PDFPage, s: string) => pen(c, page)(s, M, 22, { size: 7, color: GREY });
+export const footer = (c: Ctx, page: PDFPage, s: string) => pen(c, page)(s, M, 22, { size: 7, color: GREY });
 
 export type BulletinPdf = {
   student: { first_name: string; last_name: string; matricule: string; birth_date: string | null; birth_place: string | null };

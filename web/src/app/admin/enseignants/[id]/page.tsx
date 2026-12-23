@@ -14,6 +14,7 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
   const { supabase, schoolId } = await requireRole("admin");
   const { data: t } = await supabase.from("teachers").select("*").eq("id", id).eq("school_id", schoolId).maybeSingle();
   if (!t) notFound();
+  const { data: contract } = await supabase.from("teacher_contracts").select("kind, hourly_rate_xof").eq("teacher_id", id).maybeSingle();
   const { data: cs } = await supabase.from("class_subjects").select("id, coefficient, weekly_hours, class_id, classes(name), subjects(name)").eq("teacher_id", id);
   return (
     <>
@@ -22,7 +23,7 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
         actions={t.status === "archive" ? <Badge tone="red">Archivé</Badge> : <Badge tone="green">Actif</Badge>} />
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
-          <section className="card"><h2 className="mb-4 font-semibold text-navy">Informations professionnelles</h2><TeacherForm t={t} /></section>
+          <section className="card"><h2 className="mb-4 font-semibold text-navy">Informations professionnelles</h2><TeacherForm t={t} contract={contract} /></section>
           <section className="card">
             <h2 className="font-semibold text-navy">Classes et matières affectées</h2>
             <p className="mt-1 text-sm text-slate-500">Les affectations se gèrent depuis la fiche de chaque classe.</p>
@@ -41,6 +42,13 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
           </section>
         </div>
         <div className="space-y-6">
+          {contract?.kind === "vacataire" && (
+            <section className="card space-y-3">
+              <h2 className="font-semibold text-navy">Heures de vacation</h2>
+              <p className="text-sm text-slate-600">Heures prévues et faites, puis l&apos;état du mois pour la paie.</p>
+              <Link href={`/admin/heures/${id}`} className="btn-primary">Voir ses heures</Link>
+            </section>
+          )}
           <AccountBox kind="teacher" id={id} userId={t.user_id} login={t.user_id && await staffLogin(supabase, schoolId, t.user_id, "teacher")} />
           <section className="card space-y-2">
             <h2 className="font-semibold text-navy">Statut</h2>
