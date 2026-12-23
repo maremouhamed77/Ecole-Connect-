@@ -4,7 +4,7 @@ const B = "http://localhost:3000";
 const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
 let ok = 0, ko = 0; const errs = [];
 const t = async (name, fn) => { try { await fn(); ok++; console.log("  ✓", name); } catch (e) { ko++; console.log("  ✗", name, e.message.split("\n")[0]); } };
-async function login(p, id) { await p.goto(B + espace(id)); await p.fill("#f-identifier", ident(id)); await p.fill("#f-password", "Demo2026!"); await p.click("button[type=submit]"); await p.waitForLoadState("networkidle"); }
+async function login(p, id) { await p.goto(B + espace(id)); await p.fill("#f-identifier", await ident(id)); await p.fill("#f-password", "Demo2026!"); await p.click("button[type=submit]"); await p.waitForLoadState("networkidle"); }
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
 const p = await ctx.newPage();
 p.on("pageerror", (e) => errs.push(e.message));
