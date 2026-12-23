@@ -31,26 +31,28 @@ export async function saveStudent(_: ActionState, f: FormData): Promise<ActionSt
   const id = str(f, "id");
   const fields = validatePerson(f);
   const matricule = str(f, "matricule");
-  if (!matricule) fields.matricule = "Le matricule est obligatoire.";
+  if (id && !matricule) fields.matricule = "Le numéro est obligatoire.";
   const birth = str(f, "birth_date");
   if (birth && (!DATE_RE.test(birth) || new Date(birth) > new Date())) fields.birth_date = "Date de naissance invalide.";
   const gender = str(f, "gender");
   if (gender && !["M", "F"].includes(gender)) fields.gender = "Valeur invalide.";
   if (Object.keys(fields).length) return fail(fields);
   const row = {
-    matricule: matricule!.toUpperCase(), first_name: str(f, "first_name")!, last_name: str(f, "last_name")!,
+    first_name: str(f, "first_name")!, last_name: str(f, "last_name")!,
     gender, birth_date: birth, birth_place: str(f, "birth_place"), address: str(f, "address"),
     phone: str(f, "phone"), email: str(f, "email")?.toLowerCase() ?? null,
     previous_school: str(f, "previous_school"), medical_notes: str(f, "medical_notes"),
   };
+  const TAKEN = "Ce numéro est déjà celui d'un autre élève (A-12 et A12 comptent comme le même numéro).";
   if (id) {
-    const { error } = await supabase.from("students").update(row).eq("id", id).eq("school_id", schoolId);
-    if (error) return { error: humanError(error) };
+    const { error } = await supabase.from("students").update({ ...row, matricule: matricule!.toUpperCase() }).eq("id", id).eq("school_id", schoolId);
+    if (error) return error.code === "23505" ? fail({ matricule: TAKEN }) : { error: humanError(error) };
     revalidatePath(`/admin/eleves/${id}`);
     return { ok: true, message: "Fiche élève enregistrée." };
   }
-  const { data, error } = await supabase.from("students").insert({ ...row, school_id: schoolId }).select("id").single();
-  if (error) return error.code === "23505" ? fail({ matricule: "Ce matricule existe déjà." }) : { error: humanError(error) };
+  // Sans numéro saisi, la base attribue le suivant de l'établissement.
+  const { data, error } = await supabase.from("students").insert({ ...row, matricule: matricule?.toUpperCase() ?? null, school_id: schoolId }).select("id").single();
+  if (error) return error.code === "23505" ? fail({ matricule: TAKEN }) : { error: humanError(error) };
   const classId = str(f, "class_id");
   if (classId) {
     const r = await enroll(supabase, schoolId, data.id, classId, str(f, "kind") ?? "inscription");

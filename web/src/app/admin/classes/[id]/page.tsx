@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { removeClassSubject, saveClass, saveClassSubject, setClassArchived } from "@/app/admin/actions";
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { Badge, PageHeader } from "@/components/ui";
+import { familyLogins } from "@/lib/accounts";
 import { requireRole } from "@/lib/auth";
 
 export default async function ClassPage({ params }: { params: Promise<{ id: string }> }) {
@@ -23,6 +24,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
   const rows = ((cs ?? []) as CS[]).sort((a, b) => b.coefficient - a.coefficient || a.subjects.name.localeCompare(b.subjects.name));
   const students = ((enr ?? []).map((e) => e.students) as unknown as { id: string; matricule: string; first_name: string; last_name: string; gender: string | null }[])
     .sort((a, b) => a.last_name.localeCompare(b.last_name));
+  const logins = await familyLogins(supabase, schoolId, students.map((s) => s.id));
   const totalCoef = rows.reduce((a, r) => a + Number(r.coefficient), 0);
   const girls = students.filter((s) => s.gender === "F").length;
 
@@ -78,20 +80,23 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
           </section>
 
           <section className="card">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold text-navy">Liste des élèves</h2>
-              <a href={`/admin/eleves/export?classe=${id}`} className="btn-secondary btn-sm">Exporter (Excel)</a>
+              <div className="flex flex-wrap gap-2">
+                <a href={`/admin/eleves/export?classe=${id}`} className="btn-secondary btn-sm">Exporter (Excel)</a>
+                {!c.archived && <Link href={`/admin/eleves/nouveau?classe=${id}`} className="btn-primary btn-sm">+ Ajouter</Link>}
+              </div>
             </div>
-            <table className="table mt-3">
-              <thead><tr><th>#</th><th>Matricule</th><th>Nom et prénom</th><th>Sexe</th></tr></thead>
+            <div className="overflow-x-auto"><table className="table mt-3">
+              <thead><tr><th>#</th><th>Identifiant</th><th>Nom et prénom</th><th>Sexe</th></tr></thead>
               <tbody>
                 {students.map((s, i) => (
-                  <tr key={s.id}><td>{i + 1}</td><td className="font-mono text-xs">{s.matricule}</td>
+                  <tr key={s.id}><td>{i + 1}</td><td className="whitespace-nowrap font-mono text-xs">{logins.get(s.id)?.student ?? s.matricule}</td>
                     <td><Link href={`/admin/eleves/${s.id}`} className="link">{s.last_name.toUpperCase()} {s.first_name}</Link></td><td>{s.gender ?? "—"}</td></tr>
                 ))}
-                {!students.length && <tr><td colSpan={4} className="text-slate-500">Aucun élève. Affectez des élèves depuis leur fiche ou par import Excel.</td></tr>}
+                {!students.length && <tr><td colSpan={4} className="text-slate-500">Aucun élève. Ajoutez-les ici un par un, ou par import Excel depuis la page Élèves.</td></tr>}
               </tbody>
-            </table>
+            </table></div>
           </section>
         </div>
         <div className="space-y-6">
