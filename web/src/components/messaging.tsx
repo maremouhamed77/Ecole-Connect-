@@ -21,7 +21,7 @@ const SUBTITLE: Record<Space, string> = {
   parent: "Vos échanges avec l'administration de l'établissement.",
   eleve: "Vos échanges avec l'administration et vos enseignants.",
   enseignant: "Vos échanges avec l'administration, vos collègues et vos élèves.",
-  admin: "Vos échanges avec les parents, les élèves et les enseignants.",
+  admin: "Vos échanges avec les parents/tuteurs, les élèves et les enseignants.",
 };
 /** Les espaces qui choisissent entre écrire à un élève (ou à ses parents) et écrire au personnel. */
 const picksStudent = (space: Space) => space === "admin" || space === "enseignant";
@@ -214,7 +214,7 @@ export async function NewConversation({ space, searchParams }: { space: Space; s
       <PageHeader title="Nouveau message" />
       {picksStudent(space) && (
         <nav aria-label="À qui écrire" className="mb-5 flex flex-wrap gap-2">
-          {[["", space === "admin" ? (adult ? "Un étudiant" : "Un élève ou ses parents") : (adult ? "Un étudiant" : "Un élève")], ["?a=personnel", space === "admin" ? "Un enseignant" : "L'administration ou un collègue"]].map(([q, label]) => {
+          {[["", space === "admin" ? (adult ? "Un étudiant" : "Un élève ou ses parents/tuteurs") : (adult ? "Un étudiant" : "Un élève")], ["?a=personnel", space === "admin" ? "Un enseignant" : "L'administration ou un collègue"]].map(([q, label]) => {
             const on = staff === (q !== "");
             return <Link key={label} href={`${base}/nouveau${q}`} aria-current={on ? "page" : undefined} className={on ? "btn-primary" : "btn-secondary"}>{label}</Link>;
           })}
@@ -230,7 +230,7 @@ export async function NewConversation({ space, searchParams }: { space: Space; s
             </form>
           )}
           {(!needsStudent || student) && !recipients.length && <Empty>{!student ? (staff ? "Aucun enseignant n'a encore de compte." : "Aucun dossier actif. Contactez le secrétariat.")
-            : toParents ? `Aucun parent de ${student.first_name} n'a encore de compte.` : space === "admin" && !adult ? `Ni ${student.first_name} ni ses parents n'ont encore de compte.` : `${student.first_name} n'a pas encore de compte.`} {space === "admin" && student && <Link href="/admin/acces" className="link">Créer les accès</Link>}</Empty>}
+            : toParents ? `Aucun parent/tuteur de ${student.first_name} n'a encore de compte.` : space === "admin" && !adult ? `Ni ${student.first_name} ni ses parents/tuteurs n'ont encore de compte.` : `${student.first_name} n'a pas encore de compte.`} {space === "admin" && student && <Link href="/admin/acces" className="link">Créer les accès</Link>}</Empty>}
           {recipients.length > 0 && (
             <Form key={student?.id ?? "personnel"} action={startConversation} className="card space-y-4">
               <input type="hidden" name="space" value={space} />{student && <input type="hidden" name="student_id" value={student.id} />}

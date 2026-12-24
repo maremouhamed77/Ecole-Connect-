@@ -99,7 +99,7 @@ export default async function AdminDashboard() {
         <Stat label={t("Élèves actifs")} value={students} href="/admin/eleves" />
         <Stat label="Enseignants" value={teachers} href="/admin/enseignants" tone="sky" />
         <Stat label="Classes" value={classes} href="/admin/classes" />
-        {!isAdultSchool(active.school_type) && <Stat label="Parents enregistrés" value={parents} href="/admin/parents" tone="sky" />}
+        {!isAdultSchool(active.school_type) && <Stat label="Parents/Tuteurs enregistrés" value={parents} href="/admin/parents" tone="sky" />}
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Stat label="Absences (30 jours)" value={absences} hint={toCheck ? `${toCheck} justificatif(s) à valider` : "Tout est à jour"} href="/admin/absences" tone="accent" />

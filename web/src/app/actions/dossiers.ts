@@ -75,7 +75,7 @@ export async function remindFamilies(_: ActionState, f: FormData): Promise<Actio
   const { sent, no_account, recent, complete } = total;
   const parts = [
     sent ? `Relance envoyée pour ${sent} dossier${s(sent)}.` : "Aucune relance envoyée.",
-    no_account ? `${no_account} sans compte ${adult ? "étudiant" : "parent"} : utilisez WhatsApp ou le téléphone.` : "",
+    no_account ? `${no_account} sans compte ${adult ? "étudiant" : "parent/tuteur"} : utilisez WhatsApp ou le téléphone.` : "",
     recent ? (many ? `${recent} déjà relancé${s(recent)} depuis moins de 7 jours.` : "Déjà relancé aujourd'hui.") : "",
     complete ? `${complete} déjà complet${s(complete)}.` : "",
   ].filter(Boolean).join(" ");

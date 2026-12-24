@@ -71,7 +71,7 @@ export async function FamilyHome({ role, searchParams }: Props) {
       {toJustify.length > 0 && (
         <Link href={`${base}/vie-scolaire${q}`} className="mb-5 flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200 transition hover:bg-amber-100">
           <AlertTriangle size={18} aria-hidden className="shrink-0" />
-          <span><strong>{toJustify.length} absence(s) à justifier.</strong> {canJustify ? "Indiquez le motif en ligne." : "Demandez à vos parents de la justifier."}</span>
+          <span><strong>{toJustify.length} absence(s) à justifier.</strong> {canJustify ? "Indiquez le motif en ligne." : "Demandez à vos parents/tuteurs de la justifier."}</span>
         </Link>
       )}
 

@@ -13,7 +13,7 @@
   |---|---|---|
   | Élève | `ELV-0001-0457` | code de l'établissement, numéro de l'élève |
   | Étudiant | `ETU-L-0001-0457` | cycle (L licence, M master, D doctorat, F formation pro.), code, numéro |
-  | Parent | `PAR-0001-0457` | le numéro de son enfant, avec son propre compte et son mot de passe |
+  | Parent/Tuteur | `PAR-0001-0457` | le numéro de son enfant, avec son propre compte et son mot de passe |
   | Enseignant | `PROF-0001-12` | code de l'établissement, rang |
   | Administration | `ADM-LYC-26-001` | type (LYC, COL, SUP, FOR, ECO), année d'inscription, rang ; `-2` pour le deuxième administrateur |
   | Super Administrateur | `PLT-12345` | tiré au hasard |
@@ -29,6 +29,12 @@
   n'est jamais redonné, et une école qui a ses numéros les garde. `A-12` et `A12` comptent comme le même numéro. À l'import, une ligne sans
   numéro au même nom et à la même date de naissance (ou sans date) qu'un élève connu est ignorée et signalée.
   Tests : `web/scripts/test-identifiants.mjs` (22) et `tests/e2e/identifiants.mjs` (11).
+- **Élève mineur** (migration `20261224000028_mineurs_tuteurs.sql`) : son identifiant et son mot de passe ne sont remis qu'à la demande d'un
+  parent/tuteur rattaché, enregistrée sur la fiche (qui, comment, quand ; table `student_access_requests`, inscrite au journal). Sans demande, la
+  base ne donne pas l'identifiant ELV et refuse le compte comme le nouveau mot de passe ; un compte déjà ouvert continue de fonctionner.
+  Mineur : moins de 18 ans, ou date de naissance absente. Après le bac, la règle ne s'applique pas. Le numéro de l'élève reste affiché.
+  **Lien de parenté** obligatoire à chaque rattachement (`lib/parente.ts`) ; « parent », l'ancienne valeur par défaut, s'affiche « lien à
+  préciser ». À l'écran : « Parents/Tuteurs ». Tests : `web/scripts/test-mineurs.mjs` (25) et `tests/e2e/mineurs.mjs` (10).
 - **Créer un compte** : toujours avec l'identifiant et le mot de passe provisoire remis par l'établissement. Une direction dépose une
   demande (`/nouvel-etablissement`, table `leads`) : l'établissement n'existe qu'après validation dans Super Admin > Demandes.
 - L'identifiant de l'élève est affiché sur toutes ses pages, son numéro sur ses devoirs, l'appel, les notes et les bulletins.

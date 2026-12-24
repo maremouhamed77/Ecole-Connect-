@@ -37,7 +37,7 @@ export function SenegalSchools() {
             <p className="mt-1 text-sm font-semibold">Public, privé, du primaire au supérieur.</p>
           </Photo></StaggerItem>
           <StaggerItem><Photo src={PHOTOS.eleves} alt="Des lycéens en uniforme célèbrent dans la cour" className="h-full">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-turquoise"><UserCheck size={14} aria-hidden /> Parents</p>
+            <p className="flex items-center gap-1.5 text-xs font-medium text-turquoise"><UserCheck size={14} aria-hidden /> Parents/Tuteurs</p>
             <p className="mt-1 text-sm font-semibold">Informés en temps réel de la vie de leurs enfants.</p>
           </Photo></StaggerItem>
         </Stagger>
@@ -57,7 +57,7 @@ export function SenegalSchools() {
 /** Section mobile : l'espace parent dans la poche. */
 export function MobileSection() {
   const items: [React.ElementType, string, string][] = [
-    [BellRing, "Absences et retards", "Signalés le jour même, justifiables en ligne par le parent."],
+    [BellRing, "Absences et retards", "Signalés le jour même, justifiables en ligne par le parent/tuteur."],
     [NotebookPen, "Notes et moyennes", "Chaque évaluation, la moyenne de l'élève et celle de la classe."],
     [CalendarDays, "Emploi du temps et agenda", "Les cours de la semaine, les réunions et les sorties."],
     [MonitorPlay, "Cours en ligne", "Rejoindre une classe virtuelle depuis le téléphone."],
@@ -66,7 +66,7 @@ export function MobileSection() {
     <section id="mobile" className="relative overflow-hidden bg-gradient-to-br from-sky-50 via-white to-accent-50 py-24">
       <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 lg:grid-cols-2">
         <div>
-          <SectionTitle center={false} eyebrow="Sur téléphone" title="L'école dans la poche des parents"
+          <SectionTitle center={false} eyebrow="Sur téléphone" title="L'école dans la poche des parents et tuteurs"
             subtitle="Pas d'application à installer : ÉcoleConnect s'ouvre dans le navigateur du téléphone, même avec une connexion modeste." />
           <Stagger as="ul" className="mt-8 grid gap-4 sm:grid-cols-2">
             {items.map(([I, t, d]) => (
@@ -77,13 +77,13 @@ export function MobileSection() {
             ))}
           </Stagger>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/pour-qui/parents" className="btn-primary rounded-full px-6 py-3"><Smartphone size={18} aria-hidden /> Voir l&apos;espace parent <ArrowRight size={16} aria-hidden /></Link>
+            <Link href="/pour-qui/parents" className="btn-primary rounded-full px-6 py-3"><Smartphone size={18} aria-hidden /> Voir l&apos;espace parent/tuteur <ArrowRight size={16} aria-hidden /></Link>
           </div>
         </div>
         <Reveal y={40} className="relative mx-auto h-[540px] w-full max-w-md">
           <Photo src={PHOTOS.etudiante} alt="Une étudiante travaille sur son ordinateur" className="absolute top-0 right-0 h-80 w-72 shadow-xl" />
           <div className="absolute bottom-0 left-0 w-56 rotate-[-4deg] overflow-hidden rounded-[2rem] bg-night p-2 shadow-2xl ring-1 ring-slate-300 transition duration-500 hover:rotate-0">
-            <img src="/site/parent.jpg" alt="Espace parent ÉcoleConnect sur téléphone (données de démonstration)" className="block w-full rounded-[1.6rem]" />
+            <img src="/site/parent.jpg" alt="Espace parent/tuteur ÉcoleConnect sur téléphone (données de démonstration)" className="block w-full rounded-[1.6rem]" />
           </div>
           <div className="glass absolute top-[58%] right-2 rounded-2xl bg-white/90 px-4 py-3 text-sm shadow-lg ring-slate-200">
             <p className="flex items-center gap-1.5 font-semibold text-night"><Check size={16} className="text-turquoise" aria-hidden /> Absence justifiée</p>
@@ -105,7 +105,7 @@ export function DistanceBand() {
           <SectionTitle center={false} eyebrow="Enseignement à distance" title="Les cours continuent, même hors de la classe"
             subtitle="Grève, intempéries ou révisions : l'enseignant ouvre une classe virtuelle, publie le travail à faire et récupère les copies rendues en ligne." />
           <ul className="mt-6 space-y-3 text-slate-700">
-            {["Classes virtuelles en un clic, sans compte supplémentaire", "Travail à distance avec dates limites et rendus", "Suivi par les parents depuis leur espace"].map((t) => (
+            {["Classes virtuelles en un clic, sans compte supplémentaire", "Travail à distance avec dates limites et rendus", "Suivi par les parents/tuteurs depuis leur espace"].map((t) => (
               <li key={t} className="flex items-start gap-2"><Check size={18} className="mt-0.5 shrink-0 text-turquoise" aria-hidden />{t}</li>
             ))}
           </ul>
@@ -120,7 +120,7 @@ export function DistanceBand() {
 export function ExploreGrid() {
   const tiles: [string, string, string, React.ElementType, string?][] = [
     ["/fonctionnalites", "Fonctionnalités", "Tous les modules, un par un", LayoutGrid, "lg:col-span-2 bg-electric text-white"],
-    ["/pour-qui/parents", "Parents", "Suivre ses enfants", HeartHandshake],
+    ["/pour-qui/parents", "Parents/Tuteurs", "Suivre ses enfants", HeartHandshake],
     ["/pour-qui/enseignants", "Enseignants", "Appel, notes, devoirs", NotebookPen],
     ["/pour-qui/administration", "Administration", "Piloter l'établissement", Building2],
     ["/pour-qui/eleves", "Élèves", "Son parcours au clair", GraduationCap],

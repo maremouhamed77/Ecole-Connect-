@@ -16,7 +16,7 @@ export async function DelegatesBox({ supabase, classId, students, schoolType }: 
   return (
     <section className="card mt-6">
       <h2 className="flex items-center gap-2 font-semibold text-navy"><UserCheck size={18} aria-hidden /> Délégués de classe</h2>
-      <p className="mt-1 text-sm text-slate-600">{adapt("Les délégués peuvent noter eux-mêmes les devoirs et exercices donnés en classe : toute la classe et les parents les voient aussitôt. Les enseignants peuvent les corriger ou les supprimer.", schoolType)}</p>
+      <p className="mt-1 text-sm text-slate-600">{adapt("Les délégués peuvent noter eux-mêmes les devoirs et exercices donnés en classe : toute la classe et les parents/tuteurs les voient aussitôt. Les enseignants peuvent les corriger ou les supprimer.", schoolType)}</p>
       {rows.length > 0 && (
         <ul className="mt-4 divide-y divide-slate-100">
           {rows.map((r) => {

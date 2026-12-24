@@ -29,7 +29,7 @@ export default async function Schools({ searchParams }: { searchParams: Promise<
             <Field name="name" label="Nom" required placeholder="ex. Université Professionnelle …" />
             <div className="grid grid-cols-2 gap-3">
               <Field name="code" label="Code" required placeholder="ex. UNIPRO" />
-              <Field name="school_type" label="Type" hint="Supérieur et formation pro. : sans espace parent.">
+              <Field name="school_type" label="Type" hint="Supérieur et formation pro. : sans espace parent/tuteur.">
                 <select id="f-school_type" name="school_type" className="input" defaultValue="lycee">
                   <option value="lycee">Lycée</option><option value="college">Collège</option><option value="superieur">Supérieur</option>
                   <option value="formation_pro">Formation pro.</option><option value="autre">Autre</option>

@@ -6,7 +6,9 @@ import { redirect } from "next/navigation";
 import { DEMO_BLOCKED, isDemoUser, requireRole, type ActionState } from "@/lib/auth";
 import { humanError, str, tempPassword } from "@/lib/format";
 import { CODE_HELP, CODE_RE, normName, subjectCode } from "@/lib/matieres";
+import { CHANNELS, readRelation } from "@/lib/parente";
 import { isAdultSchool } from "@/lib/terms";
+import { todayDakar } from "@/lib/distance";
 
 const admin = () => requireRole("admin");
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -103,7 +105,7 @@ export async function deleteStudent(_: ActionState, f: FormData): Promise<Action
 }
 
 // ------------------------------------------------------------------ Parents
-const NO_PARENT = "Après le bac, il n'y a pas d'espace parent : l'étudiant gère lui-même son dossier.";
+const NO_PARENT = "Après le bac, il n'y a pas d'espace parent/tuteur : l'étudiant gère lui-même son dossier.";
 const civ = (f: FormData) => (["M", "Mme"].includes(str(f, "civility") ?? "") ? str(f, "civility") : null);
 
 export async function saveParent(_: ActionState, f: FormData): Promise<ActionState> {
@@ -111,6 +113,9 @@ export async function saveParent(_: ActionState, f: FormData): Promise<ActionSta
   if (isAdultSchool(active.school_type)) return { error: NO_PARENT };
   const id = str(f, "id");
   const fields = validatePerson(f);
+  const studentId = id ? null : str(f, "student_id");
+  const rel = studentId ? readRelation(f) : null;
+  if (rel && "fields" in rel) Object.assign(fields, rel.fields);
   if (!str(f, "phone") && !str(f, "email")) fields.phone = "Indiquez au moins un téléphone ou un e-mail.";
   if (Object.keys(fields).length) return fail(fields);
   const row = {
@@ -121,18 +126,17 @@ export async function saveParent(_: ActionState, f: FormData): Promise<ActionSta
     const { error } = await supabase.from("parents").update(row).eq("id", id).eq("school_id", schoolId);
     if (error) return { error: humanError(error) };
     revalidatePath(`/admin/parents/${id}`);
-    return { ok: true, message: "Parent enregistré." };
+    return { ok: true, message: "Parent/Tuteur enregistré." };
   }
   const { data, error } = await supabase.from("parents").insert({ ...row, school_id: schoolId }).select("id").single();
   if (error) return { error: humanError(error) };
-  const studentId = str(f, "student_id");
-  if (studentId) {
+  if (studentId && rel && "value" in rel) {
     const { error: e2 } = await supabase.from("student_parents").insert({
-      student_id: studentId, parent_id: data.id, relationship: str(f, "relationship") ?? "parent",
+      student_id: studentId, parent_id: data.id, relationship: rel.value,
     });
     if (e2) return { error: humanError(e2) };
     revalidatePath(`/admin/eleves/${studentId}`);
-    return { ok: true, message: "Parent ajouté et rattaché à l'élève." };
+    return { ok: true, message: "Parent/Tuteur ajouté et rattaché à l'élève." };
   }
   redirect(`/admin/parents/${data.id}`);
 }
@@ -142,13 +146,51 @@ export async function linkParent(_: ActionState, f: FormData): Promise<ActionSta
   if (isAdultSchool(active.school_type)) return { error: NO_PARENT };
   const studentId = str(f, "student_id")!;
   const parentId = str(f, "parent_id");
-  if (!parentId) return fail({ parent_id: "Choisissez un parent." });
+  const rel = readRelation(f);
+  const fields: Record<string, string> = "fields" in rel ? rel.fields : {};
+  if (!parentId) fields.parent_id = "Choisissez un parent/tuteur.";
+  if (!parentId || "fields" in rel) return fail(fields);
   const { error } = await supabase.from("student_parents").insert({
-    student_id: studentId, parent_id: parentId, relationship: str(f, "relationship") ?? "parent",
+    student_id: studentId, parent_id: parentId, relationship: rel.value,
   });
   if (error) return { error: humanError(error) };
   revalidatePath(`/admin/eleves/${studentId}`);
-  return { ok: true, message: "Parent rattaché." };
+  return { ok: true, message: "Parent/Tuteur rattaché." };
+}
+
+export async function setRelation(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase } = await admin();
+  const studentId = str(f, "student_id")!, parentId = str(f, "parent_id")!, rel = readRelation(f);
+  if ("fields" in rel) return fail(rel.fields);
+  const { data, error } = await supabase.from("student_parents").update({ relationship: rel.value }).eq("student_id", studentId).eq("parent_id", parentId).select("student_id");
+  if (error) return { error: humanError(error) };
+  if (!data.length) return { error: "Lien introuvable." };
+  revalidatePath(`/admin/eleves/${studentId}`);
+  revalidatePath(`/admin/parents/${parentId}`);
+  return { ok: true, message: "Lien de parenté enregistré." };
+}
+
+/** Élève mineur : demande d'un parent/tuteur, sans laquelle la base ne donne ni identifiant ni compte. */
+export async function recordAccessRequest(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const studentId = str(f, "student_id")!, parentId = str(f, "requested_by"), channel = str(f, "channel") ?? "", day = str(f, "requested_on") ?? "";
+  const fields: Record<string, string> = {};
+  if (!parentId) fields.requested_by = "Choisissez le parent/tuteur qui fait la demande.";
+  if (!CHANNELS.includes(channel)) fields.channel = "Valeur invalide.";
+  if (!DATE_RE.test(day) || Number.isNaN(Date.parse(day)) || day > todayDakar()) fields.requested_on = "Date invalide, ou dans le futur.";
+  if (Object.keys(fields).length) return fail(fields);
+  const { error } = await supabase.from("student_access_requests").insert({ school_id: schoolId, student_id: studentId, parent_id: parentId, channel, requested_on: day });
+  if (error) return { error: error.code === "23505" ? "Une demande est déjà enregistrée pour cet élève." : humanError(error) };
+  revalidatePath(`/admin/eleves/${studentId}`);
+  return { ok: true, message: "Demande enregistrée." };
+}
+
+export async function cancelAccessRequest(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const { error } = await supabase.from("student_access_requests").delete().eq("id", str(f, "id")!).eq("school_id", schoolId);
+  if (error) return { error: humanError(error) };
+  revalidatePath(`/admin/eleves/${str(f, "student_id")}`);
+  return { ok: true, message: "Demande annulée." };
 }
 
 export async function unlinkParent(_: ActionState, f: FormData): Promise<ActionState> {
@@ -226,8 +268,10 @@ export async function createAccount(_: ActionState, f: FormData): Promise<Action
   const { data: person } = await supabase.from(table).select("*").eq("id", id).eq("school_id", schoolId).single();
   if (!person) return { error: "Fiche introuvable." };
   if (person.user_id) return { error: "Cette personne a déjà un compte." };
+  if (kind === "student" && !(await familyLogins(supabase, schoolId, [id])).get(id)?.student)
+    return { error: "Élève mineur : enregistrez d'abord la demande d'un parent/tuteur." };
   if (kind === "parent" && !(await parentLogin(supabase, schoolId, id)))
-    return { error: "Rattachez d'abord un enfant à ce parent : il se connecte avec le numéro de son enfant." };
+    return { error: "Rattachez d'abord un enfant à ce parent/tuteur : il se connecte avec le numéro de son enfant." };
 
   const fullName = `${person.first_name} ${person.last_name}`;
   const username = await freeUsername(supabase, kind === "student" ? slug(person.matricule) : slug(`${person.first_name}.${person.last_name}`));

@@ -8,6 +8,7 @@ import { Field, Form, Submit } from "@/components/form";
 import { History } from "@/components/history";
 import { PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { isKnownRelation } from "@/lib/parente";
 
 export default async function ParentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -18,8 +19,8 @@ export default async function ParentPage({ params }: { params: Promise<{ id: str
   const kids = (p.student_parents ?? []) as { relationship: string; students: { id: string; first_name: string; last_name: string; matricule: string } }[];
   return (
     <>
-      <Link href="/admin/parents" className="link text-sm">← Parents</Link>
-      <PageHeader title={`${p.first_name} ${p.last_name.toUpperCase()}`} subtitle="Parent / tuteur" />
+      <Link href="/admin/parents" className="link text-sm">← Parents/Tuteurs</Link>
+      <PageHeader title={`${p.first_name} ${p.last_name.toUpperCase()}`} subtitle="Parent/Tuteur" />
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           <section className="card">
@@ -38,7 +39,7 @@ export default async function ParentPage({ params }: { params: Promise<{ id: str
               {kids.map((k) => (
                 <li key={k.students.id} className="py-1">
                   <Link href={`/admin/eleves/${k.students.id}`} className="link">{k.students.first_name} {k.students.last_name.toUpperCase()}</Link>
-                  <span className="text-slate-500"> · {k.students.matricule} · {k.relationship}</span>
+                  <span className="text-slate-500"> · {k.students.matricule} · {isKnownRelation(k.relationship) ? k.relationship : "lien à préciser sur la fiche de l'élève"}</span>
                 </li>
               ))}
               {!kids.length && <li className="text-slate-500">Aucun. Rattachez un enfant depuis la fiche de l&apos;élève.</li>}

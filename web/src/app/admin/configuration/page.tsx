@@ -63,7 +63,7 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
         {step === 1 && (
           <Form action={saveSchoolInfo} className="grid gap-4 sm:grid-cols-2">
             <Field name="name" label="Nom officiel" required defaultValue={school.name} className="sm:col-span-2" />
-            <Field name="school_type" label="Type" hint="Enseignement supérieur et formation professionnelle : pas d'espace parent.">
+            <Field name="school_type" label="Type" hint="Enseignement supérieur et formation professionnelle : pas d'espace parent/tuteur.">
               <select id="f-school_type" name="school_type" defaultValue={school.school_type} className="input">
                 <option value="college">Collège</option><option value="lycee">Lycée</option><option value="superieur">Enseignement supérieur</option><option value="formation_pro">Formation professionnelle</option><option value="autre">Autre</option>
               </select>
@@ -204,9 +204,9 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
               </Form>
             </div>
             <div className="rounded-xl bg-sky-50 p-4 text-sm">
-              <h3 className="font-semibold text-navy">{tr("Enseignants, élèves et parents")}</h3>
+              <h3 className="font-semibold text-navy">{tr("Enseignants, élèves et parents/tuteurs")}</h3>
               <p className="mt-2 text-slate-600">Générez les identifiants classe par classe et imprimez la fiche à distribuer.</p>
-              <Link href="/admin/acces" className="btn-primary btn-sm mt-3">{tr("Générer les accès élèves et parents")}</Link>
+              <Link href="/admin/acces" className="btn-primary btn-sm mt-3">{tr("Générer les accès élèves et parents/tuteurs")}</Link>
               <p className="mt-3 text-slate-600">Les comptes enseignants se créent depuis chaque <Link className="link" href="/admin/enseignants">fiche enseignant</Link>.</p>
             </div>
           </div>

@@ -170,7 +170,7 @@ export async function saveSection(_: ActionState, f: FormData): Promise<ActionSt
   if (!title || title.length < 3 || title.length > 60) fields.title = "Indiquez un nom (de 3 à 60 caractères).";
   if ((intro ?? "").length > 300) fields.intro = "Texte trop long (300 caractères au plus).";
   if (!audience.length) fields.audience = "Choisissez au moins un public.";
-  if (kind === "sortie" && !adult && !audience.includes("parent")) fields.audience = "Les parents doivent voir cette rubrique : ce sont eux qui inscrivent.";
+  if (kind === "sortie" && !adult && !audience.includes("parent")) fields.audience = "Les parents/tuteurs doivent voir cette rubrique : ce sont eux qui inscrivent.";
   if (!id && !KINDS.includes(kind)) fields.kind = "Choisissez le fonctionnement.";
   if (Object.keys(fields).length) return fail(fields);
   if (id) {

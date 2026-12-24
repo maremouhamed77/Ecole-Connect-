@@ -241,7 +241,7 @@ function Join({ c, section, i, mine, full, closed, pairs }: { c: Ctx; section: S
       </div>
     );
   }
-  if (byParent) return <p className={box + " text-slate-500"}>Un parent vous inscrit depuis son espace.</p>;
+  if (byParent) return <p className={box + " text-slate-500"}>Un parent/tuteur vous inscrit depuis son espace.</p>;
   if (closed || full) return <p className={box + " text-slate-500"}>{closed ? "Les inscriptions sont terminées." : "Il n'y a plus de place."}</p>;
   const button = (label: string, role = "participant", cls = "btn-primary") => (
     <Form action={participate} className="flex-1">

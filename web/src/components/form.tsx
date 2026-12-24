@@ -92,8 +92,10 @@ function MissingStep({ id, step }: { id: string; step: Etape }) {
 }
 
 export function Field({
-  name, label, type = "text", required, defaultValue, placeholder, hint, autoComplete, autoCapitalize, children, className, missing,
+  name, label, id: fieldId, type = "text", required, defaultValue, placeholder, hint, autoComplete, autoCapitalize, children, className, missing,
 }: {
+  /** À donner quand deux formulaires de la page ont le même champ. */
+  id?: string;
   name: string; label: string; type?: string; required?: boolean; defaultValue?: string | number | null;
   placeholder?: string; hint?: string; autoComplete?: string; autoCapitalize?: string; children?: React.ReactNode; className?: string;
   /** Liste vide parce qu'une étape préalable manque : un bouton « i » à côté du nom l'explique (voir lib/etapes.ts). */
@@ -102,7 +104,7 @@ export function Field({
   const state = useContext(Ctx);
   const [help, setHelp] = useState(false);
   const err = state.fields?.[name];
-  const id = `f-${name}`;
+  const id = fieldId ?? `f-${name}`;
   const input = {
     id, name, required, placeholder, autoComplete, autoCapitalize,
     defaultValue: defaultValue ?? undefined,

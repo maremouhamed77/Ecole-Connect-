@@ -147,7 +147,7 @@ export async function quickAddTeacher(_: ActionState, f: FormData): Promise<Acti
 }
 
 export type Credential = { name: string; role: string; login: string; password: string | null; note?: string };
-export type CredState = ActionState & { creds?: Credential[]; className?: string };
+export type CredState = ActionState & { creds?: Credential[]; className?: string; withheld?: { id: string; name: string }[] };
 
 function slug(s: string) {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "");
@@ -170,7 +170,7 @@ export async function generateClassAccounts(_: CredState, f: FormData): Promise<
   const { data: enr } = await supabase.from("enrollments")
     .select("students(id, matricule, first_name, last_name, email, user_id, student_parents(parents(id, first_name, last_name, email, user_id)))")
     .eq("class_id", classId).eq("status", "actif");
-  const creds: Credential[] = [];
+  const creds: Credential[] = [], withheld: { id: string; name: string }[] = [];
   const ids = await familyLogins(supabase, schoolId, (enr ?? []).map((e) => (e.students as unknown as { id: string }).id));
 
   async function ensure(kind: "student" | "parent", p: { id: string; first_name: string; last_name: string; email: string | null; user_id: string | null; matricule: string }, studentId = p.id) {
@@ -183,23 +183,24 @@ export async function generateClassAccounts(_: CredState, f: FormData): Promise<
     if ("error" in res) { creds.push({ name: `${p.first_name} ${p.last_name}`, role: kind, login: "—", password: null, note: "Échec : " + res.error }); return; }
     const userId = res.userId;
     const password = res.created ? pwd : null;
-    const login = ids.get(studentId)?.[kind] ?? ""; // le même numéro pour l'élève et ses parents, chacun avec son mot de passe
+    const login = ids.get(studentId)?.[kind] ?? ""; // le même numéro pour l'élève et ses parents/tuteurs, chacun avec son mot de passe
     await supabase.from("memberships").upsert({ school_id: schoolId, user_id: userId, role: kind, active: true }, { onConflict: "school_id,user_id,role" });
     await supabase.from(kind === "student" ? "students" : "parents").update({ user_id: userId }).eq("id", p.id);
-    creds.push({ name: `${p.first_name} ${p.last_name.toUpperCase()}`, role: kind === "student" ? (adult ? "Étudiant" : "Élève") : "Parent", login, password,
+    creds.push({ name: `${p.first_name} ${p.last_name.toUpperCase()}`, role: kind === "student" ? (adult ? "Étudiant" : "Élève") : "Parent/Tuteur", login, password,
       note: password ? undefined : "Compte existant rattaché (mot de passe inchangé)" });
   }
 
   type P = { id: string; first_name: string; last_name: string; email: string | null; user_id: string | null };
   for (const e of enr ?? []) {
     const s = e.students as unknown as P & { matricule: string; student_parents: { parents: P }[] };
-    await ensure("student", s);
+    if (ids.get(s.id)?.student) await ensure("student", s);
+    else if (!s.user_id) withheld.push({ id: s.id, name: `${s.last_name.toUpperCase()} ${s.first_name}` }); // mineur, sans demande d'un parent/tuteur
     if (withParents) for (const sp of s.student_parents ?? []) await ensure("parent", { ...sp.parents, matricule: s.matricule }, s.id);
   }
   const failed = creds.filter((c) => c.login === "—").length;
   return {
-    ok: true, className: cls.name, creds,
-    message: creds.length ? `${creds.length - failed} accès créé(s) pour ${cls.name}${failed ? `, ${failed} en échec (voir la fiche)` : ""}.` : `Tous les ${adult ? "étudiants" : "élèves"}${withParents ? " et parents" : ""} de ${cls.name} ont déjà un accès.`,
+    ok: true, className: cls.name, creds, withheld,
+    message: creds.length ? `${creds.length - failed} accès créé(s) pour ${cls.name}${failed ? `, ${failed} en échec (voir la fiche)` : ""}.` : withheld.length ? "Aucun nouvel accès à créer." : `Tous les ${adult ? "étudiants" : "élèves"}${withParents ? " et parents/tuteurs" : ""} de ${cls.name} ont déjà un accès.`,
   };
 }
 

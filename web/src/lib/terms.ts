@@ -6,9 +6,9 @@ export const isAdultSchool = (schoolType?: string | null) => schoolType === "sup
 
 // Phrases qui citent les parents, sans objet après le bac. L'ordre compte : des plus longues aux plus courtes.
 const NO_PARENT: [RegExp, string][] = [
-  [/, parents et élèves/g, " et élèves"], [/élèves, parents et/g, "élèves et"],
-  [/Élèves et parents/g, "Élèves"], [/élèves et parents/g, "élèves"], [/Parents et élèves/g, "Élèves"],
-  [/ et les parents/g, ""], [/ et parents/g, ""], [/parents-professeurs/g, "de rentrée"],
+  [/, parents\/tuteurs et élèves/g, " et élèves"], [/élèves, parents\/tuteurs et/g, "élèves et"],
+  [/Élèves et parents\/tuteurs/g, "Élèves"], [/élèves et parents\/tuteurs/g, "élèves"], [/Parents\/Tuteurs et élèves/g, "Élèves"],
+  [/ et les parents\/tuteurs/g, ""], [/ et parents\/tuteurs/g, ""], [/parents-professeurs/g, "de rentrée"],
   [/les familles sont informées/g, "les élèves sont informés"], [/Les familles/g, "Les élèves"],
   [/Motif de la famille/g, "Motif de l'élève"], [/par la famille/g, "par l'élève"], [/Familles/g, "Élèves"], [/familles/g, "élèves"],
 ];

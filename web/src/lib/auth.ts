@@ -23,7 +23,7 @@ export type Membership = {
 export const ROLE_LABEL: Record<Role, string> = {
   admin: "Administration",
   teacher: "Enseignant",
-  parent: "Parent",
+  parent: "Parent/Tuteur",
   student: "Élève",
 };
 export const ROLE_HOME: Record<Role, string> = {

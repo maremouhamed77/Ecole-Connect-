@@ -7,7 +7,7 @@ export const metadata = { title: "Démonstration", description: "Essayez les qua
 
 const SPACES = [
   {
-    role: "parent", tour: "parent", title: "Parent", icon: Users, ring: "from-crimson to-orange-400",
+    role: "parent", tour: "parent", title: "Parent/Tuteur", icon: Users, ring: "from-crimson to-orange-400",
     who: "Mamadou Diop, papa d'Awa et Moussa (fictif)",
     desc: "Notes et moyennes de ses enfants, absences à justifier, emploi du temps, informations de l'école.",
     shots: [["notes", "Notes"], ["absences", "Absences"], ["edt", "Emploi du temps"]],
@@ -54,7 +54,7 @@ export default async function Demo({ searchParams }: { searchParams: Promise<{ i
             Entrez dans l&apos;école.<br /><span className="text-white/50">Sans compte.</span>
           </h1>
           <p className="animate-fade-up mx-auto mt-6 max-w-2xl text-lg text-white/70">
-            Choisissez un profil : vous quittez votre compte et découvrez ÉcoleConnect de l&apos;intérieur, comme un parent, un élève, un enseignant ou la direction.
+            Choisissez un profil : vous quittez votre compte et découvrez ÉcoleConnect de l&apos;intérieur, comme un parent/tuteur, un élève, un enseignant ou la direction.
           </p>
           <div className="animate-fade-up mt-8 flex flex-wrap justify-center gap-3">
             {SPACES.map((s) => (

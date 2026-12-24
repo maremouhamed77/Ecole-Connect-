@@ -21,7 +21,8 @@ async function login(mobile) {
 const [admin, tel] = await Promise.all([login(), login(true)]);
 const shot = async (p, n, fullPage = false) => { await p.waitForTimeout(700); await p.screenshot({ path: `${out}/${n}.png`, fullPage }); };
 const FICHE = /eleves\/[0-9a-f-]{36}/, save = (p) => p.locator("main form button[type=submit]").last().click();
-const ids = async (p) => { const x = await p.locator('section[aria-label="Identifiants de connexion"]').innerText(); return [x.match(/ELV-\d{4}-(\S+)/)?.[1], x.match(/PAR-\d{4}-(\S+)/)?.[1]]; };
+// Élève mineur : son identifiant n'apparaît pas (voir mineurs.mjs), son numéro et l'identifiant du parent/tuteur oui
+const ids = async (p) => { const x = await p.locator("main").innerText(); must(!/ELV-\d/.test(x), "identifiant d'un mineur affiché"); return [x.match(/N° (\S+) ·/)?.[1], x.match(/PAR-\d{4}-(\S+)/)?.[1]]; };
 let first, classe, fiche;
 
 await t("depuis une classe : ajouter un élève, classe déjà choisie, numéro facultatif", async () => {
@@ -29,15 +30,15 @@ await t("depuis une classe : ajouter un élève, classe déjà choisie, numéro 
   classe = admin.url().split("/").pop(); await admin.getByRole("link", { name: "+ Ajouter", exact: true }).click(); await admin.waitForSelector("#f-class_id");
   must(await admin.inputValue("#f-class_id") === classe, "classe non choisie"); await admin.fill("#f-first_name", "Fatou"); await admin.fill("#f-last_name", "Essai" + run); await shot(admin, "1-ajout");
 });
-await t("la fiche montre les deux identifiants dès l'ajout", async () => {
+await t("la fiche montre le numéro et l'identifiant du parent/tuteur dès l'ajout", async () => {
   await save(admin); await admin.waitForURL(FICHE); fiche = admin.url().split("?")[0]; const [e, p] = await ids(admin); must(e && e === p, `${e} / ${p}`); first = Number(e); must(first > 0, e); await shot(admin, "2-fiche");
 });
 await t("élève suivant de la même classe : numéro suivant", async () => {
   await admin.getByRole("link", { name: "En ajouter un autre dans la même classe" }).click(); await admin.waitForURL(/nouveau/); must(await admin.inputValue("#f-class_id") === classe, "classe");
   await admin.fill("#f-first_name", "Moussa"); await admin.fill("#f-last_name", "Essai" + run); await save(admin); await admin.waitForURL(FICHE); must(Number((await ids(admin))[0]) === first + 1, "suite");
 });
-await t("la liste de la classe affiche les identifiants", async () => {
-  await admin.goto(B + "/admin/classes/" + classe); must(new RegExp(`ELV-\\d{4}-0*${first}\\b`).test(await admin.locator("main").innerText()), "absent"); await shot(admin, "3-classe", true);
+await t("la liste de la classe affiche les numéros", async () => {
+  await admin.goto(B + "/admin/classes/" + classe); must(new RegExp(`\\b0*${first}\\b`).test(await admin.locator("main").innerText()), "absent"); await shot(admin, "3-classe", true);
 });
 await t("numéro déjà pris, écrit autrement : refusé sur le champ", async () => {
   const n = `T-${run}`; for (const [m, wait] of [[n, FICHE], [n.replace("-", " "), null]]) {
@@ -45,9 +46,9 @@ await t("numéro déjà pris, écrit autrement : refusé sur le champ", async ()
     if (wait) await admin.waitForURL(wait); else await admin.getByText("est déjà celui d'un autre élève").waitFor();
   }
 });
-await t("parent rattaché : son identifiant s'affiche avant la création du compte", async () => {
-  await admin.goto(fiche); const f = admin.locator("form").filter({ hasText: "Ajouter un nouveau parent" }); await f.locator("[name=first_name]").fill("Aminata"); await f.locator("[name=phone]").fill("+221 77 000 00 09");
-  await f.getByRole("button", { name: "Ajouter le parent" }).click(); await f.getByText("Parent ajouté").waitFor(); await admin.reload();
+await t("parent/tuteur rattaché : son identifiant s'affiche avant la création du compte", async () => {
+  await admin.goto(fiche); const f = admin.locator("form").filter({ hasText: "Ajouter un nouveau parent/tuteur" }); await f.locator("[name=first_name]").fill("Aminata"); await f.locator("[name=phone]").fill("+221 77 000 00 09"); await f.locator("[name=relationship]").selectOption("mère");
+  await f.getByRole("button", { name: "Ajouter le parent/tuteur" }).click(); await f.getByText("Parent/Tuteur ajouté").waitFor(); await admin.reload();
   await admin.getByRole("link", { name: /^Aminata ESSAI/ }).click(); await admin.waitForURL(/parents\/[0-9a-f-]{36}/); must(new RegExp(`PAR-\\d{4}-0*${first}\\b`).test(await admin.locator("main").innerText()), "absent");
 });
 const upload = async (rows) => {

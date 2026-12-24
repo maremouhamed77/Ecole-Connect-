@@ -16,7 +16,7 @@ export default async function LifeSectionsAdmin({ searchParams }: { searchParams
   const edit = sections.find((s) => s.id === modifier);
   const custom = (kind: string) => ["activites", "sortie", "parrainage"].includes(kind);
   const adult = isAdultSchool(active.school_type);
-  const publics = ([["student", "Élèves"], ["parent", "Parents"], ["teacher", "Enseignants"]] as [Audience, string][]).filter(([k]) => !(adult && k === "parent"))
+  const publics = ([["student", "Élèves"], ["parent", "Parents/Tuteurs"], ["teacher", "Enseignants"]] as [Audience, string][]).filter(([k]) => !(adult && k === "parent"))
     .map(([k, l]) => [k, adapt(l, active.school_type)] as const);
   const seenBy = (a: Audience[]) => publics.every(([k]) => a.includes(k)) ? null : publics.filter(([k]) => a.includes(k)).map(([, l]) => l).join(", ");
   return (
@@ -67,7 +67,7 @@ export default async function LifeSectionsAdmin({ searchParams }: { searchParams
               <Field name="kind" label="Fonctionnement">
                 <select id="f-kind" name="kind" className="input" defaultValue="activites">
                   <option value="activites">{adapt("Activités : les élèves s'inscrivent", active.school_type)}</option>
-                  <option value="sortie">{isAdultSchool(active.school_type) ? "Voyages : les étudiants s'inscrivent" : "Sorties : un parent inscrit l'élève"}</option>
+                  <option value="sortie">{isAdultSchool(active.school_type) ? "Voyages : les étudiants s'inscrivent" : "Sorties : un parent/tuteur inscrit l'élève"}</option>
                   <option value="parrainage">Entraide : vous formez des binômes</option>
                 </select>
               </Field>

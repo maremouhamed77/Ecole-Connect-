@@ -1,6 +1,6 @@
 // Libellés lisibles pour le journal d'activité
 const ENTITY: Record<string, string> = {
-  students: "Élève", teachers: "Enseignant", parents: "Parent", classes: "Classe", subjects: "Matière",
+  students: "Élève", teachers: "Enseignant", parents: "Parent/Tuteur", student_access_requests: "Demande d'identifiant élève", classes: "Classe", subjects: "Matière",
   class_subjects: "Matière de classe", enrollments: "Inscription", memberships: "Accès utilisateur",
   schools: "Établissement", support_access_grants: "Accès support ÉcoleConnect",
   leads: "Demande commerciale", invoices: "Facture", support_tickets: "Ticket d'assistance", plans: "Formule",
@@ -16,6 +16,7 @@ export function describeLog(l: Log) {
   const row = l.details?.apres ?? l.details?.avant ?? {};
   const label =
     row.first_name ? `${row.first_name} ${row.last_name}` :
+    row.requester ? String(row.requester) :
     row.name ? String(row.name) :
     row.school_name ? String(row.school_name) :
     row.receipt_no ? `reçu ${row.receipt_no}` :
