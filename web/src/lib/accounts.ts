@@ -39,11 +39,11 @@ export async function staffLogin(db: DB, schoolId: string, userId: string, role:
 
 /**
  * Identifiants des élèves et de leurs parents, construits par la base : ELV-0001-0457, ETU-L-0001-0457 (L, M, D ou F selon le
- * niveau de la classe) et PAR-0001-0457.
+ * niveau de la classe) et PAR-0001-0457. Élève mineur sans demande d'un parent/tuteur : `student` est null.
  */
 export async function familyLogins(db: DB, schoolId: string, students: string[]) {
   const { data } = await db.rpc("family_login_ids", { p_school: schoolId, p_students: students });
-  return new Map(((data ?? []) as { student_id: string; student_no: string; parent_no: string }[]).map((x) => [x.student_id, { student: x.student_no, parent: x.parent_no }]));
+  return new Map(((data ?? []) as { student_id: string; student_no: string | null; parent_no: string }[]).map((x) => [x.student_id, { student: x.student_no, parent: x.parent_no }]));
 }
 
 /** Identifiant d'un parent : le numéro de n'importe lequel de ses enfants. */

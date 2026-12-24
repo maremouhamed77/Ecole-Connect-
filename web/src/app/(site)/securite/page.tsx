@@ -11,7 +11,7 @@ const SQL_ELEVES = `-- Qui peut lire une fiche élève ? (règle appliquée par 
 create policy students_read on public.students for select using (
   public.is_school_admin(school_id)          -- l'administration de SON établissement
   or id in (select public.my_taught_student_ids())  -- l'enseignant : ses élèves
-  or id in (select public.my_family_student_ids())  -- le parent : ses enfants
+  or id in (select public.my_family_student_ids())  -- le parent/tuteur : ses enfants
 );`;
 const SQL_JOURNAL = `-- Journal : lecture seule pour l'administration de l'établissement.
 -- Aucune règle n'autorise la modification ni la suppression.
@@ -24,8 +24,8 @@ create trigger audit after insert or update or delete on public.students
 
 const ROLES: [string, string[], string[]][] = [
   ["Administration", ["Toutes les données de son établissement", "Le journal d'activité"], ["Les données d'un autre établissement", "La modification de son abonnement"]],
-  ["Enseignant", ["Les élèves de ses classes", "Les notes et l'appel de ses cours"], ["Les élèves des autres classes", "Les fiches des parents", "La modification des fiches élèves"]],
-  ["Parent", ["Ses enfants uniquement", "Leurs notes, absences et emplois du temps"], ["Les autres élèves, même de la même classe", "Les notes individuelles des camarades", "Le journal d'activité"]],
+  ["Enseignant", ["Les élèves de ses classes", "Les notes et l'appel de ses cours"], ["Les élèves des autres classes", "Les fiches des parents/tuteurs", "La modification des fiches élèves"]],
+  ["Parent/Tuteur", ["Ses enfants uniquement", "Leurs notes, absences et emplois du temps"], ["Les autres élèves, même de la même classe", "Les notes individuelles des camarades", "Le journal d'activité"]],
   ["Élève", ["Son propre dossier", "Son emploi du temps et ses notes"], ["Le dossier d'un autre élève", "La modification de ses notes ou de son inscription"]],
 ];
 
@@ -34,7 +34,7 @@ const TESTS = [
   "L'administration d'un établissement ne voit aucun élève d'un autre établissement",
   "Impossible d'ajouter un élève dans un autre établissement",
   "Un enseignant voit seulement les élèves de ses classes",
-  "Un parent voit exactement ses 2 enfants, et rien d'autre",
+  "Un parent/tuteur voit exactement ses 2 enfants, et rien d'autre",
   "Un élève ne voit que son propre dossier",
   "Personne ne peut se donner le rôle d'administrateur",
   "Le journal d'activité ne peut pas être effacé",
@@ -83,13 +83,13 @@ export default function Security() {
           <Code>{SQL_ELEVES}</Code>
         </Proof>
         <Proof title="tests automatiques">
-          <p>Avant chaque mise en ligne, plus de 80 vérifications se connectent avec de vrais comptes de test (deux établissements, un parent, un enseignant, un élève…) et contrôlent ce que chacun peut voir. Extraits :</p>
+          <p>Avant chaque mise en ligne, plus de 80 vérifications se connectent avec de vrais comptes de test (deux établissements, un parent/tuteur, un enseignant, un élève…) et contrôlent ce que chacun peut voir. Extraits :</p>
           <ul className="mt-3 space-y-1.5">{TESTS.slice(0, 3).map((t) => <li key={t} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-turquoise" aria-hidden />{t}</li>)}</ul>
         </Proof>
       </Block>
 
       <Block alt id="roles" icon={KeyRound} eyebrow="Rôles et permissions" title="Chacun voit ce qui le concerne, rien de plus"
-        intro="Les droits sont attribués par rôle et par lien réel : un parent est rattaché à ses enfants, un enseignant à ses classes. Personne ne peut changer son propre rôle.">
+        intro="Les droits sont attribués par rôle et par lien réel : un parent/tuteur est rattaché à ses enfants, un enseignant à ses classes. Personne ne peut changer son propre rôle.">
         <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-4">
           {ROLES.map(([r, yes, no]) => (
             <div key={r} className="rounded-2xl bg-white p-5 ring-1 ring-slate-200">
@@ -102,7 +102,7 @@ export default function Security() {
           ))}
         </div>
         <Proof title="les moyennes de classe sans fuite">
-          <p>Un parent voit la moyenne, la note la plus basse et la plus haute de la classe pour chaque devoir, calculées par la base. Les notes individuelles des camarades ne quittent jamais le serveur.</p>
+          <p>Un parent/tuteur voit la moyenne, la note la plus basse et la plus haute de la classe pour chaque devoir, calculées par la base. Les notes individuelles des camarades ne quittent jamais le serveur.</p>
         </Proof>
         <Proof title="tests automatiques">
           <ul className="space-y-1.5">{TESTS.slice(3, 7).map((t) => <li key={t} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-turquoise" aria-hidden />{t}</li>)}</ul>
@@ -153,7 +153,7 @@ export default function Security() {
             <div>
               <p className="flex items-center gap-2 text-sm font-semibold tracking-wider text-crimson uppercase"><Fingerprint size={18} aria-hidden /> Vérifiez par vous-même</p>
               <h2 className="mt-3 text-3xl font-bold">Essayez de voir ce que vous ne devriez pas voir</h2>
-              <p className="mt-3 text-white/70">Connectez-vous à la démonstration en tant que parent : vous ne verrez que les deux enfants de ce parent, jamais les autres élèves de la classe. Faites de même avec le compte enseignant ou élève.</p>
+              <p className="mt-3 text-white/70">Connectez-vous à la démonstration en tant que parent/tuteur : vous ne verrez que les deux enfants de ce parent/tuteur, jamais les autres élèves de la classe. Faites de même avec le compte enseignant ou élève.</p>
             </div>
             <div className="flex flex-col gap-3">
               <Link href="/demo" className="inline-flex items-center justify-center gap-2 rounded-full bg-crimson px-6 py-3.5 font-semibold transition hover:brightness-110">Ouvrir la démonstration <ArrowRight size={18} aria-hidden /></Link>

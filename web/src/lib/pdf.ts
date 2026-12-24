@@ -167,7 +167,7 @@ function bulletin(c: Ctx, b: BulletinPdf) {
   council.forEach((l) => { text(l, M, y, { size: 9 }); y -= 12; });
   if (b.decision) { text(`Décision : ${b.decision}`, M, y - 2, { bold: true, size: 9 }); y -= 14; }
   y -= 14;
-  text(isAdultSchool(c.school.school_type) ? "Signature de l'étudiant" : "Signature du parent", M, y, { size: 8, color: GREY });
+  text(isAdultSchool(c.school.school_type) ? "Signature de l'étudiant" : "Signature du parent/tuteur", M, y, { size: 8, color: GREY });
   text("Le chef d'établissement", W - M - 160, y, { size: 8, color: GREY, align: "right", width: 160 });
   footer(c, page, b.published_at ? `Publié le ${fmtDate(b.published_at)}. Absent, dispensé et non rendu ne comptent pas dans les moyennes.` : "Document provisoire, sans valeur officielle : les bulletins ne sont pas encore publiés.");
 }

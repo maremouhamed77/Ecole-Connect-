@@ -43,6 +43,7 @@ try {
   t("25 ajouts simultanés : 25 numéros différents, aucun échec", many.every((r) => !r.error) && new Set(many.map((r) => r.data.matricule)).size === 25, many.find((r) => r.error)?.error);
 
   const s = must(await A.add(), "ajout");
+  must(await A.c.from("students").update({ birth_date: "2000-01-01" }).eq("id", s.id), "majeur"); // élèves mineurs : voir test-mineurs.mjs
   const [ids] = must(await A.c.rpc("family_login_ids", { p_school: A.id, p_students: [s.id] }), "identifiants");
   t("identifiants élève et parent prêts dès l'ajout", ids.student_no === `ELV-${A.code}-${s.matricule}` && ids.parent_no === `PAR-${A.code}-${s.matricule}`, ids);
   const e = must(await U.add(), "ajout"), [eid] = must(await U.c.rpc("family_login_ids", { p_school: U.id, p_students: [e.id] }), "identifiants");

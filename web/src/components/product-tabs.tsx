@@ -5,7 +5,7 @@ import { AnimatePresence, m } from "./motion";
 const TABS = [
   { key: "admin", label: "Administration", src: "/site/admin.jpg", text: "Effectifs, classes, alertes et dernières activités de l'établissement." },
   { key: "enseignant", label: "Enseignant", src: "/site/enseignant.jpg", text: "Ses classes, ses matières et ses listes d'élèves." },
-  { key: "parent", label: "Parent", src: "/site/parent.jpg", text: "Tous ses enfants, leur classe, leurs matières et leurs enseignants.", mobile: true },
+  { key: "parent", label: "Parent/Tuteur", src: "/site/parent.jpg", text: "Tous ses enfants, leur classe, leurs matières et leurs enseignants.", mobile: true },
   { key: "eleve", label: "Élève", src: "/site/eleve.jpg", text: "Son parcours scolaire, clair et en lecture seule.", mobile: true },
 ];
 

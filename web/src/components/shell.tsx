@@ -69,7 +69,7 @@ const NAV: Record<Role | "super", Item[]> = {
     { href: "/admin/heures", label: "Heures des vacataires" },
     { group: "Établissement", href: "/admin/eleves", label: "Élèves" },
     { href: "/admin/enseignants", label: "Enseignants" },
-    { href: "/admin/parents", label: "Parents" },
+    { href: "/admin/parents", label: "Parents/Tuteurs" },
     { href: "/admin/classes", label: "Classes" },
     { href: "/admin/matieres", label: "Matières" },
     { group: "Vie scolaire", href: "/admin/emplois-du-temps", label: "Emplois du temps" },
@@ -84,7 +84,7 @@ const NAV: Record<Role | "super", Item[]> = {
     { group: "À distance", href: "/admin/cours-en-ligne", label: "Cours en ligne" },
     { href: "/admin/travail-a-distance", label: "Travail à distance" },
     { group: "Administration", href: "/admin/configuration", label: "Assistant de configuration" },
-    { href: "/admin/acces", label: "Accès élèves et parents" },
+    { href: "/admin/acces", label: "Accès élèves et parents/tuteurs" },
     { href: "/admin/utilisateurs", label: "Équipe administrative" },
     { href: "/admin/parametres", label: "Paramètres" },
     { href: "/admin/journal", label: "Journal d'activité" },
@@ -154,7 +154,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
   const schoolName = space === "super" ? "Plateforme ÉcoleConnect" : s.active?.school_name ?? s.memberships.find((m) => m.role === space)?.school_name;
   const isDemo = space === "super" ? s.user.email?.endsWith("@demo.ecoleconnect.test") : (s.active?.school_code ?? s.memberships[0]?.school_code ?? "").startsWith("DEMO");
   const ms = space === "super" ? null : (s.active ?? s.memberships.find((m) => m.role === space) ?? null);
-  if (space === "admin" && isAdultSchool(ms?.school_type)) items0 = items0.filter((i) => i.href !== "/admin/parents"); // pas de parents après le bac
+  if (space === "admin" && isAdultSchool(ms?.school_type)) items0 = items0.filter((i) => i.href !== "/admin/parents"); // pas de parents/tuteurs après le bac
   // « Vie de l'école » : la liste déroulante contient les rubriques de cet établissement, et d'aucun autre
   const life = ms ? await loadSections(s.supabase, ms.school_id) : [];
   if (space !== "admin" && !life.length) items0 = items0.filter((i) => !i.href.endsWith("/vie-ecole"));

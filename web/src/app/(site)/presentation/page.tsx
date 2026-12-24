@@ -24,7 +24,7 @@ export default async function Home() {
             { src: PHOTOS.etudiant, alt: "Un étudiant avec son ordinateur portable", tag: "Étudiants", caption: "Notes, cours en ligne et devoirs, depuis le téléphone ou l'ordinateur." },
             { src: PHOTOS.classe, alt: "Une enseignante lit avec ses élèves", tag: "Enseignants", caption: "L'appel et les notes en quelques clics, sans cahier." },
             { src: PHOTOS.lecture, alt: "Des élèves lisent ensemble leurs manuels", tag: "Élèves", caption: "L'emploi du temps et le travail à faire toujours à portée de main." },
-            { src: PHOTOS.eleves, alt: "Des lycéens en uniforme dans la cour", tag: "Parents", caption: "Absences, notes et informations de l'école en temps réel." },
+            { src: PHOTOS.eleves, alt: "Des lycéens en uniforme dans la cour", tag: "Parents/Tuteurs", caption: "Absences, notes et informations de l'école en temps réel." },
             { src: PHOTOS.ecole, alt: "Mur peint d'une école au Sénégal", tag: "Établissements", caption: "Public ou privé, du primaire au supérieur, partout au Sénégal." },
           ]} />
           {/* Fondus vers le noir : lisibilité du texte */}
@@ -44,7 +44,7 @@ export default async function Home() {
               L&apos;école<br />de demain<br /><span className="text-white/90">commence ici</span><span className="text-crimson">.</span>
             </h1></div>
             <div className="animate-fade-up" style={{ animationDelay: "180ms" }}><p className="mt-7 max-w-md text-lg leading-relaxed text-white/75">
-              Notes, absences, emplois du temps, cours en ligne.<br />Toute l&apos;école connectée, dans la poche des parents.
+              Notes, absences, emplois du temps, cours en ligne.<br />Toute l&apos;école connectée, dans la poche des parents et tuteurs.
             </p></div>
             <div className="animate-fade-up" style={{ animationDelay: "270ms" }}><div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
               <Link href="/demo" className="group inline-flex items-center gap-3 rounded-full bg-crimson py-2 pr-2 pl-7 font-semibold text-white shadow-xl shadow-crimson/30 transition duration-200 hover:brightness-110">
@@ -90,7 +90,7 @@ export default async function Home() {
           <Stagger as="ul" className="grid gap-4 sm:grid-cols-2">
             {[
               ["isolement", "Isolement strict", "Un établissement ne peut jamais consulter les données d'un autre."],
-              ["roles", "Rôles et permissions", "Un parent ne voit que ses enfants, un enseignant que ses classes."],
+              ["roles", "Rôles et permissions", "Un parent/tuteur ne voit que ses enfants, un enseignant que ses classes."],
               ["tracabilite", "Traçabilité", "Les actions sensibles sont enregistrées dans un journal non modifiable."],
               ["cadre-legal", "Cadre légal", "Données des élèves protégées selon le droit sénégalais. Détails sur la page Sécurité."],
             ].map(([id, t, d]) => (
@@ -109,7 +109,7 @@ export default async function Home() {
       {/* TARIFS (aperçu dynamique) */}
       <section id="tarifs" className="py-24">
         <div className="mx-auto max-w-7xl px-5">
-          <SectionTitle eyebrow="Tarifs" title="Un abonnement par établissement" subtitle="De 50 000 à 250 000 FCFA par mois selon le nombre d'élèves. L'accès des parents et des élèves est toujours inclus, sans frais individuels." />
+          <SectionTitle eyebrow="Tarifs" title="Un abonnement par établissement" subtitle="De 50 000 à 250 000 FCFA par mois selon le nombre d'élèves. L'accès des parents/tuteurs et des élèves est toujours inclus, sans frais individuels." />
           <Stagger className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {plans.map((p) => (
               <StaggerItem hover key={p.id}>

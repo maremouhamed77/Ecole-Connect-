@@ -29,7 +29,7 @@ export function RemindButtons({ student, contacts, adult }: { student: string; c
           <button className="btn-secondary btn-sm">WhatsApp{adult ? "" : ` · ${c.name}`}</button>
         </form>
       ))}
-      {!account && !phones.length && <p className="text-xs text-slate-500">{adult ? "Ni compte ni téléphone utilisable." : contacts.length ? "Aucun parent n'a de compte ni de téléphone utilisable." : "Aucun parent rattaché."} <Link href={`/admin/eleves/${student}`} className="link">Compléter la fiche</Link></p>}
+      {!account && !phones.length && <p className="text-xs text-slate-500">{adult ? "Ni compte ni téléphone utilisable." : contacts.length ? "Aucun parent/tuteur n'a de compte ni de téléphone utilisable." : "Aucun parent/tuteur rattaché."} <Link href={`/admin/eleves/${student}`} className="link">Compléter la fiche</Link></p>}
     </div>
   );
 }

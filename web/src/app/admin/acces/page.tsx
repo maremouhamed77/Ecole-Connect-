@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { classOptions, currentYear } from "@/lib/school";
 import { adapt, isAdultSchool } from "@/lib/terms";
 
-export const metadata = { title: "Accès élèves et parents" };
+export const metadata = { title: "Accès élèves et parents/tuteurs" };
 
 export default async function Access() {
   const { supabase, schoolId, active } = await requireRole("admin");
@@ -20,9 +20,10 @@ export default async function Access() {
   ]);
   return (
     <>
-      <PageHeader title={tr("Accès élèves et parents")} subtitle={tr(`${stOk ?? 0}/${st ?? 0} élèves${adult ? "" : ` et ${paOk ?? 0}/${pa ?? 0} parents`} ont un accès.`)} />
+      <PageHeader title={tr("Accès élèves et parents/tuteurs")} subtitle={tr(`${stOk ?? 0}/${st ?? 0} élèves${adult ? "" : ` et ${paOk ?? 0}/${pa ?? 0} parents/tuteurs`} ont un accès.`)} />
       <section className="card">
         <p className="mb-4 text-sm text-slate-600">
+          {adult ? "" : "Élèves mineurs : leur identifiant n'est remis qu'à la demande d'un parent/tuteur, enregistrée sur la fiche de l'élève. Seuls ceux dont la demande est enregistrée figurent sur la fiche à imprimer. "}
           Créez en une fois les identifiants d&apos;une classe, puis imprimez la fiche à distribuer. L&apos;envoi automatique par SMS sera possible
           une fois un prestataire SMS connecté (non actif pour le moment).
         </p>

@@ -28,7 +28,7 @@ export default async function Dossiers({ searchParams }: { searchParams: Promise
     <><PageHeader title={title} />
       <div className="card max-w-2xl space-y-3 text-sm text-slate-700">
         <p>{t("Choisissez d'abord les pièces que votre établissement demande : extrait de naissance, photos, certificat…")}</p>
-        <p>{adult ? "Cette page montrera ensuite ce qui manque à chaque étudiant, et vous pourrez le relancer en un clic." : "Cette page montrera ensuite ce qui manque à chaque élève, et vous pourrez relancer ses parents en un clic."}</p>
+        <p>{adult ? "Cette page montrera ensuite ce qui manque à chaque étudiant, et vous pourrez le relancer en un clic." : "Cette page montrera ensuite ce qui manque à chaque élève, et vous pourrez relancer ses parents/tuteurs en un clic."}</p>
         <Link href="/admin/dossiers/pieces" className="btn-primary">Choisir les pièces demandées</Link>
       </div></>
   );
@@ -64,8 +64,8 @@ export default async function Dossiers({ searchParams }: { searchParams: Promise
 
       {!done && reachable.length > 1 && (
         <section className="card mb-5">
-          <h2 className="font-semibold text-navy">{adult ? `Relancer les ${reachable.length} étudiants de cette liste` : `Relancer les parents de ces ${reachable.length} élèves`}</h2>
-          <p className="mt-1 text-sm text-slate-600">{adult ? "Chaque étudiant reçoit" : "Chaque parent qui a un compte reçoit"} dans ses messages la liste exacte de ce qui manque. Ceux qui ont été relancés depuis moins de 7 jours ne reçoivent rien.
+          <h2 className="font-semibold text-navy">{adult ? `Relancer les ${reachable.length} étudiants de cette liste` : `Relancer les parents/tuteurs de ces ${reachable.length} élèves`}</h2>
+          <p className="mt-1 text-sm text-slate-600">{adult ? "Chaque étudiant reçoit" : "Chaque parent/tuteur qui a un compte reçoit"} dans ses messages la liste exacte de ce qui manque. Ceux qui ont été relancés depuis moins de 7 jours ne reçoivent rien.
             {rows.length > reachable.length && ` ${rows.length - reachable.length} dossier(s) de la liste sans compte : relancez-les par WhatsApp, ou complétez leur fiche.`}</p>
           <Form action={remindFamilies} className="mt-3 flex flex-wrap items-end gap-3">
             <input type="hidden" name="students" value={reachable.map((d) => d.student_id).join(",")} />

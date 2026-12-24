@@ -9,7 +9,7 @@ import { prefixOf } from "@/lib/identifiants";
 
 const GENERIC = "Identifiant ou mot de passe incorrect. Après 10 essais, le compte est bloqué pendant 10 minutes.";
 const NO_EMAIL = "On se connecte avec un identifiant, pas avec une adresse e-mail. Il est remis par votre établissement.";
-const SAME_PASSWORD = "Les deux parents ont le même mot de passe. Demandez à l'établissement d'en changer un, puis choisissez des mots de passe différents.";
+const SAME_PASSWORD = "Les deux parents/tuteurs ont le même mot de passe. Demandez à l'établissement d'en changer un, puis choisissez des mots de passe différents.";
 const NO_PREFIX = "Saisissez l'identifiant complet : il commence par ELV, ETU, PAR, PROF ou ADM.";
 
 type Found = { email: string; legacy: boolean; ctx: string | null } | { error: string };

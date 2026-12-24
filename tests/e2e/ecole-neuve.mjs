@@ -93,7 +93,7 @@ await Promise.all([...[["lycee", false, "Seconde", "Seconde A"], ["superieur", t
   await i.click(); must(!(await why.count()), "ne se referme pas");
   await box.getByRole("button", { name: "Affecter" }).click(); await why.waitFor(); // un envoi sans classe explique aussi
   const sheet = p.url();
-  if (type === "lycee") { await info("Parent").click(); await p.getByText("juste à côté").waitFor(); }
+  if (type === "lycee") { await info("Parent/Tuteur").click(); await p.getByText("juste à côté").waitFor(); }
   // Mêmes explications ailleurs
   await p.goto(B + "/admin/acces"); await info("Classe").click(); await p.getByText("Créez d'abord une classe").waitFor(); await fits("accès");
   await p.goto(B + "/admin/configuration?etape=5"); await info("Niveau").click(); await p.getByRole("link", { name: "Ouvrir l'étape 4" }).waitFor(); await fits("configuration");

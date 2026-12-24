@@ -10,7 +10,7 @@ export function StudentForm({ student, classes, classId, adult }: { student?: S;
       {v.id && <input type="hidden" name="id" value={v.id} />}
       <div className="grid gap-4 sm:grid-cols-3">
         {v.id
-          ? <Field name="matricule" label="Numéro (matricule)" required defaultValue={v.matricule} hint={`Le modifier change l'identifiant de connexion de ${adult ? "l'étudiant" : "l'élève et de ses parents"}.`} />
+          ? <Field name="matricule" label="Numéro (matricule)" required defaultValue={v.matricule} hint={`Le modifier change l'identifiant de connexion de ${adult ? "l'étudiant" : "l'élève et de ses parents/tuteurs"}.`} />
           : <Field name="matricule" label="Numéro (matricule)" placeholder="Attribué automatiquement" hint="Laissez vide, sauf si votre établissement a déjà ses propres numéros." />}
         <Field name="first_name" label="Prénom(s)" required defaultValue={v.first_name} />
         <Field name="last_name" label="Nom" required defaultValue={v.last_name} />

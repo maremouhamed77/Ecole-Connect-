@@ -31,7 +31,7 @@ const clean = async (p, u) => { // rien sur le contenu, ni à l'écran ni dans l
   must(/noindex/.test(html), u + " page référencée"); must(await fits(p), u + " débordement horizontal");
 };
 const send = async (p, id, pwd = PWD) => { await p.goto(B + "/"); await p.fill("#f-identifier", id); await p.fill("#f-password", pwd); await p.click("button[type=submit]"); return p; };
-const BADGE = { "elv-0001": "Espace élève", ETU: "Espace étudiant", "par 0001": "Espace parent", PROF: "Espace enseignant", "ADM-LYC-26-001": "Espace administration", "0457": "", "a@b.sn": "" };
+const BADGE = { "elv-0001": "Espace élève", ETU: "Espace étudiant", "par 0001": "Espace parent/tuteur", PROF: "Espace enseignant", "ADM-LYC-26-001": "Espace administration", "0457": "", "a@b.sn": "" };
 for (const mobile of [false, true]) await t(`accueil ${mobile ? "téléphone" : "ordinateur"} : photos, un seul formulaire, l'espace reconnu pendant la saisie`, async () => {
   const p = await open(mobile), kind = mobile ? "telephone" : "ordinateur"; await p.goto(B + "/"); await clean(p, "/");
   must(await p.locator("form").count() === 1 && await p.locator("#f-password").count() === 1, "un seul formulaire attendu");
@@ -81,7 +81,7 @@ await t("parcours complet : demande d'établissement, validation, direction, pui
     await s.goto(B + "/super-admin/demandes"); await s.click(`text=${name}`); await s.waitForURL(/demandes\/[0-9a-f-]{36}/);
     await s.fill("#f-code", type[0].toUpperCase() + String(st).slice(-8)); await s.locator("button", { hasText: "Créer l'établissement" }).click();
     const pwdAdm = await secret(s), adm = (await text(s)).match(new RegExp(`ADM-${tag}-\\d\\d-\\d{3,4}`))?.[0]; must(adm, "identifiant ADM absent"); await create(p, adm, pwdAdm); await p.waitForURL((u) => /^\/admin(\/|$)/.test(u.pathname)); await p.waitForLoadState("networkidle"); must((await text(p)).includes(name), "mauvais établissement");
-    await p.goto(B + "/admin/eleves/nouveau"); await p.fill("#f-matricule", n); await p.fill("#f-last_name", "Essai"); await p.fill("#f-first_name", "Compte");
+    await p.goto(B + "/admin/eleves/nouveau"); await p.fill("#f-matricule", n); await p.fill("#f-last_name", "Essai"); await p.fill("#f-first_name", "Compte"); await p.fill("#f-birth_date", "2000-01-01"); // majeur : pour les mineurs, voir mineurs.mjs
     await p.locator("main form button[type=submit]").last().click(); await p.waitForURL(/eleves\/[0-9a-f-]{36}/);
     await p.getByRole("button", { name: "Créer le compte" }).first().click(); const temp = await secret(p);
     const no = (await text(p)).match(new RegExp(`${mark}-\\d{4}-${n}`))?.[0]; must(no, `identifiant ${mark} absent`);

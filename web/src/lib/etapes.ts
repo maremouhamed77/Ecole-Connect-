@@ -34,9 +34,9 @@ const ETAPES = {
     href: "/admin/eleves/nouveau", cta: "Ajouter un élève",
   },
   parents: {
-    title: "Aucun autre parent à rattacher",
-    why: "Cette liste affiche les parents déjà enregistrés dans l'établissement.",
-    steps: ["Remplissez « Ajouter un nouveau parent », juste à côté : il est rattaché aussitôt."],
+    title: "Aucun autre parent/tuteur à rattacher",
+    why: "Cette liste affiche les parents/tuteurs déjà enregistrés dans l'établissement.",
+    steps: ["Remplissez « Ajouter un nouveau parent/tuteur », juste à côté : il est rattaché aussitôt."],
   },
   niveaux: {
     title: "Créez d'abord vos niveaux",

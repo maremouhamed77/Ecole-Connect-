@@ -21,7 +21,7 @@ export const SUGGESTIONS: { label: string; detail?: string; new_only?: boolean; 
   { label: "Photos d'identité", yearly: true },
   { label: "Certificat de scolarité de l'ancien établissement", new_only: true },
   { label: "Bulletins de l'année précédente", new_only: true },
-  { label: "Photocopie de la pièce d'identité du parent", adult: false },
+  { label: "Photocopie de la pièce d'identité du parent/tuteur", adult: false },
   { label: "Photocopie de la pièce d'identité", adult: true },
   { label: "Photocopie du diplôme du baccalauréat", adult: true },
   { label: "Carnet de vaccination", adult: false },

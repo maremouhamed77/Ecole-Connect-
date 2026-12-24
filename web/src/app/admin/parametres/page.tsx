@@ -31,7 +31,7 @@ export default async function Settings() {
           <h2 className="mb-4 font-semibold text-navy">Identité et règles d&apos;évaluation</h2>
           <Form action={updateSchool} className="grid gap-4 sm:grid-cols-2">
             <Field name="name" label="Nom de l'établissement" required defaultValue={s.name} className="sm:col-span-2" />
-            <Field name="school_type" label="Type" hint="Enseignement supérieur et formation professionnelle : pas d'espace parent.">
+            <Field name="school_type" label="Type" hint="Enseignement supérieur et formation professionnelle : pas d'espace parent/tuteur.">
               <select id="f-school_type" name="school_type" defaultValue={s.school_type} className="input">
                 <option value="college">Collège</option><option value="lycee">Lycée</option><option value="superieur">Enseignement supérieur</option>
                 <option value="formation_pro">Formation professionnelle</option><option value="autre">Autre</option>
@@ -74,7 +74,7 @@ export default async function Settings() {
 
       <section className="card mt-6" id="identite">
         <h2 className="font-semibold text-navy">Identité visuelle</h2>
-        <p className="mb-4 text-sm text-slate-500">{tr("Logo et couleurs de votre établissement, appliqués aux espaces administration, enseignants, parents et élèves.")}</p>
+        <p className="mb-4 text-sm text-slate-500">{tr("Logo et couleurs de votre établissement, appliqués aux espaces administration, enseignants, parents/tuteurs et élèves.")}</p>
         <BrandEditor primary={s.brand_primary} secondary={s.brand_secondary} schoolName={s.name}
           logoSrc={logo ? `/logo/${schoolId}?v=${Math.floor(new Date(logo.updated_at).getTime() / 1000)}` : null} />
       </section>

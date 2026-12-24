@@ -29,7 +29,7 @@ export default async function AdminTimetable({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title="Emplois du temps" subtitle={tr("Semaine type de chaque classe : élèves, parents et enseignants la voient dans leur espace.")} />
+      <PageHeader title="Emplois du temps" subtitle={tr("Semaine type de chaque classe : élèves, parents/tuteurs et enseignants la voient dans leur espace.")} />
       <form method="get" className="mb-5 flex flex-wrap items-end gap-3">
         <div>
           <label htmlFor="classe" className="label">Classe</label>

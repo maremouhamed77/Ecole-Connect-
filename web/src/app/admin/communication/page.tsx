@@ -10,7 +10,7 @@ import type { SchoolEvent } from "@/lib/family-data";
 import { adapt } from "@/lib/terms";
 
 export const metadata = { title: "Informations et agenda" };
-const AUDIENCE: Record<string, string> = { tous: "Tout le monde", familles: "Parents et élèves", enseignants: "Enseignants" };
+const AUDIENCE: Record<string, string> = { tous: "Tout le monde", familles: "Parents/Tuteurs et élèves", enseignants: "Enseignants" };
 
 export default async function AdminCommunication() {
   const { supabase, schoolId, active } = await requireRole("admin");

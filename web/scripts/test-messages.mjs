@@ -80,7 +80,7 @@ try {
     t(n, !r.error && Number(got?.unread) === 1 && !back.error && Number(seen?.unread) === 1 && await A.reads(u, r.data) === 2, JSON.stringify([r.error, got, back?.error, seen]));
   }
   t("l'enseignant voit le nom du collègue, le collègue le sien", (await A.list(A.p1, "enseignant")).find((c) => c.id === conv.tt).other_name === "Prof DEUX" && (await A.list(A.p2, "enseignant"))[0].other_name === "Prof UN (enseignant)");
-  t("l'administration distingue élève, parent et enseignant", ["(élève)", "(parent)", "(enseignant)"].every(((l) => (x) => l.some((c) => c.other_name.endsWith(x)))(await A.list(A.admin, "administration"))));
+  t("l'administration distingue élève, parent/tuteur (avec son lien) et enseignant", ["(élève)", "(mère)", "(enseignant)"].every(((l) => (x) => l.some((c) => c.other_name.endsWith(x)))(await A.list(A.admin, "administration"))));
   t("le parent ne voit pas les échanges de son enfant", (await A.list(A.par, "famille")).length === 2 && !(await A.reads(A.par, conv.ep)) && !(await A.reads(A.par, conv.ea)));
 
   console.log("Signalement");
