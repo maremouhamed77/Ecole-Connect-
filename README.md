@@ -123,6 +123,8 @@ node --env-file=.env.local scripts/seed-demo.mjs        # données de DÉMONSTRA
 node --env-file=.env.local scripts/test-permissions.mjs # 51 tests de permissions
 npm run dev                               # http://127.0.0.1:3000
 
+# Parcours complet d'une école (demande, configuration, comptes, factures, suspension, mot de passe oublié) :
+# node --env-file=web/.env.local tests/e2e/parcours-ecole.mjs
 # Tests navigateur (Playwright) : parcours des 5 profils et parcours commercial complet
 cd ../tests/e2e && npm i playwright exceljs && node e2e.mjs && node journey.mjs
 ```
