@@ -5,6 +5,7 @@ import { todayDakar } from "@/lib/distance";
 import { fmtXof, humanError, str } from "@/lib/format";
 import { PAYMENT_METHODS } from "@/lib/labels";
 import { currentYear } from "@/lib/school";
+import { isAdultSchool } from "@/lib/terms";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const fail = (fields: Record<string, string>): ActionState => ({ error: "Certains champs sont à corriger.", fields });
@@ -100,4 +101,27 @@ export async function cancelPayment(_: ActionState, f: FormData): Promise<Action
   if (error) return { error: humanError(error) };
   revalidatePath("/admin/finances", "layout");
   return { ok: true, message: "Paiement annulé. Il reste visible dans l'historique." };
+}
+
+export async function remindLateFees(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId, active } = await requireRole("admin");
+  const adult = isAdultSchool(active.school_type), students = [...new Set((str(f, "students") ?? "").split(",").filter(Boolean))], deadline = str(f, "deadline");
+  if (!students.length) return { error: "Aucune famille à relancer." };
+  if (deadline && (!DATE_RE.test(deadline) || deadline < todayDakar())) return { error: "Choisissez une date à venir.", fields: { deadline: "Date à venir." } };
+  const many = students.length > 1, total = { sent: 0, no_account: 0, recent: 0, up_to_date: 0 };
+  const s = (n: number) => (n > 1 ? "s" : "");
+  for (let i = 0; i < students.length; i += 200) {
+    const { data, error } = await supabase.rpc("remind_late_fees", { p_school: schoolId, p_students: students.slice(i, i + 200), p_deadline: deadline, p_min_days: many ? 7 : 1 });
+    if (error) return { error: (total.sent ? `${total.sent} relance${s(total.sent)} envoyée${s(total.sent)}, puis arrêt. ` : "") + humanError(error) };
+    for (const k of Object.keys(total) as (keyof typeof total)[]) total[k] += Number((data as typeof total)[k]);
+  }
+  revalidatePath("/admin", "layout");
+  const { sent, no_account, recent, up_to_date } = total;
+  const parts = [
+    sent ? `Relance envoyée pour ${sent} ${adult ? "étudiant" : "élève"}${s(sent)}.` : "Aucune relance envoyée.",
+    no_account ? `${no_account} sans compte ${adult ? "étudiant" : "parent/tuteur"} : utilisez WhatsApp ou le téléphone.` : "",
+    recent ? (many ? `${recent} déjà relancé${s(recent)} depuis moins de 7 jours.` : "Déjà relancé aujourd'hui.") : "",
+    up_to_date ? `${up_to_date} déjà à jour.` : "",
+  ].filter(Boolean).join(" ");
+  return sent ? { ok: true, message: parts } : { error: parts };
 }

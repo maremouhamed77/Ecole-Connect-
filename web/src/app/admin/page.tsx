@@ -23,7 +23,7 @@ export default async function AdminDashboard() {
     return q.then((r: { count: number | null }) => r.count ?? 0);
   };
   const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
-  const [students, teachers, classes, parents, school, year, classList, logs, absences, lates, toCheck, sessions, pieces, incomplete] = await Promise.all([
+  const [students, teachers, classes, parents, school, year, classList, logs, absences, lates, toCheck, sessions, pieces, incomplete, unpaid] = await Promise.all([
     c("students", (q) => q.eq("status", "actif")),
     c("teachers", (q) => q.eq("status", "actif")),
     c("classes", (q) => q.eq("archived", false)),
@@ -38,6 +38,7 @@ export default async function AdminDashboard() {
     c("online_sessions", (q) => q.gte("starts_at", new Date(Date.now() - 2 * 3600e3).toISOString())),
     c("required_documents", (q) => q.eq("active", true)),
     supabase.rpc("document_overview", { p_school: schoolId }, { count: "exact" }).select("student_id").gt("missing_count", 0).limit(1).then((r) => r.count ?? 0),
+    supabase.rpc("late_fee_overview", { p_school: schoolId }, { count: "exact" }).select("student_id").limit(1).then((r) => r.count ?? 0),
   ]);
   // Ce que la base permet de voir : élèves à suivre et heures de vacation à vérifier
   const month = todayDakar().slice(0, 7);
@@ -58,6 +59,7 @@ export default async function AdminDashboard() {
   if (school?.status === "essai") alerts.push({ tone: "amber", text: `Période d'essai jusqu'au ${fmtDate(school.trial_ends_on)}.` });
   if (!year) alerts.push({ tone: "red", text: "Aucune année scolaire en cours n'est définie.", href: "/admin/classes" });
   if (unassigned > 0) alerts.push({ tone: "amber", text: t(`${unassigned} élève(s) actif(s) sans classe pour l'année en cours.`), href: "/admin/eleves?classe=aucune" });
+  if (unpaid > 0) alerts.push({ tone: "amber", text: t(`${unpaid} élève(s) en retard de paiement : relancer les familles.`), href: "/admin/impayes" });
 
   return (
     <>

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { markDocuments, remindFamilies } from "@/app/actions/dossiers";
 import { CHANNEL_LABEL, waPhone, type Channel, type Contact, type DocLine, type DocStatus } from "@/lib/dossiers";
 import { fmtDate } from "@/lib/format";
+import type { ActionState } from "@/lib/auth";
 import { Form, Submit } from "./form";
 import { Badge } from "./ui";
 
@@ -17,14 +18,16 @@ export function MarkButton({ student, doc, to, children, label }: { student: str
 }
 
 /** Relance d'une famille : par la messagerie si elle a un compte, sinon par WhatsApp. */
-export function RemindButtons({ student, contacts, adult }: { student: string; contacts: Contact[]; adult: boolean }) {
+export function RemindButtons({ student, contacts, adult, action = remindFamilies, whatsapp = "/admin/dossiers/whatsapp" }: {
+  student: string; contacts: Contact[]; adult: boolean; action?: (s: ActionState, f: FormData) => Promise<ActionState>; whatsapp?: string;
+}) {
   const phones = contacts.filter((c) => waPhone(c.phone));
   const account = contacts.some((c) => c.account);
   return (
     <div className="flex flex-wrap items-start gap-2">
-      {account && <Form action={remindFamilies}><input type="hidden" name="students" value={student} /><Submit className="btn-primary btn-sm">Relancer par message</Submit></Form>}
+      {account && <Form action={action}><input type="hidden" name="students" value={student} /><Submit className="btn-primary btn-sm">Relancer par message</Submit></Form>}
       {phones.map((c) => (
-        <form key={c.parent_id ?? "eleve"} method="post" action="/admin/dossiers/whatsapp" target="_blank">
+        <form key={c.parent_id ?? "eleve"} method="post" action={whatsapp} target="_blank">
           <input type="hidden" name="eleve" value={student} />{c.parent_id && <input type="hidden" name="parent" value={c.parent_id} />}
           <button className="btn-secondary btn-sm">WhatsApp{adult ? "" : ` · ${c.name}`}</button>
         </form>

@@ -52,7 +52,7 @@ const contrasts = (p) => p.evaluate(() => {
 });
 
 const PAGES = {
-  proviseur: ["", "/suivi", "/dossiers", "/documents", "/heures", "/eleves", "/enseignants", "/parents", "/classes", "/matieres", "/emplois-du-temps", "/notes", "/bulletins", "/absences", "/evaluations", "/vie-ecole", "/messages", "/communication", "/finances", "/cours-en-ligne", "/travail-a-distance", "/configuration", "/acces", "/utilisateurs", "/parametres", "/journal", "/abonnement", "/assistance"].map((x) => "/admin" + x),
+  proviseur: ["", "/suivi", "/impayes", "/dossiers", "/documents", "/heures", "/eleves", "/enseignants", "/parents", "/classes", "/matieres", "/emplois-du-temps", "/notes", "/bulletins", "/absences", "/evaluations", "/vie-ecole", "/messages", "/communication", "/finances", "/cours-en-ligne", "/travail-a-distance", "/configuration", "/acces", "/utilisateurs", "/parametres", "/journal", "/abonnement", "/assistance"].map((x) => "/admin" + x),
   "prof.maths": ["", "/emploi-du-temps", "/appel", "/notes", "/bulletins", "/messages", "/vie-ecole", "/cours-en-ligne", "/travail-a-distance"].map((x) => "/enseignant" + x),
   "parent.diop": ["", "/vie-ecole", "/notes", "/bulletins", "/emploi-du-temps", "/travail-a-distance", "/cours-en-ligne", "/vie-scolaire", "/messages", "/informations", "/finances"].map((x) => "/parent" + x),
   "eleve.awa": ["", "/vie-ecole", "/notes", "/bulletins", "/emploi-du-temps", "/travail-a-distance", "/cours-en-ligne", "/vie-scolaire", "/informations"].map((x) => "/eleve" + x),

@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Channel, Contact } from "./dossiers";
 
 export type Balance = { student_id: string; class_id: string; class_name: string; total: number; due_now: number; paid: number };
 export type FeeItem = { id: string; label: string; amount_xof: number; due_on: string; class_id: string | null; level_id: string | null };
@@ -54,4 +55,20 @@ export async function loadStudentFees(supabase: SupabaseClient, schoolId: string
     year, balance, adjustments, payments: (pay ?? []) as Payment[],
     schedule: schedule(mine, balance?.paid ?? 0, adjustments.reduce((t, a) => t + a.amount_xof, 0)),
   };
+}
+
+/** Élève en retard de paiement, avec le détail et les personnes à prévenir (late_fee_overview). */
+export type LateFee = {
+  student_id: string; first_name: string; last_name: string; matricule: string; class_id: string; class_name: string;
+  late: number; since: string | null; lines: { label: string; due_on: string | null; left: number }[]; contacts: Contact[];
+  reminders: number; last_reminder: string | null; last_channel: Channel | null;
+};
+export async function loadLateFees(supabase: SupabaseClient, schoolId: string): Promise<LateFee[]> {
+  const out: LateFee[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.rpc("late_fee_overview", { p_school: schoolId }).range(from, from + 999);
+    if (error) throw new Error(error.message);
+    out.push(...((data ?? []) as LateFee[]));
+    if ((data ?? []).length < 1000) return out;
+  }
 }

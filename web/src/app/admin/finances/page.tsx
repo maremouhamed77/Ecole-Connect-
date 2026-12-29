@@ -36,7 +36,7 @@ export default async function Finances({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader title="Finances" subtitle={`Frais de scolarité ${year.label}`}
-        actions={<><Link href="/admin/finances/frais" className="btn-primary">Frais et échéances</Link><a download href="/admin/finances/export" className="btn-secondary">Exporter (Excel)</a></>} />
+        actions={<>{nbLate > 0 && <Link href="/admin/impayes" className="btn-primary">Relancer les impayés</Link>}<Link href="/admin/finances/frais" className={nbLate ? "btn-secondary" : "btn-primary"}>Frais et échéances</Link><a download href="/admin/finances/export" className="btn-secondary">Exporter (Excel)</a></>} />
       {!fees && <p className="mb-5 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">Aucun frais défini pour cette année. <Link href="/admin/finances/frais" className="link">Ajouter l&apos;inscription et les mensualités</Link></p>}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <Stat label="Encaissé cette année" value={fmtXof(sum((b) => b.paid))} hint={`sur ${fmtXof(sum((b) => b.total))} attendus dans l'année`} />

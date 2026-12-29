@@ -1,23 +1,31 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { addAdjustment, cancelPayment, deleteAdjustment, recordPayment } from "@/app/actions/finances";
+import { addAdjustment, cancelPayment, deleteAdjustment, recordPayment, remindLateFees } from "@/app/actions/finances";
+import { RemindButtons } from "@/components/dossiers";
 import { BalanceCards, PaymentList, ScheduleTable } from "@/components/fee-tables";
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { Empty, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { todayDakar } from "@/lib/distance";
-import { loadStudentFees } from "@/lib/finances";
-import { fmtXof } from "@/lib/format";
+import { CHANNEL_LABEL, type Channel } from "@/lib/dossiers";
+import { loadStudentFees, type LateFee } from "@/lib/finances";
+import { fmtDate, fmtXof } from "@/lib/format";
 import { PAYMENT_METHODS } from "@/lib/labels";
+import { isAdultSchool } from "@/lib/terms";
 
 export const metadata = { title: "Frais de l'élève" };
 
 export default async function StudentFees({ params }: { params: Promise<{ eleve: string }> }) {
   const { eleve } = await params;
-  const { supabase, schoolId } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin");
   const { data: s } = await supabase.from("students").select("id, first_name, last_name, matricule").eq("id", eleve).eq("school_id", schoolId).maybeSingle();
   if (!s) notFound();
-  const fees = await loadStudentFees(supabase, schoolId, s.id);
+  const [fees, { data: lf }, { data: rem }] = await Promise.all([
+    loadStudentFees(supabase, schoolId, s.id),
+    supabase.rpc("late_fee_overview", { p_school: schoolId, p_student: s.id }).maybeSingle(),
+    supabase.from("fee_reminders").select("id, channel, amount_xof, sent_at, sent_name").eq("student_id", s.id).order("sent_at", { ascending: false }).limit(5),
+  ]);
+  const lateFee = lf as LateFee | null, reminders = (rem ?? []) as { id: string; channel: Channel; amount_xof: number; sent_at: string; sent_name: string | null }[];
   return (
     <>
       <Link href="/admin/finances" className="link text-sm">← Finances</Link>
@@ -57,6 +65,15 @@ export default async function StudentFees({ params }: { params: Promise<{ eleve:
           </section>
         </div>
         <div className="space-y-6">
+          {(lateFee || reminders.length > 0) && (
+            <section className="card space-y-3" id="relance">
+              <h2 className="font-semibold text-navy">Relance</h2>
+              {lateFee ? <><p className="text-sm text-slate-600">{fmtXof(lateFee.late)} en retard à ce jour. Le message donne le détail des échéances et propose de demander un délai.</p>
+                <RemindButtons student={s.id} contacts={lateFee.contacts} adult={isAdultSchool(active.school_type)} action={remindLateFees} whatsapp="/admin/impayes/whatsapp" /></>
+                : <p className="text-sm text-slate-600">Tout est à jour.</p>}
+              {reminders.length > 0 && <ul className="space-y-1 text-xs text-slate-500">{reminders.map((r) => <li key={r.id}>Relance {CHANNEL_LABEL[r.channel]} le {fmtDate(r.sent_at)}{r.sent_name ? ` · ${r.sent_name}` : ""} : {fmtXof(r.amount_xof)}</li>)}</ul>}
+            </section>
+          )}
           <section className="card">
             <h2 className="mb-3 font-semibold text-navy">Échéancier</h2>
             <ScheduleTable fees={fees} />

@@ -192,6 +192,9 @@ Intégrations en attente (non simulées) : Wave / Orange Money, SMS, Firebase Cl
 - **Dossiers incomplets** (`/admin/dossiers`) : l'école choisit ses pièces (`required_documents` : par niveau, nouveaux seulement, chaque année), pointe ce qu'elle reçoit (`mark_documents`, à l'unité ou par classe) et relance les responsables. Avec un compte : `remind_documents`, dans la messagerie, jamais deux fois le même jour (7 jours pour une relance groupée). Sans compte : WhatsApp s'ouvre avec le message écrit, la personne l'envoie elle-même (bloqué en démonstration). Le parent voit la liste dans « Documents à fournir » (`my_documents`). Aucune copie de pièce n'est stockée.
 - Migration `20261224000022_documents_manquants.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-dossiers.mjs` (84) et `tests/e2e/dossiers.mjs` (14).
 
+- **Impayés à relancer** (`/admin/impayes`) : élèves en retard de paiement, du plus gros montant au plus petit, avec le détail des échéances (`fee_late_lines`, même règle que `student_balances` : les paiements couvrent les plus anciennes d'abord). Relance par la messagerie (`remind_late_fees` : jamais deux fois le même jour, 7 jours pour une relance groupée) ou par WhatsApp (message prêt, envoyé par la personne ; bloqué en démonstration). Le montant de chaque relance est gardé (`fee_reminders`). Aucune relance automatique, aucune sanction : le message propose de demander un délai.
+- Migration `20261229000035_relance_impayes.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-impayes.mjs` (58) et `tests/e2e/impayes.mjs` (11).
+
 ## Évaluation des professeurs par les élèves
 
 - L'administration (`/admin/evaluations`) ou le Super Admin (fiche d'un établissement) active une période. Hors période, l'élève ne voit rien ; pendant, `/eleve/evaluations` apparaît en tête de son menu.
