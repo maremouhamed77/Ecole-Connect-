@@ -65,7 +65,11 @@ await t("WhatsApp dans une vraie école : le bon numéro et le montant", async (
   const email = `whatsapp.${Date.now()}@exemple.test`, u = await svc("/auth/v1/admin/users", "POST", { email, password: "Demo2026!", email_confirm: true });
   try {
     await svc("/rest/v1/memberships", "POST", { school_id: sch.id, user_id: u.id, role: "admin" }); await svc(`/rest/v1/profiles?id=eq.${u.id}`, "PATCH", { legacy_login: true });
-    const p = await login(email); await p.goto(B + "/admin/impayes"); const form = p.locator('form[action="/admin/impayes/whatsapp"]').first();
+    const p = await login(email); await p.goto(B + "/admin/impayes"); 
+    // La démonstration tire ses paiements au hasard : on rattache un parent au premier élève de la liste, pour en avoir toujours un.
+    const sid = (await p.locator('main li.card h2 a').first().getAttribute("href")).split("/").pop(), [par0] = await svc(`/rest/v1/parents?select=id&phone=not.is.null&school_id=eq.${sch.id}`, "GET");
+    if (!(await svc(`/rest/v1/student_parents?select=parent_id&student_id=eq.${sid}`, "GET")).length) await svc("/rest/v1/student_parents", "POST", { student_id: sid, parent_id: par0.id, relationship: "père" });
+    await p.reload(); const form = p.locator('form[action="/admin/impayes/whatsapp"]').first();
     const eleve = await form.locator("[name=eleve]").inputValue(), par = await form.locator("[name=parent]").inputValue(), [{ phone }] = await svc(`/rest/v1/parents?select=phone&id=eq.${par}`, "GET");
     const r = await p.context().request.post(B + "/admin/impayes/whatsapp", { form: { eleve, parent: par }, headers: { origin: B }, maxRedirects: 0 });
     const to = decodeURIComponent(r.headers().location ?? ""); must(r.status() === 303 && to.startsWith("https://wa.me/221" + phone.replace(/\D/g, "").slice(-9) + "?text=Bonjour") && /FCFA à payer/.test(to), r.status() + " " + to);
