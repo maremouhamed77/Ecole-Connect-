@@ -202,6 +202,13 @@ Intégrations en attente (non simulées) : Wave / Orange Money, SMS, Firebase Cl
 - **Impayés à relancer** (`/admin/impayes`) : élèves en retard de paiement, du plus gros montant au plus petit, avec le détail des échéances (`fee_late_lines`, même règle que `student_balances` : les paiements couvrent les plus anciennes d'abord). Relance par la messagerie (`remind_late_fees` : jamais deux fois le même jour, 7 jours pour une relance groupée) ou par WhatsApp (message prêt, envoyé par la personne ; bloqué en démonstration). Le montant de chaque relance est gardé (`fee_reminders`). Ouvert à la direction, à l'administration et au comptable (`can_manage_fees`). Aucune relance automatique, aucune sanction : le message propose de demander un délai.
 - Migration `20261230000035_relance_impayes.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-impayes.mjs` (65) et `tests/e2e/impayes.mjs` (11).
 
+## Version bêta (écoles d'essai)
+
+- `/super-admin/beta` crée une école d'essai (`schools.beta`, toujours `is_demo`, code 9001+) et la remplit de personnes fictives (`fill_beta_school` :
+  4 classes, 60 élèves, 8 enseignants, notes, absences, frais). La fonction refuse toute école réelle ou déjà remplie. Au vrai démarrage, on crée un établissement neuf.
+- Un bandeau rappelle sur toutes les pages de ne saisir aucune vraie donnée d'élève. « Donner mon avis » enregistre l'avis avec la page (`beta_feedback`), lu par le Super Admin seul.
+- Migration `20261230000030_ecole_beta.sql`, à appliquer AVANT le déploiement du code. Test : `tests/e2e/beta.mjs` (8).
+
 ## Évaluation des professeurs par les élèves
 
 - L'administration (`/admin/evaluations`) ou le Super Admin (fiche d'un établissement) active une période. Hors période, l'élève ne voit rien ; pendant, `/eleve/evaluations` apparaît en tête de son menu.
