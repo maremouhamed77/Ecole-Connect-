@@ -71,8 +71,8 @@ export async function FeesDashboard({ ctx }: { ctx: Ctx }) {
         actions={<Link href="/admin/finances" className="btn-primary">Enregistrer un paiement</Link>} />
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Encaissé cette année" value={fmtXof(sum((b) => b.paid))} hint={`sur ${fmtXof(sum((b) => b.total))} attendus dans l'année`} href="/admin/finances" />
-        <Stat label="En retard à ce jour" value={fmtXof(sum(late))} tone="accent" href="/admin/finances?retard=1" />
-        <Stat label={adapt("Élèves en retard", active.school_type)} value={balances.filter((b) => late(b) > 0).length} href="/admin/finances?retard=1" />
+        <Stat label="En retard à ce jour" value={fmtXof(sum(late))} tone="accent" href="/admin/impayes" />
+        <Stat label={adapt("Élèves en retard", active.school_type)} value={balances.filter((b) => late(b) > 0).length} href="/admin/impayes" />
       </div>
       <section className="card mt-6">
         <h2 className="font-semibold text-navy">Derniers paiements reçus</h2>

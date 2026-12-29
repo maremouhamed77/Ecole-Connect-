@@ -24,8 +24,8 @@ async function login(id, mobile = false) {
 const shot = (p, n) => p.screenshot({ path: `${out}/${n}.png`, fullPage: true });
 const PAGES = ["eleves", "eleves/nouveau", "enseignants", "parents", "classes", "matieres", "emplois-du-temps", "notes", "bulletins", "absences", "messages", "messages/nouveau", "communication", "finances", "finances/frais",
   "cours-en-ligne", "travail-a-distance", "configuration", "acces", "utilisateurs", "parametres", "journal", "abonnement", "assistance",
-  "suivi", "dossiers", "documents", "heures", "evaluations", "vie-ecole"];
-const open = { surveillant: ["eleves", "emplois-du-temps", "absences"], comptable: ["eleves", "finances", "finances/frais", "abonnement"], administration: PAGES.filter((x) => x !== "utilisateurs"), direction: PAGES };
+  "suivi", "impayes", "dossiers", "documents", "heures", "evaluations", "vie-ecole"];
+const open = { surveillant: ["eleves", "emplois-du-temps", "absences"], comptable: ["eleves", "finances", "finances/frais", "impayes", "abonnement"], administration: PAGES.filter((x) => x !== "utilisateurs"), direction: PAGES };
 const [surv, compta, dir, sec] = await Promise.all([login("surveillant"), login("comptable"), login("proviseur"), login("secretariat")]);
 const who = { surveillant: surv, comptable: compta, direction: dir, administration: sec };
 

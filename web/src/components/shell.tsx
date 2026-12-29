@@ -4,7 +4,7 @@ import { SPACE_THEME, spaceBadges } from "@/lib/badges";
 import {
   BarChart3, BookOpen, CalendarDays, ClipboardCheck, FileText, GraduationCap, HeartHandshake, Home, Inbox, KeyRound,
   LayoutDashboard, LifeBuoy, ListChecks, Megaphone, NotebookPen, Presentation, Receipt, ScrollText, Settings, ShieldCheck, Tags, UserCog,
-  Users, Wand2, School, Video, ClipboardList, MessageSquare, Wallet, PartyPopper, HeartPulse, FileBadge, Clock, FolderOpen, Star, FlaskConical, type LucideIcon,
+  Users, Wand2, School, Video, ClipboardList, MessageSquare, Wallet, PartyPopper, HeartPulse, FileBadge, Clock, FolderOpen, Star, BellRing, FlaskConical, type LucideIcon,
 } from "lucide-react";
 import { getSession, ROLE_LABEL, type Role } from "@/lib/auth";
 import { BetaBar } from "./beta-bar";
@@ -32,7 +32,7 @@ const ICON: Record<string, LucideIcon> = {
   "/admin/vie-ecole": PartyPopper, "/enseignant/vie-ecole": PartyPopper, "/parent/vie-ecole": PartyPopper, "/eleve/vie-ecole": PartyPopper,
   "/admin/bulletins": FileText, "/enseignant/bulletins": FileText, "/parent/bulletins": FileText, "/eleve/bulletins": FileText,
   "/admin/messages": MessageSquare, "/enseignant/messages": MessageSquare, "/parent/messages": MessageSquare, "/eleve/messages": MessageSquare,
-  "/admin/finances": Wallet, "/parent/finances": Wallet, "/eleve/finances": Wallet,
+  "/admin/impayes": BellRing, "/admin/finances": Wallet, "/parent/finances": Wallet, "/eleve/finances": Wallet,
   "/admin": LayoutDashboard, "/admin/eleves": GraduationCap, "/admin/enseignants": Users, "/admin/parents": HeartHandshake,
   "/admin/classes": School, "/admin/matieres": BookOpen,
   "/admin/configuration": Wand2, "/admin/acces": KeyRound, "/admin/utilisateurs": UserCog, "/admin/parametres": Settings,
@@ -70,6 +70,7 @@ const NAV: Record<Role | "super", Item[]> = {
   admin: [
     { href: "/admin", label: "Tableau de bord" },
     { group: "À traiter", href: "/admin/suivi", label: "Élèves à suivre" },
+    { href: "/admin/impayes", label: "Impayés à relancer" },
     { href: "/admin/dossiers", label: "Dossiers incomplets" },
     { href: "/admin/documents", label: "Documents en un clic" },
     { href: "/admin/heures", label: "Heures des vacataires" },

@@ -22,6 +22,7 @@ const PAGES: Record<string, StaffRole[]> = {
   "/admin/absences": ATTENDANCE_STAFF,
   "/admin/emplois-du-temps": ATTENDANCE_STAFF,
   "/admin/finances": FEES_STAFF,
+  "/admin/impayes": FEES_STAFF,
   "/admin/abonnement": FEES_STAFF,
   "/admin/utilisateurs": ["direction"],
 };
