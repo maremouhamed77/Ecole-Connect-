@@ -79,7 +79,7 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
           <div className="grid gap-6 sm:grid-cols-[1fr_200px]">
             <Form action={saveSchoolInfo} className="space-y-3">
               <input type="hidden" name="name" value={school.name} />
-              <Field name="logo_url" label="Adresse (https) de votre logo" defaultValue={school.logo_url} hint="Ex. le logo publié sur votre site ou vos réseaux. Le téléversement direct de fichiers arrivera avec le stockage sécurisé des documents." />
+              <Field name="logo_url" label="Adresse (https) de votre logo" defaultValue={school.logo_url} hint="Ex. le logo publié sur votre site. Pour envoyer une image depuis votre appareil : Paramètres, puis Identité visuelle." />
               <Submit>Enregistrer</Submit>
             </Form>
             <div className="flex h-40 items-center justify-center rounded-xl bg-slate-50 ring-1 ring-slate-200">
