@@ -1,9 +1,10 @@
 import { requireRole } from "@/lib/auth";
+import { FEES_STAFF } from "@/lib/staff";
 import { late, loadBalances } from "@/lib/finances";
 import { xlsxResponse } from "@/lib/xlsx";
 
 export async function GET() {
-  const { supabase, schoolId, active } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin", FEES_STAFF);
   const balances = await loadBalances(supabase, schoolId);
   const names = new Map<string, { first_name: string; last_name: string; matricule: string }>();
   for (let from = 0; ; from += 1000) {

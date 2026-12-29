@@ -18,6 +18,7 @@ import { loadSections } from "@/lib/vie-ecole";
 import { HomeShortcuts, MobileTabBar, ScrollTop } from "./quick-nav";
 import { brandStyle } from "@/lib/brand";
 import { adapt, isAdultSchool } from "@/lib/terms";
+import { canOpen, STAFF_LABEL, type StaffRole } from "@/lib/staff";
 import { THEME_COOKIE, themeOf } from "@/lib/theme";
 
 type Item = { href: string; label: string; group?: string };
@@ -54,6 +55,10 @@ const TABS: Record<Role | "super", [string, string][]> = {
   parent: [["/parent", "Accueil"], ["/parent/notes", "Notes"], ["/parent/emploi-du-temps", "Emploi du t."], ["/parent/vie-scolaire", "Absences"], ["/parent/informations", "Infos"]],
   student: [["/eleve", "Accueil"], ["/eleve/notes", "Notes"], ["/eleve/emploi-du-temps", "Emploi du t."], ["/eleve/travail-a-distance", "Devoirs"], ["/eleve/informations", "Infos"]],
   super: [["/super-admin", "Accueil"], ["/super-admin/demandes", "Demandes"], ["/super-admin/etablissements", "Écoles"], ["/super-admin/factures", "Factures"], ["/super-admin/assistance", "Assistance"]],
+};
+const STAFF_TABS: Partial<Record<StaffRole, [string, string][]>> = {
+  surveillant: [["/admin", "Accueil"], ["/admin/absences", "Absences"], ["/admin/eleves", "Élèves"], ["/admin/emplois-du-temps", "Emploi du t."]],
+  comptable: [["/admin", "Accueil"], ["/admin/finances", "Finances"], ["/admin/eleves", "Élèves"], ["/admin/abonnement", "Factures"]],
 };
 // Une couleur par section du menu, la même dans tous les espaces pour un même sujet
 const SECTION_COLOR: Record<string, string> = {
@@ -141,9 +146,24 @@ const NAV: Record<Role | "super", Item[]> = {
   ],
 };
 
+/** Menu réduit à ce que ce membre de l'équipe peut ouvrir. Une entrée masquée transmet son titre de groupe à la suivante. */
+function itemsFor(all: Item[], staff: StaffRole): Item[] {
+  const kept: Item[] = [];
+  let group: string | undefined;
+  for (const i of all) {
+    group = i.group ?? group;
+    if (!canOpen(i.href, staff)) continue;
+    kept.push({ ...i, group });
+    group = undefined;
+  }
+  return kept;
+}
+
 export async function Shell({ space, children }: { space: Role | "super"; children: React.ReactNode }) {
   const s = (await getSession())!;
   let items0 = NAV[space];
+  const staff = space === "admin" ? (s.active ?? s.memberships.find((m) => m.role === "admin"))?.staff_role ?? null : null;
+  if (staff) items0 = itemsFor(items0, staff);
   if (space === "student") {
     // Les délégués de classe ont en plus le cahier de la classe
     const { data: dl } = await s.supabase.rpc("my_delegate_class_ids");
@@ -184,14 +204,15 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
     const I = ICON[i.href] ?? LayoutDashboard;
     return { href: i.href, label: i.label, icon: <I size={24} strokeWidth={1.9} aria-hidden />, badge: badges[i.href] };
   });
-  const tabs = TABS[space].map(([href, label]) => {
+  const mainTabs = (staff && STAFF_TABS[staff]) ?? TABS[space];
+  const tabs = mainTabs.map(([href, label]) => {
     const I = ICON[href] ?? LayoutDashboard;
     return { href, label: adapt(label, ms?.school_type), icon: <I size={18} strokeWidth={1.9} aria-hidden />, badge: badges[href] };
   });
   // Administration : l'accueil ne montre que les 5 dernières fonctionnalités utilisées (d'abord les plus courantes, celles des onglets)
   const recentCookie = `ec_recents_${space}_${s.user.id}`;
   const recent = space === "admin" ? { cookie: recentCookie, hrefs: ((await cookies()).get(recentCookie)?.value ?? "").split(",").filter(Boolean) } : undefined;
-  const rank = (href: string) => { const n = TABS[space].findIndex(([h]) => h === href); return n < 0 ? TABS[space].length : n; };
+  const rank = (href: string) => { const n = mainTabs.findIndex(([h]) => h === href); return n < 0 ? mainTabs.length : n; };
   const homeItems = recent ? [...shortcuts].sort((a, b) => rank(a.href) - rank(b.href)) : shortcuts;
   const contexts = s.memberships.length + (s.profile?.is_super_admin ? 1 : 0);
 
@@ -224,7 +245,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
   const myIds = ((ids ?? []) as { login_no: string; label: string; role: string; school_id: string | null }[]).filter((i) => i.role === space && i.school_id === (ms?.school_id ?? null));
   const profile = {
     name: s.profile?.full_name || s.user.email || "Mon compte",
-    role: space === "super" ? "Super Administrateur" : (s.active?.staff_title ?? adapt(ROLE_LABEL[space], ms?.school_type)),
+    role: space === "super" ? "Super Administrateur" : (s.active?.staff_title ?? (staff ? STAFF_LABEL[staff] : adapt(ROLE_LABEL[space], ms?.school_type))),
     email: s.user.email?.endsWith(".invalid") ? undefined : s.user.email,
     ids: myIds.map((i) => ({ no: i.login_no, label: i.label })),
     switchable: contexts > 1,

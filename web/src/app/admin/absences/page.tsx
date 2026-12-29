@@ -3,8 +3,10 @@ import { deleteAttendance, recordAbsence, setJustified } from "@/app/actions/sco
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { Badge, Empty, PageHeader, Stat } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { ATTENDANCE_STAFF } from "@/lib/staff";
 import { etape } from "@/lib/etapes";
 import { todayDakar } from "@/lib/distance";
+import { studentOptions } from "@/lib/school";
 import { ATT_KIND, fmtDay, hhmm } from "@/lib/scolarite";
 import { adapt } from "@/lib/terms";
 
@@ -17,7 +19,7 @@ type Row = {
 
 export default async function AdminAttendance({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const { supabase, schoolId, active } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin", ATTENDANCE_STAFF);
   const tr = (x: string) => adapt(x, active.school_type);
   const one = /^[0-9a-f-]{36}$/.test(sp.eleve ?? "") ? sp.eleve! : null;
   const filter = one ? "toutes" : ["a_traiter", "non_justifiees", "toutes"].includes(sp.filtre ?? "") ? sp.filtre! : "a_traiter";
@@ -26,12 +28,12 @@ export default async function AdminAttendance({ searchParams }: { searchParams: 
   if (one) q = q.eq("student_id", one);
   if (filter === "a_traiter") q = q.eq("justified", false).not("family_reason", "is", null);
   if (filter === "non_justifiees") q = q.eq("justified", false);
-  const [{ data }, { count: todayCount }, { count: pending }, { count: unjust }, { data: students }] = await Promise.all([
+  const [{ data }, { count: todayCount }, { count: pending }, { count: unjust }, students] = await Promise.all([
     q,
     supabase.from("attendance").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("day", todayDakar()),
     supabase.from("attendance").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("justified", false).not("family_reason", "is", null),
     supabase.from("attendance").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("justified", false).eq("kind", "absence"),
-    supabase.from("students").select("id, first_name, last_name, matricule").eq("school_id", schoolId).eq("status", "actif").order("last_name").limit(3000),
+    studentOptions(supabase, schoolId),
   ]);
   const rows = (data ?? []) as unknown as Row[];
   const kid = one ? (await supabase.from("students").select("id, first_name, last_name").eq("id", one).eq("school_id", schoolId).maybeSingle()).data : null;
@@ -53,8 +55,8 @@ export default async function AdminAttendance({ searchParams }: { searchParams: 
         <Form action={recordAbsence} className="mt-4 grid gap-4 sm:grid-cols-3 lg:grid-cols-6" resetOnSuccess>
           <Field name="student_id" label={tr("Élève")} required className="lg:col-span-2" missing={etape("eleves", students, { schoolType: active.school_type })}>
             <select id="f-student_id" name="student_id" className="input" defaultValue="">
-              <option value="" disabled>{students?.length ? "Choisir…" : tr("Aucun élève ajouté")}</option>
-              {(students ?? []).map((s) => <option key={s.id} value={s.id}>{s.last_name.toUpperCase()} {s.first_name} · N° {s.matricule}</option>)}
+              <option value="" disabled>{students.length ? "Choisir…" : tr("Aucun élève ajouté")}</option>
+              {students.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
           </Field>
           <Field name="kind" label="Type">

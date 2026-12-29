@@ -38,6 +38,8 @@ export async function submitLead(_: ActionState, f: FormData): Promise<ActionSta
 
 const DEMO: Record<string, string> = {
   admin: "proviseur@demo.ecoleconnect.test",
+  surveillant: "surveillant@demo.ecoleconnect.test",
+  comptable: "comptable@demo.ecoleconnect.test",
   teacher: "prof.maths@demo.ecoleconnect.test",
   parent: "parent.diop@demo.ecoleconnect.test",
   student: "eleve.awa@demo.ecoleconnect.test",
@@ -52,7 +54,7 @@ const DEMO_PUBLIC_PASSWORD = "Demo2026!";
 /** Connexion en un clic aux espaces de démonstration. */
 export async function demoLogin(f: FormData) {
   if (process.env.DEMO_LOGIN_ENABLED === "false") redirect("/demo?indisponible=1");
-  const email = DEMO[String(f.get("role"))];
+  const email = DEMO[String(f.getAll("role").at(-1))];
   if (!email) redirect("/demo");
   const store = await cookies();
   store.set(REMEMBER_COOKIE, "0", { httpOnly: true, sameSite: "lax", path: "/" });

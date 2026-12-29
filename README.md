@@ -35,6 +35,11 @@
   Mineur : moins de 18 ans, ou date de naissance absente. Après le bac, la règle ne s'applique pas. Le numéro de l'élève reste affiché.
   **Lien de parenté** obligatoire à chaque rattachement (`lib/parente.ts`) ; « parent », l'ancienne valeur par défaut, s'affiche « lien à
   préciser ». À l'écran : « Parents/Tuteurs ». Tests : `web/scripts/test-mineurs.mjs` (25) et `tests/e2e/mineurs.mjs` (10).
+- **Accès de l'équipe** (migration `20261230000029_roles_direction.sql`, à appliquer AVANT le déploiement du code) : `memberships.staff_role` vaut
+  direction, administration, surveillant ou comptable. `is_school_admin` ne couvre que les deux premiers ; toute page ou règle nouvelle leur est
+  donc réservée, sauf ouverture explicite (`can_manage_attendance`, `can_manage_fees` ; à l'écran `lib/staff.ts` et `requireRole("admin", …)`).
+  Seule la direction gère l'équipe et supprime un dossier. Les notes médicales sont dans `student_medical`, invisibles des enseignants et des
+  familles. Tests : `web/scripts/test-isolation.mjs` (279) et `tests/e2e/roles.mjs` (13, après `select reset_demo_school()`).
 - **Créer un compte** : toujours avec l'identifiant et le mot de passe provisoire remis par l'établissement. Une direction dépose une
   demande (`/nouvel-etablissement`, table `leads`) : l'établissement n'existe qu'après validation dans Super Admin > Demandes.
 - L'identifiant de l'élève est affiché sur toutes ses pages, son numéro sur ses devoirs, l'appel, les notes et les bulletins.
