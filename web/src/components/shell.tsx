@@ -4,9 +4,10 @@ import { SPACE_THEME, spaceBadges } from "@/lib/badges";
 import {
   BarChart3, BookOpen, CalendarDays, ClipboardCheck, FileText, GraduationCap, HeartHandshake, Home, Inbox, KeyRound,
   LayoutDashboard, LifeBuoy, ListChecks, Megaphone, NotebookPen, Presentation, Receipt, ScrollText, Settings, ShieldCheck, Tags, UserCog,
-  Users, Wand2, School, Video, ClipboardList, MessageSquare, Wallet, PartyPopper, HeartPulse, FileBadge, Clock, FolderOpen, Star, type LucideIcon,
+  Users, Wand2, School, Video, ClipboardList, MessageSquare, Wallet, PartyPopper, HeartPulse, FileBadge, Clock, FolderOpen, Star, FlaskConical, type LucideIcon,
 } from "lucide-react";
 import { getSession, ROLE_LABEL, type Role } from "@/lib/auth";
+import { BetaBar } from "./beta-bar";
 import { DemoBanner, Logo } from "./ui";
 import { MotionProvider } from "./motion";
 import { BackButton } from "./back-button";
@@ -45,7 +46,7 @@ const ICON: Record<string, LucideIcon> = {
   "/parent": Home,
   "/eleve": Home,
   "/super-admin": BarChart3, "/super-admin/demandes": Inbox, "/super-admin/etablissements": School,
-  "/super-admin/factures": Receipt, "/super-admin/abonnements": Tags, "/super-admin/assistance": LifeBuoy,
+  "/super-admin/beta": FlaskConical, "/super-admin/factures": Receipt, "/super-admin/abonnements": Tags, "/super-admin/assistance": LifeBuoy,
   "/super-admin/acces-support": ShieldCheck, "/super-admin/journal": ListChecks, "/presentation": Presentation,
 };
 // Barre d'onglets mobile : les 5 pages les plus utilisées par profil (libellés courts).
@@ -137,6 +138,7 @@ const NAV: Record<Role | "super", Item[]> = {
     { href: "/super-admin", label: "Tableau de bord" },
     { href: "/super-admin/demandes", label: "Demandes commerciales" },
     { href: "/super-admin/etablissements", label: "Établissements et essais" },
+    { href: "/super-admin/beta", label: "Version bêta" },
     { href: "/super-admin/factures", label: "Factures" },
     { href: "/super-admin/abonnements", label: "Tarifs et formules" },
     { href: "/super-admin/assistance", label: "Assistance" },
@@ -175,6 +177,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
   const isDemo = space === "super" ? s.user.email?.endsWith("@demo.ecoleconnect.test") : (s.active?.school_code ?? s.memberships[0]?.school_code ?? "").startsWith("DEMO");
   const ms = space === "super" ? null : (s.active ?? s.memberships.find((m) => m.role === space) ?? null);
   if (space === "admin" && isAdultSchool(ms?.school_type)) items0 = items0.filter((i) => i.href !== "/admin/parents"); // pas de parents/tuteurs après le bac
+  const beta = ms ? !!(await s.supabase.from("schools").select("beta").eq("id", ms.school_id).maybeSingle()).data?.beta : false;
   // « Vie de l'école » : la liste déroulante contient les rubriques de cet établissement, et d'aucun autre
   const life = ms ? await loadSections(s.supabase, ms.school_id) : [];
   if (space !== "admin" && !life.length) items0 = items0.filter((i) => !i.href.endsWith("/vie-ecole"));
@@ -256,6 +259,7 @@ export async function Shell({ space, children }: { space: Role | "super"; childr
     <div className="min-h-dvh bg-page" style={{ ...brand, ["--space-from" as string]: theme.from, ["--space-to" as string]: theme.to }}>
       <div aria-hidden className="h-1 w-full" style={{ background: `linear-gradient(90deg, ${theme.from}, ${theme.to})` }} />
       {isDemo && <DemoBanner />}
+      {beta && ms && <BetaBar school={ms.school_id} />}
       {/* Mobile */}
       <header className="sticky top-0 z-20 border-b border-line bg-panel text-navy lg:hidden dark:text-white dark:bg-[#05070F]">
         <AutoCloseDetails className="group">

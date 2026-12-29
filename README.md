@@ -197,6 +197,13 @@ Intégrations en attente (non simulées) : Wave / Orange Money, SMS, Firebase Cl
 - **Dossiers incomplets** (`/admin/dossiers`) : l'école choisit ses pièces (`required_documents` : par niveau, nouveaux seulement, chaque année), pointe ce qu'elle reçoit (`mark_documents`, à l'unité ou par classe) et relance les responsables. Avec un compte : `remind_documents`, dans la messagerie, jamais deux fois le même jour (7 jours pour une relance groupée). Sans compte : WhatsApp s'ouvre avec le message écrit, la personne l'envoie elle-même (bloqué en démonstration). Le parent voit la liste dans « Documents à fournir » (`my_documents`). Aucune copie de pièce n'est stockée.
 - Migration `20261224000022_documents_manquants.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-dossiers.mjs` (84) et `tests/e2e/dossiers.mjs` (14).
 
+## Version bêta (écoles d'essai)
+
+- `/super-admin/beta` crée une école d'essai (`schools.beta`, toujours `is_demo`, code 9001+) et la remplit de personnes fictives (`fill_beta_school` :
+  4 classes, 60 élèves, 8 enseignants, notes, absences, frais). La fonction refuse toute école réelle ou déjà remplie. Au vrai démarrage, on crée un établissement neuf.
+- Un bandeau rappelle sur toutes les pages de ne saisir aucune vraie donnée d'élève. « Donner mon avis » enregistre l'avis avec la page (`beta_feedback`), lu par le Super Admin seul.
+- Migration `20261230000030_ecole_beta.sql`, à appliquer AVANT le déploiement du code. Test : `tests/e2e/beta.mjs` (8).
+
 ## Évaluation des professeurs par les élèves
 
 - L'administration (`/admin/evaluations`) ou le Super Admin (fiche d'un établissement) active une période. Hors période, l'élève ne voit rien ; pendant, `/eleve/evaluations` apparaît en tête de son menu.
