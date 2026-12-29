@@ -71,7 +71,7 @@ export function SiteFooter() {
           <p className="font-semibold text-white">Pour qui ?</p>
           <Link href="/pour-qui/administration" className="block hover:text-white">Administrations</Link>
           <Link href="/pour-qui/enseignants" className="block hover:text-white">Enseignants</Link>
-          <Link href="/pour-qui/parents" className="block hover:text-white">Parents</Link>
+          <Link href="/pour-qui/parents" className="block hover:text-white">Parents/Tuteurs</Link>
           <Link href="/pour-qui/eleves" className="block hover:text-white">Élèves</Link>
         </div>
         <div className="space-y-2 text-sm">

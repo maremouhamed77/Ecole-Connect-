@@ -11,7 +11,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
     <MotionProvider>
       {/* Sans JavaScript, le contenu reste visible (aucune animation). */}
       <noscript><style>{`[style*="opacity:0"],[style*="opacity: 0"]{opacity:1!important;transform:none!important}`}</style></noscript>
-      <div className="bg-white">
+      <div className="bg-white" data-theme="dark">
         <SiteHeader />
         <main>{children}</main>
         <div className="pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0"><SiteFooter /></div>

@@ -13,7 +13,7 @@ export default async function Plans() {
   ]);
   return (
     <>
-      <PageHeader title="Formules et abonnements" subtitle="Tarifs indicatifs, modifiables à tout moment. L'accès des parents et élèves n'est jamais facturé individuellement." />
+      <PageHeader title="Formules et abonnements" subtitle="Tarifs indicatifs, modifiables à tout moment. L'accès des parents/tuteurs et élèves n'est jamais facturé individuellement." />
       <div className="grid gap-4 lg:grid-cols-2">
         {plans?.map((p) => (
           <section key={p.id} className="card">

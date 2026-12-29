@@ -1,0 +1,48 @@
+// Règles des actions conseillées (lib/conseils.ts), sans base de données.
+// Usage : node scripts/test-conseils.mjs   (Node 22.18 ou plus récent)
+import { registerHooks } from "node:module";
+registerHooks({ resolve: (s, c, next) => next(/^\.\.?\/.*(?<!\.\w+)$/.test(s) ? s + ".ts" : s, c) });
+const { advise, draft, EXAMPLE } = await import("../src/lib/conseils.ts");
+let ok = 0, ko = 0;
+const t = (n, c, info = "") => { if (c) { ok++; console.log("  ✓", n); } else { ko++; console.log("  ✗ ÉCHEC :", n, JSON.stringify(info)); } };
+const today = "2026-12-23", ago = (n) => new Date(Date.parse(today) - n * 864e5).toISOString();
+const rules = { absence_days: 3, lates: 4, drop_points: 3, low_average: 8 };
+const alert = (x) => ({ ...EXAMPLE.alert, first_name: "Awa", absence_days: 0, unjustified_days: 0, absence_days_before: 0, lates: 0, ...x });
+const sub = (subject, average, recent_avg, previous_avg) => ({ student_id: "exemple", subject, teacher: null, average, class_average: 11, recent_avg, previous_avg });
+const subjects = [sub("Maths", 5, 4, 12), sub("Anglais", 14, 14, 14), sub("SVT", 9, 8, 11), sub("Français", 7, null, null)];
+const act = (action, days, advice = null) => ({ id: "x", student_id: "exemple", action, advice, note: null, snooze_until: action === "cloture" ? "2026-12-01" : null, created_by: null, created_name: null, created_at: ago(days) });
+const run = (a, history = [], adult = false) => advise({ alert: alert(a), subjects, history, rules, today, adult });
+const keys = (...x) => run(...x).map((y) => y.key).join();
+const abs = { reasons: ["absences"], absence_days: 4, unjustified_days: 2 };
+
+t("aucun signalement : aucun conseil", !run({ reasons: [] }).length);
+t("absences : justificatif, appel, rattrapage", keys(abs) === "justificatif,appel,rattrapage", keys(abs));
+t("absences toutes justifiées : pas de justificatif demandé", keys({ ...abs, unjustified_days: 0 }) === "appel,rattrapage");
+t("deux fois le seuil : rencontre directement", keys({ ...abs, absence_days: 6 }).startsWith("justificatif,rencontre"));
+t("retards : appel", keys({ reasons: ["retards"], lates: 4 }) === "appel");
+t("retards, deux fois le seuil : rencontre", keys({ reasons: ["retards"], lates: 8 }) === "rencontre");
+const b = run({ reasons: ["baisse"] });
+t("baisse : enseignants, soutien, appel, entretien", b.map((x) => x.key).join() === "enseignants,soutien,appel,entretien", b);
+t("baisse : cite les matières qui ont le plus baissé", b[0].title.endsWith("(Maths, SVT)"), b[0]);
+t("soutien : les deux matières les plus faibles, avec les chiffres", b[1].title === "Proposer un soutien en Maths et Français" && /5/.test(b[1].why), b[1]);
+t("moyenne basse : soutien d'abord", keys({ reasons: ["moyenne"] }) === "soutien,appel,entretien");
+t("sans détail par matière : pas de soutien inventé", advise({ alert: alert({ reasons: ["moyenne"] }), subjects: [], history: [], rules, today, adult: false }).every((x) => x.key !== "soutien"));
+t("absences et baisse ensemble : rencontre", keys({ ...abs, reasons: ["absences", "baisse"] }).includes("rencontre"));
+t("appel fait hier : ni nouvel appel ni rencontre immédiate", keys(abs, [act("appel", 1, "appel")]) === "justificatif,rattrapage");
+t("appel fait il y a 8 jours : rencontre", keys(abs, [act("appel", 8)]).includes("rencontre"));
+t("rencontre faite : contact terminé", !/appel|rencontre/.test(keys(abs, [act("rencontre", 2, "rencontre"), act("appel", 9)])));
+t("retards qui continuent après un appel : recevoir l'élève", keys({ reasons: ["retards"], lates: 4 }, [act("appel", 1, "appel")]) === "entretien");
+t("tout est fait : liste vide", !run({ reasons: ["retards"], lates: 4 }, [act("note", 1, "entretien"), act("appel", 2, "appel")]).length);
+t("élève classé puis signalé de nouveau : on recommence", keys(abs, [act("cloture", 20), act("appel", 25, "appel")]) === "justificatif,appel,rattrapage");
+t("une action de plus de 60 jours ne compte plus", keys(abs, [act("appel", 70, "appel")]).includes("appel"));
+const adult = ["absences", "baisse", "moyenne", "retards"].flatMap((r) => run({ ...abs, lates: 5, reasons: [r] }, [], true));
+t("après le bac : jamais la famille, jamais « élève »", !/famille|élève/i.test(adult.map((x) => x.title + x.why).join(" ")), adult);
+t("après le bac, sans détail par matière : « étudiant »", /l'étudiant en classe/.test(advise({ alert: alert({ reasons: ["baisse"] }), subjects: [], history: [], rules, today, adult: true })[0].why));
+const m = ["justificatif", "rencontre", "soutien"].flatMap((k) => [false, true].map((ad) => draft(k, alert(abs), subjects, ad, "Lycée A")));
+t("messages préparés complets", m.every((x) => x && x.subject && x.body.includes("Lycée A") && !/undefined|null|NaN|vousaider/.test(x.body)));
+t("le message ne donne ni moyenne ni classement", !/\d,\d|sur 20|classe/.test(m.map((x) => x.body).join()));
+t("« d'Awa », « de Moussa »", draft("rencontre", alert(abs), subjects, false, "x").body.includes("scolarité d'Awa") && draft("rencontre", { ...alert(abs), first_name: "Moussa" }, subjects, false, "x").body.includes("scolarité de Moussa"));
+t("modèle inconnu : rien", draft("autre", alert(abs), subjects, false, "x") === null);
+t("l'exemple fictif donne des conseils", advise({ ...EXAMPLE, history: [], rules, today, adult: false }).length >= 3);
+console.log(`\nRésultat : ${ok} réussis, ${ko} échec(s)`);
+process.exit(ko ? 1 : 0);

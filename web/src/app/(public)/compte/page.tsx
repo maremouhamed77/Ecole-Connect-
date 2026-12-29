@@ -12,7 +12,7 @@ export default async function Compte() {
   if (await getSession()) redirect("/espace");
   return (
     <>
-      <h1 className="text-3xl font-bold tracking-tight text-white">Créer un compte</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-navy">Créer un compte</h1>
       <p className="mt-2 mb-6 text-sm text-slate-600">
         Votre établissement vous a remis un identifiant et un mot de passe provisoire. Saisissez-les, puis choisissez votre propre mot de passe.
       </p>

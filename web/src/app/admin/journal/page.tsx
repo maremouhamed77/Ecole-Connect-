@@ -24,7 +24,7 @@ export default async function Journal({ searchParams }: { searchParams: Promise<
       <form className="mb-4 flex gap-2">
         <select name="type" defaultValue={sp.type ?? ""} className="input max-w-60">
           <option value="">Tous les types</option><option value="students">Élèves</option><option value="teachers">Enseignants</option>
-          {!isAdultSchool(active.school_type) && <option value="parents">Parents</option>}<option value="classes">Classes</option><option value="class_subjects">Matières de classe</option>
+          {!isAdultSchool(active.school_type) && <option value="parents">Parents/Tuteurs</option>}<option value="classes">Classes</option><option value="class_subjects">Matières de classe</option>
           <option value="enrollments">Inscriptions</option><option value="memberships">Accès utilisateurs</option>
           <option value="support_access_grants">Accès support ÉcoleConnect</option>
         </select>

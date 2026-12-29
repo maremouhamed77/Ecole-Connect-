@@ -11,7 +11,7 @@ export default async function NouvelEtablissement() {
   if (await getSession()) redirect("/espace");
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight text-white">Nouvel établissement</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-navy">Nouvel établissement</h1>
       <p className="mt-2 mb-5 text-sm text-slate-600">Réservé à la direction. Votre demande est étudiée, puis nous vous contactons pour vous remettre vos accès.</p>
       <Form action={submitLead} resetOnSuccess className="space-y-4">
         <input type="hidden" name="kind" value="inscription" />

@@ -22,7 +22,7 @@ export default function About() {
           <ul className="mt-4 grid gap-3 text-slate-700 sm:grid-cols-2">
             <li>✓ Protection des données des élèves</li>
             <li>✓ Isolement strict des données de chaque établissement</li>
-            <li>✓ Accès parents et élèves sans frais individuels</li>
+            <li>✓ Accès parents/tuteurs et élèves sans frais individuels</li>
             <li>✓ Aucune fonctionnalité annoncée avant d&apos;être réellement disponible</li>
             <li>✓ Démarrage au Sénégal, puis ouverture à d&apos;autres pays africains</li>
             <li>✓ Collèges, lycées, puis supérieur et formation professionnelle</li>

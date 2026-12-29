@@ -10,7 +10,7 @@ export default async function Choisir() {
   const s = await getSession();
   if (!s) redirect("/");
   return (
-    <div className="flex min-h-dvh items-center justify-center p-6">
+    <div className="app flex min-h-dvh items-center justify-center p-6">
       <div className="w-full max-w-md">
         <Logo />
         <h1 className="mt-6 text-xl font-bold text-navy">Choisissez votre espace</h1>

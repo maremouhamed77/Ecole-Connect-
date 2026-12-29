@@ -6,7 +6,10 @@ import { redirect } from "next/navigation";
 import { DEMO_BLOCKED, isDemoUser, requireRole, type ActionState } from "@/lib/auth";
 import { humanError, str, tempPassword } from "@/lib/format";
 import { isStaffRole, STAFF_LABEL } from "@/lib/staff";
+import { CODE_HELP, CODE_RE, normName, subjectCode } from "@/lib/matieres";
+import { CHANNELS, readRelation } from "@/lib/parente";
 import { isAdultSchool } from "@/lib/terms";
+import { todayDakar } from "@/lib/distance";
 
 const admin = () => requireRole("admin");
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -31,30 +34,32 @@ export async function saveStudent(_: ActionState, f: FormData): Promise<ActionSt
   const id = str(f, "id");
   const fields = validatePerson(f);
   const matricule = str(f, "matricule");
-  if (!matricule) fields.matricule = "Le matricule est obligatoire.";
+  if (id && !matricule) fields.matricule = "Le numéro est obligatoire.";
   const birth = str(f, "birth_date");
   if (birth && (!DATE_RE.test(birth) || new Date(birth) > new Date())) fields.birth_date = "Date de naissance invalide.";
   const gender = str(f, "gender");
   if (gender && !["M", "F"].includes(gender)) fields.gender = "Valeur invalide.";
   if (Object.keys(fields).length) return fail(fields);
   const row = {
-    matricule: matricule!.toUpperCase(), first_name: str(f, "first_name")!, last_name: str(f, "last_name")!,
+    first_name: str(f, "first_name")!, last_name: str(f, "last_name")!,
     gender, birth_date: birth, birth_place: str(f, "birth_place"), address: str(f, "address"),
     phone: str(f, "phone"), email: str(f, "email")?.toLowerCase() ?? null,
     previous_school: str(f, "previous_school"),
   };
   const medical = str(f, "medical_notes");
   if (medical && medical.length > 2000) return fail({ medical_notes: "2 000 caractères au plus." });
+  const TAKEN = "Ce numéro est déjà celui d'un autre élève (A-12 et A12 comptent comme le même numéro).";
   if (id) {
-    const { error } = await supabase.from("students").update(row).eq("id", id).eq("school_id", schoolId);
-    if (error) return { error: humanError(error) };
+    const { error } = await supabase.from("students").update({ ...row, matricule: matricule!.toUpperCase() }).eq("id", id).eq("school_id", schoolId);
+    if (error) return error.code === "23505" ? fail({ matricule: TAKEN }) : { error: humanError(error) };
     const mErr = await saveMedical(supabase, schoolId, id, medical);
     if (mErr) return { error: "Fiche enregistrée, sauf les informations médicales : " + mErr };
     revalidatePath(`/admin/eleves/${id}`);
     return { ok: true, message: "Fiche élève enregistrée." };
   }
-  const { data, error } = await supabase.from("students").insert({ ...row, school_id: schoolId }).select("id").single();
-  if (error) return error.code === "23505" ? fail({ matricule: "Ce matricule existe déjà." }) : { error: humanError(error) };
+  // Sans numéro saisi, la base attribue le suivant de l'établissement.
+  const { data, error } = await supabase.from("students").insert({ ...row, matricule: matricule?.toUpperCase() ?? null, school_id: schoolId }).select("id").single();
+  if (error) return error.code === "23505" ? fail({ matricule: TAKEN }) : { error: humanError(error) };
   const mErr = medical ? await saveMedical(supabase, schoolId, data.id, medical) : null;
   if (mErr) return { error: "Élève créé, mais les informations médicales n'ont pas été enregistrées : " + mErr };
   const classId = str(f, "class_id");
@@ -116,7 +121,7 @@ export async function deleteStudent(_: ActionState, f: FormData): Promise<Action
 }
 
 // ------------------------------------------------------------------ Parents
-const NO_PARENT = "Après le bac, il n'y a pas d'espace parent : l'étudiant gère lui-même son dossier.";
+const NO_PARENT = "Après le bac, il n'y a pas d'espace parent/tuteur : l'étudiant gère lui-même son dossier.";
 const civ = (f: FormData) => (["M", "Mme"].includes(str(f, "civility") ?? "") ? str(f, "civility") : null);
 
 export async function saveParent(_: ActionState, f: FormData): Promise<ActionState> {
@@ -124,6 +129,9 @@ export async function saveParent(_: ActionState, f: FormData): Promise<ActionSta
   if (isAdultSchool(active.school_type)) return { error: NO_PARENT };
   const id = str(f, "id");
   const fields = validatePerson(f);
+  const studentId = id ? null : str(f, "student_id");
+  const rel = studentId ? readRelation(f) : null;
+  if (rel && "fields" in rel) Object.assign(fields, rel.fields);
   if (!str(f, "phone") && !str(f, "email")) fields.phone = "Indiquez au moins un téléphone ou un e-mail.";
   if (Object.keys(fields).length) return fail(fields);
   const row = {
@@ -134,18 +142,17 @@ export async function saveParent(_: ActionState, f: FormData): Promise<ActionSta
     const { error } = await supabase.from("parents").update(row).eq("id", id).eq("school_id", schoolId);
     if (error) return { error: humanError(error) };
     revalidatePath(`/admin/parents/${id}`);
-    return { ok: true, message: "Parent enregistré." };
+    return { ok: true, message: "Parent/Tuteur enregistré." };
   }
   const { data, error } = await supabase.from("parents").insert({ ...row, school_id: schoolId }).select("id").single();
   if (error) return { error: humanError(error) };
-  const studentId = str(f, "student_id");
-  if (studentId) {
+  if (studentId && rel && "value" in rel) {
     const { error: e2 } = await supabase.from("student_parents").insert({
-      student_id: studentId, parent_id: data.id, relationship: str(f, "relationship") ?? "parent",
+      student_id: studentId, parent_id: data.id, relationship: rel.value,
     });
     if (e2) return { error: humanError(e2) };
     revalidatePath(`/admin/eleves/${studentId}`);
-    return { ok: true, message: "Parent ajouté et rattaché à l'élève." };
+    return { ok: true, message: "Parent/Tuteur ajouté et rattaché à l'élève." };
   }
   redirect(`/admin/parents/${data.id}`);
 }
@@ -155,13 +162,51 @@ export async function linkParent(_: ActionState, f: FormData): Promise<ActionSta
   if (isAdultSchool(active.school_type)) return { error: NO_PARENT };
   const studentId = str(f, "student_id")!;
   const parentId = str(f, "parent_id");
-  if (!parentId) return fail({ parent_id: "Choisissez un parent." });
+  const rel = readRelation(f);
+  const fields: Record<string, string> = "fields" in rel ? rel.fields : {};
+  if (!parentId) fields.parent_id = "Choisissez un parent/tuteur.";
+  if (!parentId || "fields" in rel) return fail(fields);
   const { error } = await supabase.from("student_parents").insert({
-    student_id: studentId, parent_id: parentId, relationship: str(f, "relationship") ?? "parent",
+    student_id: studentId, parent_id: parentId, relationship: rel.value,
   });
   if (error) return { error: humanError(error) };
   revalidatePath(`/admin/eleves/${studentId}`);
-  return { ok: true, message: "Parent rattaché." };
+  return { ok: true, message: "Parent/Tuteur rattaché." };
+}
+
+export async function setRelation(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase } = await admin();
+  const studentId = str(f, "student_id")!, parentId = str(f, "parent_id")!, rel = readRelation(f);
+  if ("fields" in rel) return fail(rel.fields);
+  const { data, error } = await supabase.from("student_parents").update({ relationship: rel.value }).eq("student_id", studentId).eq("parent_id", parentId).select("student_id");
+  if (error) return { error: humanError(error) };
+  if (!data.length) return { error: "Lien introuvable." };
+  revalidatePath(`/admin/eleves/${studentId}`);
+  revalidatePath(`/admin/parents/${parentId}`);
+  return { ok: true, message: "Lien de parenté enregistré." };
+}
+
+/** Élève mineur : demande d'un parent/tuteur, sans laquelle la base ne donne ni identifiant ni compte. */
+export async function recordAccessRequest(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const studentId = str(f, "student_id")!, parentId = str(f, "requested_by"), channel = str(f, "channel") ?? "", day = str(f, "requested_on") ?? "";
+  const fields: Record<string, string> = {};
+  if (!parentId) fields.requested_by = "Choisissez le parent/tuteur qui fait la demande.";
+  if (!CHANNELS.includes(channel)) fields.channel = "Valeur invalide.";
+  if (!DATE_RE.test(day) || Number.isNaN(Date.parse(day)) || day > todayDakar()) fields.requested_on = "Date invalide, ou dans le futur.";
+  if (Object.keys(fields).length) return fail(fields);
+  const { error } = await supabase.from("student_access_requests").insert({ school_id: schoolId, student_id: studentId, parent_id: parentId, channel, requested_on: day });
+  if (error) return { error: error.code === "23505" ? "Une demande est déjà enregistrée pour cet élève." : humanError(error) };
+  revalidatePath(`/admin/eleves/${studentId}`);
+  return { ok: true, message: "Demande enregistrée." };
+}
+
+export async function cancelAccessRequest(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase, schoolId } = await admin();
+  const { error } = await supabase.from("student_access_requests").delete().eq("id", str(f, "id")!).eq("school_id", schoolId);
+  if (error) return { error: humanError(error) };
+  revalidatePath(`/admin/eleves/${str(f, "student_id")}`);
+  return { ok: true, message: "Demande annulée." };
 }
 
 export async function unlinkParent(_: ActionState, f: FormData): Promise<ActionState> {
@@ -181,6 +226,10 @@ export async function saveTeacher(_: ActionState, f: FormData): Promise<ActionSt
   const fields = validatePerson(f);
   const hired = str(f, "hired_on");
   if (hired && !DATE_RE.test(hired)) fields.hired_on = "Date invalide.";
+  const kind = str(f, "contract_kind") === "vacataire" ? "vacataire" : "permanent";
+  const rate = str(f, "hourly_rate") ? Number(str(f, "hourly_rate")) : null;
+  if (rate !== null && !(Number.isInteger(rate) && rate >= 1 && rate <= 1000000)) fields.hourly_rate = "Montant en FCFA, sans virgule.";
+  const saveContract = (teacherId: string) => supabase.from("teacher_contracts").upsert({ teacher_id: teacherId, school_id: schoolId, kind, hourly_rate_xof: rate });
   if (Object.keys(fields).length) return fail(fields);
   const row = {
     matricule: str(f, "matricule")?.toUpperCase() ?? null, first_name: str(f, "first_name")!, last_name: str(f, "last_name")!,
@@ -190,11 +239,14 @@ export async function saveTeacher(_: ActionState, f: FormData): Promise<ActionSt
   if (id) {
     const { error } = await supabase.from("teachers").update(row).eq("id", id).eq("school_id", schoolId);
     if (error) return { error: humanError(error) };
+    const { error: e2 } = await saveContract(id);
+    if (e2) return { error: "Fiche enregistrée, mais pas le contrat : " + humanError(e2) };
     revalidatePath(`/admin/enseignants/${id}`);
     return { ok: true, message: "Enseignant enregistré." };
   }
   const { data, error } = await supabase.from("teachers").insert({ ...row, school_id: schoolId }).select("id").single();
   if (error) return error.code === "23505" ? fail({ matricule: "Ce matricule existe déjà." }) : { error: humanError(error) };
+  await saveContract(data.id);
   redirect(`/admin/enseignants/${data.id}`);
 }
 
@@ -232,8 +284,10 @@ export async function createAccount(_: ActionState, f: FormData): Promise<Action
   const { data: person } = await supabase.from(table).select("*").eq("id", id).eq("school_id", schoolId).single();
   if (!person) return { error: "Fiche introuvable." };
   if (person.user_id) return { error: "Cette personne a déjà un compte." };
+  if (kind === "student" && !(await familyLogins(supabase, schoolId, [id])).get(id)?.student)
+    return { error: "Élève mineur : enregistrez d'abord la demande d'un parent/tuteur." };
   if (kind === "parent" && !(await parentLogin(supabase, schoolId, id)))
-    return { error: "Rattachez d'abord un enfant à ce parent : il se connecte avec le numéro de son enfant." };
+    return { error: "Rattachez d'abord un enfant à ce parent/tuteur : il se connecte avec le numéro de son enfant." };
 
   const fullName = `${person.first_name} ${person.last_name}`;
   const username = await freeUsername(supabase, kind === "student" ? slug(person.matricule) : slug(`${person.first_name}.${person.last_name}`));
@@ -314,7 +368,8 @@ export async function setClassArchived(_: ActionState, f: FormData): Promise<Act
 
 export async function saveClassSubject(_: ActionState, f: FormData): Promise<ActionState> {
   const { supabase, schoolId } = await admin();
-  const classId = str(f, "class_id")!;
+  const classId = str(f, "class_id");
+  if (!classId) return fail({ class_id: "Choisissez une classe." });
   const coef = Number(str(f, "coefficient")?.replace(",", "."));
   const fields: Record<string, string> = {};
   if (!str(f, "subject_id")) fields.subject_id = "Choisissez une matière.";
@@ -327,6 +382,7 @@ export async function saveClassSubject(_: ActionState, f: FormData): Promise<Act
   }, { onConflict: "class_id,subject_id" });
   if (error) return { error: humanError(error) };
   revalidatePath(`/admin/classes/${classId}`);
+  revalidatePath("/admin/matieres", "layout");
   return { ok: true, message: "Matière enregistrée pour la classe." };
 }
 
@@ -335,24 +391,31 @@ export async function removeClassSubject(_: ActionState, f: FormData): Promise<A
   const { error } = await supabase.from("class_subjects").delete().eq("id", str(f, "id")!).eq("school_id", schoolId);
   if (error) return { error: humanError(error) };
   revalidatePath(`/admin/classes/${str(f, "class_id")}`);
+  revalidatePath("/admin/matieres", "layout");
   return { ok: true, message: "Matière retirée." };
 }
 
+/** Une matière reçoit toujours un code : celui saisi, sinon un code libre déduit de son nom. */
 export async function saveSubject(_: ActionState, f: FormData): Promise<ActionState> {
   const { supabase, schoolId } = await admin();
-  const id = str(f, "id");
+  const id = str(f, "id"), name = str(f, "name"), typed = str(f, "code")?.toUpperCase();
   const fields: Record<string, string> = {};
-  const code = str(f, "code")?.toUpperCase();
-  if (!code || !/^[A-Z0-9-]{1,12}$/.test(code)) fields.code = "Code court en majuscules (ex. MATH).";
-  if (!str(f, "name")) fields.name = "Le nom est obligatoire.";
+  if (typed && !CODE_RE.test(typed)) fields.code = CODE_HELP;
+  if (!name) fields.name = "Le nom est obligatoire.";
   if (Object.keys(fields).length) return fail(fields);
-  const row = { code: code!, name: str(f, "name")! };
+  const { data: all, error: e0 } = await supabase.from("subjects").select("id, code, name, archived").eq("school_id", schoolId);
+  if (e0) return { error: humanError(e0) };
+  const others = (all ?? []).filter((s) => s.id !== id);
+  const renamed = all?.find((s) => s.id === id)?.name !== name;
+  const same = renamed && normName(name!) ? others.find((s) => normName(s.name) === normName(name!)) : null;
+  if (same) return fail({ name: `Cette matière existe déjà : ${same.name} (${same.code})${same.archived ? ", archivée" : ""}.` });
+  const code = typed ?? subjectCode(name!, others.map((s) => s.code));
   const { error } = id
-    ? await supabase.from("subjects").update(row).eq("id", id).eq("school_id", schoolId)
-    : await supabase.from("subjects").insert({ ...row, school_id: schoolId });
+    ? await supabase.from("subjects").update({ code, name: name! }).eq("id", id).eq("school_id", schoolId)
+    : await supabase.from("subjects").insert({ code, name: name!, school_id: schoolId });
   if (error) return error.code === "23505" ? fail({ code: "Ce code existe déjà." }) : { error: humanError(error) };
-  revalidatePath("/admin/matieres");
-  return { ok: true, message: id ? "Matière modifiée." : "Matière ajoutée." };
+  revalidatePath("/admin/matieres", "layout");
+  return { ok: true, message: id ? `Matière enregistrée, code ${code}.` : `${name} ajoutée avec le code ${code}.` };
 }
 
 export async function setSubjectArchived(_: ActionState, f: FormData): Promise<ActionState> {
@@ -360,7 +423,7 @@ export async function setSubjectArchived(_: ActionState, f: FormData): Promise<A
   const archived = str(f, "archived") === "true";
   const { error } = await supabase.from("subjects").update({ archived }).eq("id", str(f, "id")!).eq("school_id", schoolId);
   if (error) return { error: humanError(error) };
-  revalidatePath("/admin/matieres");
+  revalidatePath("/admin/matieres", "layout");
   return { ok: true, message: archived ? "Archivée." : "Réactivée." };
 }
 

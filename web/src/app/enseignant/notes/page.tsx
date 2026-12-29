@@ -28,7 +28,7 @@ export default async function TeacherGrades() {
 
   return (
     <>
-      <PageHeader title="Notes" subtitle={tr("Créez une évaluation, saisissez les notes : élèves et parents les voient aussitôt, avec la moyenne de la classe.")} />
+      <PageHeader title="Notes" subtitle={tr("Créez une évaluation, saisissez les notes : élèves et parents/tuteurs les voient aussitôt, avec la moyenne de la classe.")} />
       <section className="card">
         <h2 className="mb-4 font-semibold text-navy">Nouvelle évaluation</h2>
         {!options.length ? <Empty>Aucune classe ne vous est attribuée pour le moment.</Empty> : (

@@ -48,6 +48,8 @@ export default async function Students({ searchParams }: { searchParams: Promise
     <>
       <PageHeader title={t("Élèves")} subtitle={t(`${count ?? 0} élève(s) · année ${year?.label ?? "—"}`)}
         actions={canEdit && <>
+          <Link href="/admin/suivi" className="btn-secondary">{t("Élèves à suivre")}</Link>
+          <Link href="/admin/documents" className="btn-secondary">Documents</Link>
           <a href={`/admin/eleves/export?${exportQs}`} className="btn-secondary">Exporter (Excel)</a>
           <Link href="/admin/eleves/nouveau" className="btn-primary">{t("+ Ajouter un élève")}</Link>
         </>} />

@@ -1,6 +1,6 @@
-// Déconnexion en un geste et boutons « Retour », pour chaque profil, téléphone et ordinateur.
+// Déconnexion depuis le bouton de profil et boutons « Retour », pour chaque profil, téléphone et ordinateur.
 // Usage : BASE=http://localhost:3000 OUT=/tmp/captures node navigation.mjs (données de démonstration, base locale)
-import { espace, ident } from "./espace.mjs";
+import { espace, ident, logout, profileButton, unfoldMenu } from "./espace.mjs";
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 const B = process.env.BASE ?? "http://localhost:3000", out = process.env.OUT ?? "/tmp/e2e-navigation";
@@ -21,22 +21,21 @@ async function login(p, id) {
   await p.click("button[type=submit]"); await p.waitForURL((u) => !/^\/(espace)?$/.test(u.pathname));
 }
 const back = (p) => p.locator("main").getByRole("button", { name: "Retour", exact: true });
-const visibleLogout = (p) => p.getByRole("button", { name: /^(Se déconnecter|Déconnexion)$/ }).filter({ visible: true }).first();
 const ROLES = [["proviseur", "/admin", "/admin/journal"], ["prof.maths", "/enseignant", "/enseignant/notes"], ["parent.diop", "/parent", "/parent/notes"], ["eleve.awa", "/eleve", "/eleve/notes"], ["superadmin", "/super-admin", "/super-admin/journal"]];
 
-for (const mobile of [true, false]) await Promise.all(ROLES.map(([id, home, page]) => t(`${id} ${mobile ? "téléphone" : "ordinateur"} : retour puis déconnexion en un geste`, async () => {
+for (const mobile of [true, false]) await Promise.all(ROLES.map(([id, home, page]) => t(`${id} ${mobile ? "téléphone" : "ordinateur"} : retour puis déconnexion depuis le profil`, async () => {
   const p = await open(mobile), tag = `${id}-${mobile ? "tel" : "ordi"}`;
   await login(p, id); await at(p, home);
   must(await back(p).count() === 0, "Retour affiché sur l'accueil");
   await p.goto(B + page); await p.waitForLoadState("networkidle");
   await p.evaluate(() => window.scrollTo(0, 600));
-  const v = p.viewportSize(), r = await back(p).boundingBox(), l = await visibleLogout(p).boundingBox();
+  const v = p.viewportSize(), r = await back(p).boundingBox(), l = await profileButton(p).boundingBox();
   must(r && r.y >= 0 && r.y + r.height <= v.height, "Retour hors de l'écran après défilement");
-  must(l && l.y >= 0 && l.y + l.height <= v.height && l.x + l.width <= v.width, "Déconnexion hors de l'écran");
+  must(l && l.y >= 0 && l.y + l.height <= v.height && l.x + l.width <= v.width, "Profil hors de l'écran");
   must(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "débordement horizontal");
   await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: `${out}/${tag}.png` });
   await back(p).click(); await at(p, home);
-  await visibleLogout(p).click(); await at(p, "/?deconnecte=1");
+  await logout(p); await at(p, "/?deconnecte=1");
   await p.waitForSelector("text=Vous êtes déconnecté"); await p.screenshot({ path: `${out}/${tag}-sortie.png` });
   await p.goto(B + home); must(new URL(p.url()).pathname === "/", "session encore ouverte");
   await p.context().close();
@@ -44,7 +43,7 @@ for (const mobile of [true, false]) await Promise.all(ROLES.map(([id, home, page
 
 await t("retour vers la liste avec ses filtres", async () => {
   const p = await open(false); await login(p, "proviseur");
-  await p.click("aside a[href='/admin/eleves']"); await at(p, "/admin/eleves");
+  await unfoldMenu(p); await p.click("aside a[href='/admin/eleves']"); await at(p, "/admin/eleves");
   await p.goto(B + "/admin/eleves?q=diop"); await p.waitForLoadState("networkidle");
   await p.locator("main table a[href^='/admin/eleves/']").first().click();
   await p.waitForURL(/eleves\/[0-9a-f-]{36}/); await back(p).click(); await at(p, "/admin/eleves?q=diop");
@@ -58,7 +57,7 @@ await t("deux niveaux de retour, sans tourner en rond", async () => {
 });
 await t("se déconnecter d'un appareil laisse l'autre connecté", async () => {
   const [x, y] = [await open(true), await open(false)]; await login(x, "parent.diop"); await login(y, "parent.diop");
-  await visibleLogout(x).click(); await at(x, "/?deconnecte=1");
+  await logout(x); await at(x, "/?deconnecte=1");
   await y.waitForTimeout(500); await y.reload(); must(new URL(y.url()).pathname === "/parent", "l'autre appareil a été déconnecté");
 });
 await t("présentation commerciale : bouton Retour en haut, absent de l'accueil", async () => {

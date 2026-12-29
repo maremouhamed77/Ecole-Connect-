@@ -13,20 +13,15 @@ const space = (f: FormData) => {
 export async function startConversation(_: ActionState, f: FormData): Promise<ActionState> {
   const sp = space(f);
   if (!sp) return { error: "Espace inconnu." };
-  const { supabase } = await requireRole(sp.role);
+  const { supabase, schoolId } = await requireRole(sp.role);
   const fields: Record<string, string> = {};
   const subject = str(f, "subject"), body = str(f, "body"), student = str(f, "student_id"), to = str(f, "to");
-  if (!student) fields.student_id = "Choisissez l'élève concerné.";
   if (!to) fields.to = "Choisissez le destinataire.";
   if (!subject || subject.length < 2 || subject.length > 120) fields.subject = "Objet obligatoire (120 caractères maximum).";
   if (!body) fields.body = "Écrivez votre message.";
   else if (body.length > 4000) fields.body = "4 000 caractères maximum.";
   if (Object.keys(fields).length) return { error: "Certains champs sont à corriger.", fields };
-  const family = sp.side === "famille";
-  const { data, error } = await supabase.rpc("start_conversation", {
-    p_side: sp.side, p_student: student, p_subject: subject, p_body: body,
-    p_teacher: family && to !== "administration" ? to : null, p_family: family ? null : to,
-  });
+  const { data, error } = await supabase.rpc("open_conversation", { p_school: schoolId, p_side: sp.side, p_to: to, p_subject: subject, p_body: body, p_student: student });
   if (error) return { error: humanError(error) };
   revalidatePath(sp.base);
   redirect(`${sp.base}/${data}`);
@@ -42,4 +37,24 @@ export async function sendMessage(_: ActionState, f: FormData): Promise<ActionSt
   if (error) return { error: humanError(error) };
   revalidatePath(`${sp.base}/${id}`);
   return { ok: true };
+}
+
+/** L'élève ou l'enseignant signale leur conversation : l'administration peut alors la lire. */
+export async function reportConversation(_: ActionState, f: FormData): Promise<ActionState> {
+  const sp = space(f);
+  if (!sp) return { error: "Espace inconnu." };
+  const { supabase } = await requireRole(sp.role);
+  const id = str(f, "conversation_id");
+  const { error } = await supabase.rpc("report_conversation", { p_conv: id, p_side: sp.side, p_reason: str(f, "reason") });
+  if (error) return { error: humanError(error) };
+  revalidatePath(`${sp.base}/${id}`);
+  return { ok: true };
+}
+
+export async function closeReport(_: ActionState, f: FormData): Promise<ActionState> {
+  const { supabase } = await requireRole("admin");
+  const { error } = await supabase.rpc("close_conversation_report", { p_conv: str(f, "conversation_id") });
+  if (error) return { error: humanError(error) };
+  revalidatePath("/admin/messages");
+  redirect("/admin/messages");
 }

@@ -9,7 +9,7 @@ export const PROFILES: {
   features: Feature[]; sees: string[]; hidden: string[];
 }[] = [
   {
-    key: "parents", label: "Parents", short: "Suivre la scolarité de ses enfants", rights: "Consulte et justifie",
+    key: "parents", label: "Parents/Tuteurs", short: "Suivre la scolarité de ses enfants", rights: "Consulte et justifie",
     gradient: "from-[#2563EB] to-[#7C5CFF]", solid: "bg-[#7C5CFF]", soft: "bg-[#7C5CFF]/10", ring: "ring-[#7C5CFF]/40", text: "text-[#6D4AFF]",
     features: [
       { title: "Notes et moyennes", text: "Chaque note dès sa saisie, avec la moyenne de la classe.", slug: "notes", icon: "notes" },

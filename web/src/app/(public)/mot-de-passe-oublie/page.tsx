@@ -7,7 +7,7 @@ export const metadata = { title: "Mot de passe oublié" };
 export default function Oubli() {
   return (
     <>
-      <h1 className="text-3xl font-bold tracking-tight text-white">Mot de passe oublié</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-navy">Mot de passe oublié</h1>
       <p className="mt-1 mb-6 text-sm text-slate-500">
         Saisissez l&apos;adresse e-mail personnelle que votre établissement a enregistrée pour vous. Vous recevrez un lien pour choisir un nouveau mot de passe.
       </p>

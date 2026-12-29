@@ -26,7 +26,7 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
           <p className="mt-10 text-sm font-semibold tracking-widest text-white/45 uppercase">ou écrivez à l&apos;équipe</p>
         </div>
       </section>
-      <section className="app-dark pb-24">
+      <section className="app pb-24">
         <div className="relative mx-auto grid max-w-6xl grid-cols-1 gap-8 px-5 lg:grid-cols-[1fr_320px]">
           <div className="min-w-0 rounded-3xl bg-[#0E1A38] p-6 ring-1 ring-white/10 sm:p-8">
             <Form action={submitLead} className="grid gap-4 sm:grid-cols-2" resetOnSuccess>

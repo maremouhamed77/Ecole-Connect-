@@ -1,7 +1,10 @@
 "use client";
 import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
+import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 import type { ActionState } from "@/lib/auth";
+import type { Etape } from "@/lib/etapes";
 
 type Action = (prev: ActionState, data: FormData) => Promise<ActionState>;
 const Ctx = createContext<ActionState>({});
@@ -55,27 +58,76 @@ export function Form({
   );
 }
 
+/** Champ mot de passe, masqué au départ, avec un bouton œil pour vérifier ce qu'on a tapé. */
+function PasswordInput({ label, className, ...input }: React.ComponentProps<"input"> & { label: string }) {
+  const [shown, setShown] = useState(false);
+  const Icon = shown ? EyeOff : Eye;
+  const action = `${shown ? "Masquer" : "Afficher"} : ${label.toLowerCase()}`;
+  return (
+    <div className="relative">
+      <input {...input} type={shown ? "text" : "password"} autoCapitalize="none" autoCorrect="off" spellCheck={false}
+        className={className + " pr-12 [&::-ms-reveal]:hidden"} />
+      {/* onMouseDown : le champ garde le curseur, le clavier du téléphone reste ouvert */}
+      <button type="button" aria-label={action} title={action} aria-controls={input.id}
+        onMouseDown={(e) => e.preventDefault()} onClick={() => setShown(!shown)}
+        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-lg text-slate-600 hover:text-electric focus-visible:outline-2 focus-visible:outline-electric">
+        <Icon className="h-5 w-5" aria-hidden />
+      </button>
+    </div>
+  );
+}
+
+/** Ce qui manque pour remplir une liste vide, où aller et quoi faire. */
+function MissingStep({ id, step }: { id: string; step: Etape }) {
+  return (
+    // Téléphone : juste sous le champ. Ordinateur : sous la ligne de champs, sans la couper.
+    <div id={id} className="col-span-full basis-full rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200 sm:order-last">
+      <p className="font-semibold">{step.title}</p>
+      <p className="mt-1">{step.why}</p>
+      <ol className={"mt-2 space-y-1 pl-5 " + (step.steps.length > 1 ? "list-decimal" : "list-disc")}>{step.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+      {step.note && <p className="mt-2">{step.note}</p>}
+      {step.href && <Link href={step.href} className="btn-primary btn-sm mt-3">{step.cta}</Link>}
+    </div>
+  );
+}
+
 export function Field({
-  name, label, type = "text", required, defaultValue, placeholder, hint, autoComplete, autoCapitalize, children, className,
+  name, label, id: fieldId, type = "text", required, defaultValue, placeholder, hint, autoComplete, autoCapitalize, children, className, missing,
 }: {
+  /** À donner quand deux formulaires de la page ont le même champ. */
+  id?: string;
   name: string; label: string; type?: string; required?: boolean; defaultValue?: string | number | null;
   placeholder?: string; hint?: string; autoComplete?: string; autoCapitalize?: string; children?: React.ReactNode; className?: string;
+  /** Liste vide parce qu'une étape préalable manque : un bouton « i » à côté du nom l'explique (voir lib/etapes.ts). */
+  missing?: Etape;
 }) {
   const state = useContext(Ctx);
+  const [help, setHelp] = useState(false);
   const err = state.fields?.[name];
-  const id = `f-${name}`;
-  return (
+  const id = fieldId ?? `f-${name}`;
+  const input = {
+    id, name, required, placeholder, autoComplete, autoCapitalize,
+    defaultValue: defaultValue ?? undefined,
+    className: "input " + (err ? "border-red-400 ring-2 ring-red-100" : ""),
+    "aria-invalid": !!err, "aria-describedby": err ? id + "-err" : undefined,
+  };
+  // Un envoi refusé sur une liste vide ouvre aussi l'explication
+  const shown = !!missing && (help || !!err);
+  const title = <label htmlFor={id} className="label">{label} {required && <span className="text-red-600">*</span>}</label>;
+  const field = (
     <div className={className}>
-      <label htmlFor={id} className="label">
-        {label} {required && <span className="text-red-600">*</span>}
-      </label>
+      {!missing ? title : (
+        <div className="flex items-center gap-2">
+          {title}
+          <button type="button" aria-expanded={shown} aria-controls={id + "-aide"} aria-label={`${label} : pourquoi la liste est vide`} title="Pourquoi la liste est vide"
+            onClick={() => setHelp(!help)}
+            className="relative -mt-0.5 mb-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-accent text-sm font-extrabold text-[#0B2545] ring-4 ring-accent/25 before:absolute before:-inset-2.5 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-electric">
+            i
+          </button>
+        </div>
+      )}
       {children ?? (
-        <input
-          id={id} name={name} type={type} required={required} placeholder={placeholder} autoComplete={autoComplete} autoCapitalize={autoCapitalize}
-          defaultValue={defaultValue ?? undefined}
-          className={"input " + (err ? "border-red-400 ring-2 ring-red-100" : "")}
-          aria-invalid={!!err} aria-describedby={err ? id + "-err" : undefined}
-        />
+        type === "password" ? <PasswordInput {...input} label={label} /> : <input {...input} type={type} />
       )}
       {err ? (
         <p id={id + "-err"} className="mt-1 text-xs text-red-700">{err}</p>
@@ -84,6 +136,7 @@ export function Field({
       ) : null}
     </div>
   );
+  return missing ? <>{field}{shown && <MissingStep id={id + "-aide"} step={missing} />}</> : field;
 }
 
 export function Submit({ children, className = "btn-primary" }: { children: React.ReactNode; className?: string }) {

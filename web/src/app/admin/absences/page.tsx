@@ -4,6 +4,7 @@ import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { Badge, Empty, PageHeader, Stat } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { ATTENDANCE_STAFF } from "@/lib/staff";
+import { etape } from "@/lib/etapes";
 import { todayDakar } from "@/lib/distance";
 import { studentOptions } from "@/lib/school";
 import { ATT_KIND, fmtDay, hhmm } from "@/lib/scolarite";
@@ -20,9 +21,11 @@ export default async function AdminAttendance({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const { supabase, schoolId, active } = await requireRole("admin", ATTENDANCE_STAFF);
   const tr = (x: string) => adapt(x, active.school_type);
-  const filter = ["a_traiter", "non_justifiees", "toutes"].includes(sp.filtre ?? "") ? sp.filtre! : "a_traiter";
+  const one = /^[0-9a-f-]{36}$/.test(sp.eleve ?? "") ? sp.eleve! : null;
+  const filter = one ? "toutes" : ["a_traiter", "non_justifiees", "toutes"].includes(sp.filtre ?? "") ? sp.filtre! : "a_traiter";
   let q = supabase.from("attendance").select("id, kind, day, starts, ends, minutes, justified, reason, family_reason, students(first_name, last_name, matricule), classes(name)")
     .eq("school_id", schoolId).order("day", { ascending: false }).limit(200);
+  if (one) q = q.eq("student_id", one);
   if (filter === "a_traiter") q = q.eq("justified", false).not("family_reason", "is", null);
   if (filter === "non_justifiees") q = q.eq("justified", false);
   const [{ data }, { count: todayCount }, { count: pending }, { count: unjust }, students] = await Promise.all([
@@ -33,8 +36,9 @@ export default async function AdminAttendance({ searchParams }: { searchParams: 
     studentOptions(supabase, schoolId),
   ]);
   const rows = (data ?? []) as unknown as Row[];
+  const kid = one ? (await supabase.from("students").select("id, first_name, last_name").eq("id", one).eq("school_id", schoolId).maybeSingle()).data : null;
   const tab = (k: string, l: string) => (
-    <Link href={`?filtre=${k}`} className={"rounded-full px-3.5 py-1.5 text-sm font-medium " + (filter === k ? "bg-navy text-white" : "bg-white text-navy ring-1 ring-slate-200 hover:bg-sky-50")}>{l}</Link>
+    <Link href={`?filtre=${k}`} className={"rounded-full px-3.5 py-1.5 text-sm font-medium " + (!one && filter === k ? "bg-navy text-white" : "bg-white text-navy ring-1 ring-slate-200 hover:bg-sky-50")}>{l}</Link>
   );
 
   return (
@@ -49,9 +53,9 @@ export default async function AdminAttendance({ searchParams }: { searchParams: 
       <details className="card mb-6">
         <summary className="cursor-pointer font-semibold text-navy">Enregistrer une absence ou un retard</summary>
         <Form action={recordAbsence} className="mt-4 grid gap-4 sm:grid-cols-3 lg:grid-cols-6" resetOnSuccess>
-          <Field name="student_id" label={tr("Élève")} required className="lg:col-span-2">
+          <Field name="student_id" label={tr("Élève")} required className="lg:col-span-2" missing={etape("eleves", students, { schoolType: active.school_type })}>
             <select id="f-student_id" name="student_id" className="input" defaultValue="">
-              <option value="" disabled>Choisir…</option>
+              <option value="" disabled>{students.length ? "Choisir…" : tr("Aucun élève ajouté")}</option>
               {students.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
           </Field>
@@ -69,6 +73,7 @@ export default async function AdminAttendance({ searchParams }: { searchParams: 
       </details>
 
       <div className="mb-4 flex flex-wrap gap-2">{tab("a_traiter", "Motifs à valider")}{tab("non_justifiees", "Non justifiées")}{tab("toutes", "Tout l'historique")}</div>
+      {kid && <p className="mb-4 text-sm text-slate-600">Uniquement <Link href={`/admin/eleves/${kid.id}`} className="link">{kid.first_name} {kid.last_name.toUpperCase()}</Link>. <Link href="/admin/absences" className="link">Voir tout le monde</Link></p>}
       {!rows.length ? <Empty>Rien à afficher pour ce filtre.</Empty> : (
         <ul className="space-y-3">
           {rows.map((r) => (

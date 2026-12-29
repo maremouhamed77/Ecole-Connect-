@@ -6,8 +6,8 @@ export function Logo({ size = 36, light = false }: { size?: number; light?: bool
     <span className="inline-flex items-center gap-2.5">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/logo.svg" width={size} height={size} alt="" />
-      <span className={"text-lg font-bold tracking-tight " + (light ? "text-white" : "text-navy")}>
-        École<span className={light ? "text-sky" : "text-navy-600"}>Connect</span>
+      <span className={"text-lg font-bold tracking-tight " + (light ? "text-navy dark:text-white" : "text-navy")}>
+        École<span className={light ? "text-navy-600 dark:text-sky" : "text-navy-600"}>Connect</span>
       </span>
     </span>
   );
@@ -31,7 +31,7 @@ export function Stat({ label, value, hint, href, tone = "navy" }: {
   const colors = { navy: "text-navy", sky: "text-navy-600", accent: "text-amber-600", muted: "text-slate-400" };
   const body = (
     <div className="card h-full">
-      <p className="flex items-center justify-between gap-2 text-sm text-slate-500">{label}{href && <span aria-hidden className="grid size-6 place-items-center rounded-full bg-white/10 text-xs text-white/70">→</span>}</p>
+      <p className="flex items-center justify-between gap-2 text-sm text-slate-500">{label}{href && <span aria-hidden className="grid size-6 place-items-center rounded-full bg-sky-100 text-xs text-navy-600">→</span>}</p>
       <p className={"mt-1 text-3xl font-bold tabular-nums " + colors[tone]}>{typeof value === "number" ? <CountUp value={value} /> : value}</p>
       {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
     </div>

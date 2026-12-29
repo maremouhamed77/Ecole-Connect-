@@ -192,6 +192,8 @@ begin
   if exists (select 1 from public.memberships where user_id = p_user and school_id <> p_school)
      or exists (select 1 from public.profiles where id = p_user and is_super_admin) then
     raise exception 'Compte partagé avec un autre établissement'; end if;
+  if exists (select 1 from public.students s where s.school_id = p_school and s.user_id = p_user and public.student_login_withheld(s.id)) then
+    raise exception 'Élève mineur : enregistrez d''abord la demande d''un parent/tuteur.'; end if;
   update auth.users set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf')), updated_at = now() where id = p_user;
 end $$;
 

@@ -13,7 +13,7 @@
   |---|---|---|
   | Élève | `ELV-0001-0457` | code de l'établissement, numéro de l'élève |
   | Étudiant | `ETU-L-0001-0457` | cycle (L licence, M master, D doctorat, F formation pro.), code, numéro |
-  | Parent | `PAR-0001-0457` | le numéro de son enfant, avec son propre compte et son mot de passe |
+  | Parent/Tuteur | `PAR-0001-0457` | le numéro de son enfant, avec son propre compte et son mot de passe |
   | Enseignant | `PROF-0001-12` | code de l'établissement, rang |
   | Administration | `ADM-LYC-26-001` | type (LYC, COL, SUP, FOR, ECO), année d'inscription, rang ; `-2` pour le deuxième administrateur |
   | Super Administrateur | `PLT-12345` | tiré au hasard |
@@ -24,6 +24,17 @@
   base, à partir de 9001 et 901 pour les écoles fictives. Le préfixe oriente, les droits viennent toujours de `memberships`.
   `login_lookup` ne répond que si le mot de passe est juste, et bloque après 10 essais. Un compte d'avant (`profiles.legacy_login`) entre
   encore avec son e-mail jusqu'à sa première connexion avec un identifiant, affiché sur `/mon-identifiant`.
+- **Numéro de l'élève attribué automatiquement** (migration `20261224000024_identifiants_automatiques.sql`) : sans numéro saisi, à la main
+  comme par Excel, la base donne le suivant de l'établissement (`0001`, `0002`…, ou `0458` après `0457`), sans la classe. Un numéro attribué
+  n'est jamais redonné, et une école qui a ses numéros les garde. `A-12` et `A12` comptent comme le même numéro. À l'import, une ligne sans
+  numéro au même nom et à la même date de naissance (ou sans date) qu'un élève connu est ignorée et signalée.
+  Tests : `web/scripts/test-identifiants.mjs` (22) et `tests/e2e/identifiants.mjs` (11).
+- **Élève mineur** (migration `20261224000028_mineurs_tuteurs.sql`) : son identifiant et son mot de passe ne sont remis qu'à la demande d'un
+  parent/tuteur rattaché, enregistrée sur la fiche (qui, comment, quand ; table `student_access_requests`, inscrite au journal). Sans demande, la
+  base ne donne pas l'identifiant ELV et refuse le compte comme le nouveau mot de passe ; un compte déjà ouvert continue de fonctionner.
+  Mineur : moins de 18 ans, ou date de naissance absente. Après le bac, la règle ne s'applique pas. Le numéro de l'élève reste affiché.
+  **Lien de parenté** obligatoire à chaque rattachement (`lib/parente.ts`) ; « parent », l'ancienne valeur par défaut, s'affiche « lien à
+  préciser ». À l'écran : « Parents/Tuteurs ». Tests : `web/scripts/test-mineurs.mjs` (25) et `tests/e2e/mineurs.mjs` (10).
 - **Créer un compte** : toujours avec l'identifiant et le mot de passe provisoire remis par l'établissement. Une direction dépose une
   demande (`/nouvel-etablissement`, table `leads`) : l'établissement n'existe qu'après validation dans Super Admin > Demandes.
 - L'identifiant de l'élève est affiché sur toutes ses pages, son numéro sur ses devoirs, l'appel, les notes et les bulletins.
@@ -60,8 +71,16 @@ Demande : nouvelle → en attente de validation → démonstration programmée �
 
 **Animations (Motion, motion.dev)** : `web/src/components/motion.tsx` (LazyMotion + domAnimation, environ 30 Ko gzip). Révélations au défilement, cascades, onglets animés, transitions de pages et compteurs. `MotionConfig reducedMotion="user"` respecte « réduire les animations » ; sans JavaScript, le contenu reste visible (`noscript`) ; les chiffres sont rendus côté serveur. Vérification : `tests/e2e/motion-check.mjs`.
 
+**Affichage clair (par défaut) ou sombre** : réglage personnel dans Paramètres, Mon profil et le bouton de profil. Il est gardé dans le
+cookie `ec_theme` de l'appareil et posé par le serveur sur `<html data-theme>` (`lib/theme.ts`, `components/theme.tsx`). Palette claire tirée
+du logo : bleu nuit `#0B2545` (textes, titres), bleu d'action `#2563EB`, bleu ciel `#5FB0F5` (sélections `#E8F3FE`), ambre `#F4A100` (actions
+importantes), fond `#F8FBFF`, menu, connexion et cartes blancs, pastilles en teintes pâles (`softTint`) ; le rouge est réservé aux alertes. Dans une page, garder les classes habituelles (`bg-white`,
+`text-navy`, `text-slate-*`) : `.app` les traduit en sombre. Dans le cadre, utiliser `page`, `panel`, `fg`, `fg-soft`, `line`. Une couleur
+d'école trop pâle est foncée juste assez pour rester lisible (`readable`, `lib/brand.ts`). Les pages commerciales gardent leur fond sombre.
+Test : `tests/e2e/affichage.mjs` (réglage, et contraste des textes de toutes les pages dans les deux affichages).
+
 Système visuel inspiré des règles UI UX Pro Max pour un SaaS : police Plus Jakarta Sans, icônes Lucide (pas d'emojis),
-bleu de confiance (#2563EB) sur bleu nuit, accent orange discret, cartes douces et grille « bento », transitions de 200 ms,
+bleu de confiance (#2563EB) et bleu nuit, ambre discret, cartes douces et grille « bento », transitions de 200 ms,
 focus visible, `prefers-reduced-motion` respecté, aucun faux chiffre ni faux témoignage.
 
 ## Enseignement à distance
@@ -77,6 +96,14 @@ Pages séparées pour chaque espace : **Cours en ligne** et **Travail à distanc
 - Notes : l'enseignant crée une évaluation (barème, coefficient, période) et saisit les notes ; familles : détail par matière avec moyenne, plus basse et plus haute de la classe (`evaluation_stats`, sans exposer les notes des autres), moyennes par matière et générale.
 - Emplois du temps (semaine type) saisis par la direction ; appel par l'enseignant ; absences justifiées en ligne par les parents (`justify_attendance`) puis validées par la vie scolaire ; informations et agenda publiés par la direction.
 - Migration `20261210000008_vie_scolaire.sql`. Tests : `web/scripts/test-permissions.mjs` (83) et `tests/e2e/vie-scolaire.mjs` (19).
+
+## Matières et fiche de l'élève
+
+- Chaque matière a un code unique dans l'école (`subjects.code`), déduit du nom si on le laisse vide (`lib/matieres.ts`) et modifiable.
+- `/admin/matieres/[id]` : professeurs affectés, classes, coefficients ; l'affectation se fait ici ou sur la fiche de la classe.
+- Fiche de l'élève (`components/student-results.tsx`) : notes de toutes les matières de la classe, représentées par leur seul code, moyennes
+  (mêmes calculs que l'espace famille, évaluations publiées), absences et retards datés de l'année.
+- Tests : `web/scripts/test-matieres.mjs` et `tests/e2e/matieres.mjs`.
 
 ## Production
 
@@ -102,6 +129,10 @@ cd ../tests/e2e && npm i playwright exceljs && node e2e.mjs && node journey.mjs
 
 **École neuve** : l'année en cours et les niveaux se créent en un clic depuis la page Classes (`components/setup-structure.tsx`), car la base
 interdit au Super Administrateur d'écrire dans les données d'une école. Test : `tests/e2e/ecole-neuve.mjs`.
+
+**Étape qui manque** : quand une liste de choix est vide parce qu'il faut d'abord créer autre chose (classe, matière, enseignant, élève…),
+`<Field missing={etape("classes", classes)}>` affiche un bouton « i » jaune à côté du nom du champ : pourquoi, où aller, et le lien.
+Il disparaît dès que la liste est remplie. Textes : `web/src/lib/etapes.ts`. Même test.
 
 ## Comptes de démonstration (fictifs) — mot de passe `Demo2026!`
 
@@ -130,3 +161,40 @@ par des fonctions SQL (`publish_bulletins`, `record_fee_payment`, `send_message`
 déploiement de démo séparé (projet Supabase distinct), jamais en production.
 
 Intégrations en attente (non simulées) : Wave / Orange Money, SMS, Firebase Cloud Messaging, e-mails transactionnels (SMTP).
+
+## Qui peut écrire à qui
+
+| | Administration | Enseignant | Élève / étudiant | Parent |
+|---|---|---|---|---|
+| **Parent** | oui | **non** | non | non |
+| **Élève / étudiant** | oui | ses enseignants | non | non |
+| **Enseignant** | oui | ses collègues | ses élèves | **non** |
+| **Administration** | | oui | oui | oui (pas après le bac) |
+
+- Aucun contact direct entre un parent et un enseignant, pour éviter les pressions et les arrangements. Une contrainte de la base (`conversations_pas_parent_enseignant`) le refuse, quel que soit le chemin.
+- `message_recipients` donne la liste des destinataires ; `open_conversation` n'accepte qu'un destinataire de cette liste.
+- L'échange entre un enseignant et un élève est privé. L'un des deux peut le signaler (`report_conversation`) : l'administration le lit alors, sans pouvoir y écrire, jusqu'à ce qu'elle le marque comme traité (`close_conversation_report`). L'autre n'est pas prévenu.
+- Migration `20261224000027_qui_ecrit_a_qui.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-messages.mjs` (51) et `tests/e2e/modules.mjs` (15).
+
+## Vie de l'école (rubriques propres à chaque établissement)
+
+- Une liste déroulante dans le menu de chaque espace. Les rubriques (`life_sections`) appartiennent à l'établissement : il les renomme, masque, ordonne, ajoute, et choisit qui les voit. Modèle de départ selon le type (`life_template`).
+- Fiches avec photos et PDF (stockage privé `vie-ecole`, 10 Mo), inscriptions (`set_participation`), sorties inscrites par un parent sauf après le bac, parrainage en binômes, idées des délégués acceptées ou non par la direction (`decide_idea`).
+- Migration `20261224000020_vie_ecole.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-vie-ecole.mjs` (57) et `tests/e2e/vie-ecole.mjs` (12).
+
+## Ce que l'administration tire de sa base
+
+- **Élèves à suivre** (`/admin/suivi`, `student_alerts`) : absences, retards, baisse ou moyenne basse, toujours avec les chiffres et jamais avec un score. Une baisse est comparée à celle de la classe. Seuils réglables par école (`followup_rules`), actions notées dans `student_followups`, invisibles hors de l'administration.
+- **Actions conseillées** (`web/src/lib/conseils.ts`) : règles lisibles selon la raison du signalement, la matière (`student_subjects`) et ce qui a déjà été fait (`student_followups.advice`). Affichées sur l'accueil, dans `/admin/suivi` et sur la fiche élève. « Préparer le message » ouvre un brouillon ; rien ne part seul. Migration `20261224000023_actions_conseillees.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-conseils.mjs` (26, sans base).
+- **Documents en un clic** (`/admin/documents`, `issue_documents`) : certificat, attestation, carte (cadre photo à coller), à l'unité ou par classe. Numéro sans doublon, copie figée, registre consultable.
+- **Heures des vacataires** (`/admin/heures`) : prévu = emploi du temps moins les jours sans cours ; fait = appel du jour même (`record_roll_call`), sinon constat de l'administration. État mensuel figé à la validation, PDF et Excel. Le taux horaire est dans `teacher_contracts`, car `teachers` est lisible par les collègues et les familles.
+- Migration `20261224000021_valeur_administration.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-administration.mjs` (85) et `tests/e2e/administration.mjs` (16).
+- **Dossiers incomplets** (`/admin/dossiers`) : l'école choisit ses pièces (`required_documents` : par niveau, nouveaux seulement, chaque année), pointe ce qu'elle reçoit (`mark_documents`, à l'unité ou par classe) et relance les responsables. Avec un compte : `remind_documents`, dans la messagerie, jamais deux fois le même jour (7 jours pour une relance groupée). Sans compte : WhatsApp s'ouvre avec le message écrit, la personne l'envoie elle-même (bloqué en démonstration). Le parent voit la liste dans « Documents à fournir » (`my_documents`). Aucune copie de pièce n'est stockée.
+- Migration `20261224000022_documents_manquants.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-dossiers.mjs` (84) et `tests/e2e/dossiers.mjs` (14).
+
+## Évaluation des professeurs par les élèves
+
+- L'administration (`/admin/evaluations`) ou le Super Admin (fiche d'un établissement) active une période. Hors période, l'élève ne voit rien ; pendant, `/eleve/evaluations` apparaît en tête de son menu.
+- Une note de 1 à 5 étoiles et une justification obligatoire (10 à 500 caractères) par professeur de sa classe, une seule fois, sans modification.
+- Anonymat : `teacher_survey_answers` ne contient ni élève, ni classe, ni date. `teacher_survey_votes` note seulement qui a déjà répondu et n'est lisible par aucun compte. Résultats réservés à l'administration de l'école, après une clôture définitive, à partir de 5 notes par professeur. Limite : une personne ayant un accès technique direct à la base pourrait rapprocher les deux tables par l'ordre d'enregistrement.
+- Migration `20261224000026_evaluation_professeurs.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-evaluations.mjs` (69) et `tests/e2e/evaluations.mjs` (9).

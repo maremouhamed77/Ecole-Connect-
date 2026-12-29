@@ -2,7 +2,7 @@
 export const PREFIXES: Record<string, { label: string; from: string; to: string }> = {
   ELV: { label: "Espace élève", from: "#0E9F90", to: "#2563EB" },
   ETU: { label: "Espace étudiant", from: "#B45309", to: "#D97706" },
-  PAR: { label: "Espace parent", from: "#2563EB", to: "#7C5CFF" },
+  PAR: { label: "Espace parent/tuteur", from: "#2563EB", to: "#7C5CFF" },
   PROF: { label: "Espace enseignant", from: "#059669", to: "#0E9F90" },
   ADM: { label: "Espace administration", from: "#E11D2E", to: "#EA580C" },
   PLT: { label: "Plateforme", from: "#E11D2E", to: "#2563EB" },

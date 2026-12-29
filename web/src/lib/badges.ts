@@ -6,7 +6,7 @@ type S = NonNullable<Awaited<ReturnType<typeof getSession>>>;
 
 /** Couleur de chaque espace (l'étudiant d'après le bac a la sienne) : la même que sa tuile sur l'accueil du site. */
 export const SPACE_THEME: Record<Role | "super" | "adult", { from: string; to: string; label: string }> = {
-  parent: { from: "#2563EB", to: "#7C5CFF", label: "Espace parent" },
+  parent: { from: "#2563EB", to: "#7C5CFF", label: "Espace parent/tuteur" },
   student: { from: "#19C3B1", to: "#2563EB", label: "Espace élève" },
   adult: { from: "#B45309", to: "#F59E0B", label: "Espace étudiant" },
   teacher: { from: "#059669", to: "#19C3B1", label: "Espace enseignant" },
@@ -35,7 +35,7 @@ export async function spaceBadges(s: S, space: Role | "super", schoolId: string 
         db.from("attendance").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("kind", "absence").eq("justified", false).is("family_reason", null),
         db.from("grades").select("id, evaluations!inner(eval_date)", { count: "exact", head: true }).eq("school_id", schoolId).eq("status", "note").gte("evaluations.eval_date", week),
         db.from("assignments").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("kind", "devoir").gte("due_at", now),
-        unread("famille"),
+        unread(space === "parent" ? "famille" : "eleve"),
       ]);
       return { [`${base}/vie-scolaire`]: n(abs), [`${base}/notes`]: n(notes), [`${base}/travail-a-distance`]: n(works), [`${base}/messages`]: msgs };
     }
@@ -48,9 +48,12 @@ export async function spaceBadges(s: S, space: Role | "super", schoolId: string 
       return { "/enseignant/travail-a-distance": n(r), "/enseignant/messages": await msgs };
     }
     const msgs = unread("administration");
-    const r = await db.from("attendance").select("id", { count: "exact", head: true })
-      .eq("school_id", schoolId).eq("justified", false).not("family_reason", "is", null);
-    return { "/admin/absences": n(r), "/admin/messages": await msgs };
+    const [r, ideas, reports] = await Promise.all([
+      db.from("attendance").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("justified", false).not("family_reason", "is", null),
+      db.from("life_activities").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("status", "proposee"),
+      db.rpc("reported_conversations", { p_school: schoolId }),
+    ]);
+    return { "/admin/absences": n(r), "/admin/vie-ecole": n(ideas), "/admin/messages": (await msgs) + ((reports.data as unknown[] | null)?.length ?? 0) };
   } catch {
     return {};
   }

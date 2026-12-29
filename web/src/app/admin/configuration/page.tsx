@@ -6,6 +6,7 @@ import { ImportStudents } from "@/components/import-students";
 import { StaffFields } from "@/components/staff-fields";
 import { Badge, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { etape } from "@/lib/etapes";
 import { fmtDate } from "@/lib/format";
 import { ONBOARDING_STEPS } from "@/lib/templates";
 import { adapt } from "@/lib/terms";
@@ -47,7 +48,7 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
           {ONBOARDING_STEPS.map((s, i) => (
             <li key={s}>
               <Link href={`?etape=${i + 1}`} className={"flex items-center gap-1.5 rounded-lg px-2 py-1.5 " + (i + 1 === step ? "bg-navy text-white" : "hover:bg-slate-100")}>
-                <span className={"flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold " + (checks[i] ? "bg-emerald-500 text-white" : i + 1 === step ? "bg-white text-navy" : "bg-slate-200 text-slate-600")}>{checks[i] ? "✓" : i + 1}</span>
+                <span className={"flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold " + (checks[i] ? "bg-[#047857] text-white" : i + 1 === step ? "bg-white text-navy" : "bg-slate-200 text-slate-600")}>{checks[i] ? "✓" : i + 1}</span>
                 <span className="truncate">{s}</span>
               </Link>
             </li>
@@ -62,7 +63,7 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
         {step === 1 && (
           <Form action={saveSchoolInfo} className="grid gap-4 sm:grid-cols-2">
             <Field name="name" label="Nom officiel" required defaultValue={school.name} className="sm:col-span-2" />
-            <Field name="school_type" label="Type" hint="Enseignement supérieur et formation professionnelle : pas d'espace parent.">
+            <Field name="school_type" label="Type" hint="Enseignement supérieur et formation professionnelle : pas d'espace parent/tuteur.">
               <select id="f-school_type" name="school_type" defaultValue={school.school_type} className="input">
                 <option value="college">Collège</option><option value="lycee">Lycée</option><option value="superieur">Enseignement supérieur</option><option value="formation_pro">Formation professionnelle</option><option value="autre">Autre</option>
               </select>
@@ -144,8 +145,8 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
             </div>
             <Form action={quickAddClass} className="grid grid-cols-2 gap-3" resetOnSuccess>
               <Field name="name" label="Nom de la classe" required placeholder="Tle S2 A" className="col-span-2" />
-              <Field name="level_id" label="Niveau" required>
-                <select id="f-level_id" name="level_id" className="input" defaultValue=""><option value="">—</option>{levels?.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
+              <Field name="level_id" label="Niveau" required missing={etape("niveaux", levels)}>
+                <select id="f-level_id" name="level_id" className="input" defaultValue=""><option value="">{levels?.length ? "—" : "Aucun niveau créé"}</option>{levels?.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
               </Field>
               <Field name="series_id" label="Série">
                 <select id="f-series_id" name="series_id" className="input" defaultValue=""><option value="">Aucune</option>{series?.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}</select>
@@ -199,9 +200,9 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
               ) : <p className="mt-2 text-sm text-slate-600">Seule la direction ajoute un membre de l&apos;équipe.</p>}
             </div>
             <div className="rounded-xl bg-sky-50 p-4 text-sm">
-              <h3 className="font-semibold text-navy">{tr("Enseignants, élèves et parents")}</h3>
+              <h3 className="font-semibold text-navy">{tr("Enseignants, élèves et parents/tuteurs")}</h3>
               <p className="mt-2 text-slate-600">Générez les identifiants classe par classe et imprimez la fiche à distribuer.</p>
-              <Link href="/admin/acces" className="btn-primary btn-sm mt-3">{tr("Générer les accès élèves et parents")}</Link>
+              <Link href="/admin/acces" className="btn-primary btn-sm mt-3">{tr("Générer les accès élèves et parents/tuteurs")}</Link>
               <p className="mt-3 text-slate-600">Les comptes enseignants se créent depuis chaque <Link className="link" href="/admin/enseignants">fiche enseignant</Link>.</p>
             </div>
           </div>
@@ -211,7 +212,7 @@ export default async function Wizard({ searchParams }: { searchParams: Promise<{
           <div>
             <ul className="space-y-2 text-sm">
               {ONBOARDING_STEPS.slice(0, 9).map((s, i) => (
-                <li key={s} className="flex items-center gap-2">{checks[i] ? <span className="text-emerald-600">✓</span> : <span className="text-amber-600">○</span>}
+                <li key={s} className="flex items-center gap-2">{checks[i] ? <span className="text-emerald-700">✓</span> : <span className="text-amber-700">○</span>}
                   <Link href={`?etape=${i + 1}`} className={checks[i] ? "" : "link"}>{s}</Link>{!checks[i] && <span className="text-xs text-slate-400">(à compléter, facultatif pour démarrer)</span>}</li>
               ))}
             </ul>
