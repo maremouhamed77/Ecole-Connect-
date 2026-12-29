@@ -1,3 +1,4 @@
+import { allRows } from "@/lib/all-rows";
 import Link from "next/link";
 import { createEvaluation } from "@/app/actions/scolarite";
 import { Field, Form, Submit } from "@/components/form";
@@ -19,12 +20,13 @@ export default async function TeacherGrades() {
   const { data } = await supabase.from("evaluations").select(EVAL_SELECT + ", classes(name)").eq("teacher_id", me.id).order("eval_date", { ascending: false }).limit(200);
   const evals = (data ?? []) as unknown as (Evaluation & { classes: { name: string } })[];
   const ids = evals.map((e) => e.id);
-  const [{ data: st }, { data: gr }] = ids.length
-    ? await Promise.all([supabase.rpc("evaluation_stats", { p_ids: ids }), supabase.from("grades").select("evaluation_id").in("evaluation_id", ids)])
-    : [{ data: [] }, { data: [] }];
+  const [{ data: st }, gr] = ids.length
+    ? await Promise.all([supabase.rpc("evaluation_stats", { p_ids: ids }),
+      allRows<{ evaluation_id: string }>((a, b) => supabase.from("grades").select("evaluation_id").in("evaluation_id", ids).order("evaluation_id").order("student_id").range(a, b))])
+    : [{ data: [] }, []];
   const stats = new Map(((st ?? []) as { evaluation_id: string; class_avg: number }[]).map((s) => [s.evaluation_id, s]));
   const counts = new Map<string, number>();
-  for (const g of gr ?? []) counts.set(g.evaluation_id, (counts.get(g.evaluation_id) ?? 0) + 1);
+  for (const g of gr) counts.set(g.evaluation_id, (counts.get(g.evaluation_id) ?? 0) + 1);
 
   return (
     <>

@@ -1,3 +1,4 @@
+import { allRows } from "@/lib/all-rows";
 import Link from "next/link";
 import { cancelSession, createSession } from "@/app/actions/distance";
 import { SESSION_SELECT, SectionTitle, SessionCard } from "@/components/distance";
@@ -16,9 +17,10 @@ export default async function TeacherOnline() {
   const rows = (data ?? []) as unknown as SessionRow[];
   const upcoming = rows.filter((s) => ["a_venir", "ouvert", "en_cours"].includes(sessionState(s)));
   const past = rows.filter((s) => !upcoming.includes(s)).reverse();
-  const { data: joins } = await supabase.from("session_joins").select("session_id").in("session_id", rows.map((r) => r.id));
+  const ids = rows.map((r) => r.id);
+  const joins = await allRows<{ session_id: string }>((a, b) => supabase.from("session_joins").select("session_id").in("session_id", ids).order("session_id").order("student_id").range(a, b));
   const joinCount = new Map<string, number>();
-  for (const j of joins ?? []) joinCount.set(j.session_id, (joinCount.get(j.session_id) ?? 0) + 1);
+  for (const j of joins) joinCount.set(j.session_id, (joinCount.get(j.session_id) ?? 0) + 1);
 
   return (
     <>

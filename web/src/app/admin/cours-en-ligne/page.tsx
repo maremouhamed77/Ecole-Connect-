@@ -1,3 +1,4 @@
+import { allRows } from "@/lib/all-rows";
 import { cancelSession } from "@/app/actions/distance";
 import { SESSION_SELECT, SectionTitle, SessionCard } from "@/components/distance";
 import { ConfirmAction } from "@/components/form";
@@ -12,12 +13,13 @@ export default async function AdminOnline() {
   const since = daysAgoIso(7);
   const { data } = await supabase.from("online_sessions").select(SESSION_SELECT).eq("school_id", schoolId).gte("starts_at", since).order("starts_at");
   const rows = (data ?? []) as unknown as SessionRow[];
-  const [{ data: joins }, { data: sizes }] = await Promise.all([
-    supabase.from("session_joins").select("session_id").in("session_id", rows.map((r) => r.id)),
+  const ids = rows.map((r) => r.id);
+  const [joins, { data: sizes }] = await Promise.all([
+    allRows<{ session_id: string }>((a, b) => supabase.from("session_joins").select("session_id").in("session_id", ids).order("session_id").order("student_id").range(a, b)),
     supabase.from("class_overview").select("id, student_count").eq("school_id", schoolId),
   ]);
   const n = new Map<string, number>();
-  for (const j of joins ?? []) n.set(j.session_id, (n.get(j.session_id) ?? 0) + 1);
+  for (const j of joins) n.set(j.session_id, (n.get(j.session_id) ?? 0) + 1);
   const size = new Map((sizes ?? []).map((c) => [c.id, Number(c.student_count)]));
   const live = rows.filter((s) => sessionState(s) === "en_cours");
   const next = rows.filter((s) => ["a_venir", "ouvert"].includes(sessionState(s)));

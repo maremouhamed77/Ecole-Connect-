@@ -130,6 +130,7 @@ npm run dev                               # http://127.0.0.1:3000
 
 # Parcours complet d'une école (demande, configuration, comptes, factures, suspension, mot de passe oublié) :
 # node --env-file=web/.env.local tests/e2e/parcours-ecole.mjs
+# node --env-file=web/.env.local tests/e2e/grande-ecole.mjs   (plus de 1 000 élèves ; lire une longue liste avec allRows, lib/all-rows.ts)
 # Tests navigateur (Playwright) : parcours des 5 profils et parcours commercial complet
 cd ../tests/e2e && npm i playwright exceljs && node e2e.mjs && node journey.mjs
 ```
