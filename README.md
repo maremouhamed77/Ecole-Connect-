@@ -35,6 +35,11 @@
   Mineur : moins de 18 ans, ou date de naissance absente. Après le bac, la règle ne s'applique pas. Le numéro de l'élève reste affiché.
   **Lien de parenté** obligatoire à chaque rattachement (`lib/parente.ts`) ; « parent », l'ancienne valeur par défaut, s'affiche « lien à
   préciser ». À l'écran : « Parents/Tuteurs ». Tests : `web/scripts/test-mineurs.mjs` (25) et `tests/e2e/mineurs.mjs` (10).
+- **Accès de l'équipe** (migration `20261230000029_roles_direction.sql`, à appliquer AVANT le déploiement du code) : `memberships.staff_role` vaut
+  direction, administration, surveillant ou comptable. `is_school_admin` ne couvre que les deux premiers ; toute page ou règle nouvelle leur est
+  donc réservée, sauf ouverture explicite (`can_manage_attendance`, `can_manage_fees` ; à l'écran `lib/staff.ts` et `requireRole("admin", …)`).
+  Seule la direction gère l'équipe et supprime un dossier. Les notes médicales sont dans `student_medical`, invisibles des enseignants et des
+  familles. Tests : `web/scripts/test-isolation.mjs` (279) et `tests/e2e/roles.mjs` (13, après `select reset_demo_school()`).
 - **Créer un compte** : toujours avec l'identifiant et le mot de passe provisoire remis par l'établissement. Une direction dépose une
   demande (`/nouvel-etablissement`, table `leads`) : l'établissement n'existe qu'après validation dans Super Admin > Demandes.
 - L'identifiant de l'élève est affiché sur toutes ses pages, son numéro sur ses devoirs, l'appel, les notes et les bulletins.
@@ -192,8 +197,8 @@ Intégrations en attente (non simulées) : Wave / Orange Money, SMS, Firebase Cl
 - **Dossiers incomplets** (`/admin/dossiers`) : l'école choisit ses pièces (`required_documents` : par niveau, nouveaux seulement, chaque année), pointe ce qu'elle reçoit (`mark_documents`, à l'unité ou par classe) et relance les responsables. Avec un compte : `remind_documents`, dans la messagerie, jamais deux fois le même jour (7 jours pour une relance groupée). Sans compte : WhatsApp s'ouvre avec le message écrit, la personne l'envoie elle-même (bloqué en démonstration). Le parent voit la liste dans « Documents à fournir » (`my_documents`). Aucune copie de pièce n'est stockée.
 - Migration `20261224000022_documents_manquants.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-dossiers.mjs` (84) et `tests/e2e/dossiers.mjs` (14).
 
-- **Impayés à relancer** (`/admin/impayes`) : élèves en retard de paiement, du plus gros montant au plus petit, avec le détail des échéances (`fee_late_lines`, même règle que `student_balances` : les paiements couvrent les plus anciennes d'abord). Relance par la messagerie (`remind_late_fees` : jamais deux fois le même jour, 7 jours pour une relance groupée) ou par WhatsApp (message prêt, envoyé par la personne ; bloqué en démonstration). Le montant de chaque relance est gardé (`fee_reminders`). Aucune relance automatique, aucune sanction : le message propose de demander un délai.
-- Migration `20261229000035_relance_impayes.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-impayes.mjs` (58) et `tests/e2e/impayes.mjs` (11).
+- **Impayés à relancer** (`/admin/impayes`) : élèves en retard de paiement, du plus gros montant au plus petit, avec le détail des échéances (`fee_late_lines`, même règle que `student_balances` : les paiements couvrent les plus anciennes d'abord). Relance par la messagerie (`remind_late_fees` : jamais deux fois le même jour, 7 jours pour une relance groupée) ou par WhatsApp (message prêt, envoyé par la personne ; bloqué en démonstration). Le montant de chaque relance est gardé (`fee_reminders`). Ouvert à la direction, à l'administration et au comptable (`can_manage_fees`). Aucune relance automatique, aucune sanction : le message propose de demander un délai.
+- Migration `20261230000035_relance_impayes.sql`, à appliquer AVANT le déploiement du code. Tests : `web/scripts/test-impayes.mjs` (65) et `tests/e2e/impayes.mjs` (11).
 
 ## Évaluation des professeurs par les élèves
 

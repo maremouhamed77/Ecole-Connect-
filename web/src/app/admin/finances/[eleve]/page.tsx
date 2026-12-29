@@ -6,6 +6,7 @@ import { BalanceCards, PaymentList, ScheduleTable } from "@/components/fee-table
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
 import { Empty, PageHeader } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { FEES_STAFF } from "@/lib/staff";
 import { todayDakar } from "@/lib/distance";
 import { CHANNEL_LABEL, type Channel } from "@/lib/dossiers";
 import { loadStudentFees, type LateFee } from "@/lib/finances";
@@ -17,7 +18,7 @@ export const metadata = { title: "Frais de l'élève" };
 
 export default async function StudentFees({ params }: { params: Promise<{ eleve: string }> }) {
   const { eleve } = await params;
-  const { supabase, schoolId, active } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin", FEES_STAFF);
   const { data: s } = await supabase.from("students").select("id, first_name, last_name, matricule").eq("id", eleve).eq("school_id", schoolId).maybeSingle();
   if (!s) notFound();
   const [fees, { data: lf }, { data: rem }] = await Promise.all([

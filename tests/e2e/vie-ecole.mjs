@@ -96,7 +96,7 @@ await t("élève : ouvre la liste sur téléphone, s'inscrit à un club puis se 
   await card.getByRole("button", { name: "Je participe" }).click(); await card.getByText("Vous participez").waitFor();
 });
 await t("sortie : l'élève est renvoyé vers son parent, qui l'inscrit", async () => {
-  await eleve.goto(B + "/eleve/vie-ecole/sorties"); await eleve.getByText("Un parent vous inscrit depuis son espace.").waitFor();
+  await eleve.goto(B + "/eleve/vie-ecole/sorties"); await eleve.getByText("Un parent/tuteur vous inscrit depuis son espace.").waitFor();
   await parent.goto(B + "/parent/vie-ecole/sorties"); await parent.getByRole("button", { name: /^Inscrire / }).first().click(); await parent.getByText(/est inscrit\(e\)/).waitFor();
   await shot(parent, "6-parent-sortie-telephone", true);
 });

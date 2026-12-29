@@ -2,6 +2,7 @@ import "server-only";
 import { DEMO_BLOCKED, getSession, isDemoUser } from "@/lib/auth";
 import { waPhone } from "@/lib/dossiers";
 import { humanError } from "@/lib/format";
+import { FEES_STAFF, OFFICE } from "@/lib/staff";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const none = (m: string, status = 400) => new Response(m, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
@@ -12,7 +13,8 @@ export async function whatsappReminder(request: Request, rpc: "whatsapp_reminder
   const origin = request.headers.get("origin"), host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
   if (!origin || !URL.canParse(origin) || new URL(origin).host !== host) return none("Accès refusé.", 403);
   const s = await getSession();
-  if (!s?.active || s.active.role !== "admin") return none("Accès refusé.", 403);
+  const staff = rpc === "whatsapp_fee_reminder" ? FEES_STAFF : OFFICE;
+  if (s?.active?.role !== "admin" || !s.active.staff_role || !staff.includes(s.active.staff_role)) return none("Accès refusé.", 403);
   if (await isDemoUser()) return none(DEMO_BLOCKED, 403); // numéros fictifs : ils peuvent appartenir à quelqu'un
   const f = await request.formData(), student = String(f.get("eleve") ?? ""), parent = String(f.get("parent") ?? "");
   if (!UUID.test(student) || (parent && !UUID.test(parent))) return none("Demande incomplète.");

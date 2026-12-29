@@ -9,6 +9,7 @@ import { CHANNEL_LABEL } from "@/lib/dossiers";
 import { loadLateFees } from "@/lib/finances";
 import { fmtDate, fmtXof } from "@/lib/format";
 import { classOptions, currentYear } from "@/lib/school";
+import { canOpen, FEES_STAFF } from "@/lib/staff";
 import { adapt, isAdultSchool } from "@/lib/terms";
 
 export const metadata = { title: "Impayés à relancer" };
@@ -16,11 +17,11 @@ const PAGE = 20;
 
 export default async function LateFees({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const { supabase, schoolId, active } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin", FEES_STAFF);
   const t = (x: string) => adapt(x, active.school_type), adult = isAdultSchool(active.school_type);
   const title = "Impayés à relancer";
   const year = await currentYear(supabase, schoolId);
-  if (!year) return (<><PageHeader title={title} /><Empty>Définissez d&apos;abord l&apos;année scolaire en cours. <Link href="/admin/classes" className="link">Préparer mon établissement</Link></Empty></>);
+  if (!year) return (<><PageHeader title={title} /><Empty>Définissez d&apos;abord l&apos;année scolaire en cours. {canOpen("/admin/classes", active.staff_role!) && <Link href="/admin/classes" className="link">Préparer mon établissement</Link>}</Empty></>);
   const [all, classes, { count: fees }] = await Promise.all([
     loadLateFees(supabase, schoolId), classOptions(supabase, schoolId, year.id),
     supabase.from("fee_items").select("id", { count: "exact", head: true }).eq("school_id", schoolId).eq("academic_year_id", year.id),

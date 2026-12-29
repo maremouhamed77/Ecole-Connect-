@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requireRole, type ActionState } from "@/lib/auth";
+import { FEES_STAFF } from "@/lib/staff";
 import { todayDakar } from "@/lib/distance";
 import { fmtXof, humanError, str } from "@/lib/format";
 import { PAYMENT_METHODS } from "@/lib/labels";
@@ -16,7 +17,7 @@ const amount = (f: FormData, k = "amount") => {
 };
 
 export async function addFee(_: ActionState, f: FormData): Promise<ActionState> {
-  const { supabase, schoolId } = await requireRole("admin");
+  const { supabase, schoolId } = await requireRole("admin", FEES_STAFF);
   const fields: Record<string, string> = {};
   const label = str(f, "label"), xof = amount(f), due = str(f, "due_on"), times = Number(str(f, "times") ?? 1);
   if (!label || label.length < 2 || label.length > 80) fields.label = "Nom du frais obligatoire (80 caractères maximum).";
@@ -44,7 +45,7 @@ export async function addFee(_: ActionState, f: FormData): Promise<ActionState> 
 }
 
 export async function deleteFee(_: ActionState, f: FormData): Promise<ActionState> {
-  const { supabase, schoolId } = await requireRole("admin");
+  const { supabase, schoolId } = await requireRole("admin", FEES_STAFF);
   const { error } = await supabase.from("fee_items").delete().eq("id", str(f, "id") ?? "").eq("school_id", schoolId);
   if (error) return { error: humanError(error) };
   revalidatePath("/admin/finances", "layout");
@@ -52,7 +53,7 @@ export async function deleteFee(_: ActionState, f: FormData): Promise<ActionStat
 }
 
 export async function addAdjustment(_: ActionState, f: FormData): Promise<ActionState> {
-  const { supabase, schoolId } = await requireRole("admin");
+  const { supabase, schoolId } = await requireRole("admin", FEES_STAFF);
   const student = str(f, "student_id") ?? "", label = str(f, "adj_label"), xof = amount(f, "adj_amount");
   const fields: Record<string, string> = {};
   if (!label || label.length < 2 || label.length > 100) fields.adj_label = "Motif obligatoire.";
@@ -68,7 +69,7 @@ export async function addAdjustment(_: ActionState, f: FormData): Promise<Action
   return { ok: true, message: "Enregistré." };
 }
 export async function deleteAdjustment(_: ActionState, f: FormData): Promise<ActionState> {
-  const { supabase, schoolId } = await requireRole("admin");
+  const { supabase, schoolId } = await requireRole("admin", FEES_STAFF);
   const { error } = await supabase.from("fee_adjustments").delete().eq("id", str(f, "id") ?? "").eq("school_id", schoolId);
   if (error) return { error: humanError(error) };
   revalidatePath("/admin/finances", "layout");
@@ -76,7 +77,7 @@ export async function deleteAdjustment(_: ActionState, f: FormData): Promise<Act
 }
 
 export async function recordPayment(_: ActionState, f: FormData): Promise<ActionState> {
-  const { supabase } = await requireRole("admin");
+  const { supabase } = await requireRole("admin", FEES_STAFF);
   const fields: Record<string, string> = {};
   const xof = amount(f), method = str(f, "method") ?? "", paidOn = str(f, "paid_on");
   const reference = str(f, "reference"), note = str(f, "note");
@@ -96,7 +97,7 @@ export async function recordPayment(_: ActionState, f: FormData): Promise<Action
 }
 
 export async function cancelPayment(_: ActionState, f: FormData): Promise<ActionState> {
-  const { supabase } = await requireRole("admin");
+  const { supabase } = await requireRole("admin", FEES_STAFF);
   const { error } = await supabase.rpc("cancel_fee_payment", { p_id: str(f, "id"), p_reason: str(f, "reason") });
   if (error) return { error: humanError(error) };
   revalidatePath("/admin/finances", "layout");
@@ -104,7 +105,7 @@ export async function cancelPayment(_: ActionState, f: FormData): Promise<Action
 }
 
 export async function remindLateFees(_: ActionState, f: FormData): Promise<ActionState> {
-  const { supabase, schoolId, active } = await requireRole("admin");
+  const { supabase, schoolId, active } = await requireRole("admin", FEES_STAFF);
   const adult = isAdultSchool(active.school_type), students = [...new Set((str(f, "students") ?? "").split(",").filter(Boolean))], deadline = str(f, "deadline");
   if (!students.length) return { error: "Aucune famille à relancer." };
   if (deadline && (!DATE_RE.test(deadline) || deadline < todayDakar())) return { error: "Choisissez une date à venir.", fields: { deadline: "Date à venir." } };

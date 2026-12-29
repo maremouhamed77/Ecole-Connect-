@@ -15,11 +15,11 @@ const one = async (table, row) => must(await svc.from(table).insert(row).select(
 const refused = (name, r, re) => t(name, !!r.error && (!re || re.test(r.error.message)), JSON.stringify(r.error ?? r.data));
 const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
-async function account(name, school_id, role) {
+async function account(name, school_id, role, staff_role) {
   const email = `${name}.${run}@imp.example`.toLowerCase();
   const { user } = must(await svc.auth.admin.createUser({ email, password: PWD, email_confirm: true, user_metadata: { full_name: name } }), name);
   users.push(user.id);
-  must(await svc.from("memberships").insert({ school_id, user_id: user.id, role }), "accès");
+  must(await svc.from("memberships").insert({ school_id, user_id: user.id, role, ...(staff_role ? { staff_role } : {}) }), "accès");
   const c = client(); must(await c.auth.signInWithPassword({ email, password: PWD }), "connexion");
   return { c, id: user.id };
 }
@@ -115,6 +115,13 @@ try {
     refused(`${n} : WhatsApp`, await c.rpc("whatsapp_fee_reminder", { p_student: s2, p_parent: A.parents[2].id }));
     const x = await c.from("fee_reminders").select("*").eq("school_id", A.id); t(`${n} : historique`, !x.data?.length, JSON.stringify(x.data));
   }
+  const compta = await account("compta", A.id, "admin", "comptable"), surv = await account("surv", A.id, "admin", "surveillant");
+  t("comptable : voit la liste", must(await compta.c.rpc("late_fee_overview", { p_school: A.id }), "x").some((d) => d.student_id === s1));
+  must(await svc.from("fee_reminders").delete().eq("student_id", s1), "x");
+  r = must(await remind([s1], {}, compta.c), "comptable"); t("comptable : relance envoyée aux deux parents, notée à son nom", r.sent === 1 && must(await compta.c.from("fee_reminders").select("sent_name").eq("student_id", s1), "x")[0].sent_name.startsWith("compta"), JSON.stringify(r));
+  t("comptable : WhatsApp prêt", !!must(await compta.c.rpc("whatsapp_fee_reminder", { p_student: s2, p_parent: A.parents[2].id }), "x").text);
+  refused("surveillant : liste", await surv.c.rpc("late_fee_overview", { p_school: A.id })); refused("surveillant : relance", await remind([s1], {}, surv.c));
+  refused("surveillant : WhatsApp", await surv.c.rpc("whatsapp_fee_reminder", { p_student: s2, p_parent: A.parents[2].id })); t("surveillant : historique", !must(await surv.c.from("fee_reminders").select("id"), "x").length);
   refused("B relance un élève de A depuis son école", await remind([s1], {}, B.admin, B.id), /autre établissement/);
   refused("écriture directe d'une relance", await A.admin.from("fee_reminders").insert({ ...A.sid, student_id: s1, channel: "message", amount_xof: 1 }));
   for (const [f, p] of [["fee_late_lines", { p_school: B.id }], ["fee_message", { p_student: s1, p_deadline: null }], ["fee_family_accounts", { p_student: s1 }], ["demo_fee_reminders", { p_school: A.id }]])

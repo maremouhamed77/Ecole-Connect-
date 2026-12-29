@@ -21,7 +21,7 @@ create index on public.fee_reminders(school_id);
 create index on public.fee_reminders(sent_by);
 alter table public.fee_reminders enable row level security;
 -- Écriture par fonction seulement. La famille est prévenue par son message.
-create policy fee_reminders_read on public.fee_reminders for select to authenticated using (public.is_school_admin(school_id));
+create policy fee_reminders_read on public.fee_reminders for select to authenticated using (public.can_manage_fees(school_id));
 
 -- Une ligne par échéance en retard et non couverte. Interne : aucun contrôle de droit ici.
 create function public.fee_late_lines(p_school uuid, p_student uuid default null)
@@ -52,7 +52,7 @@ language plpgsql stable security definer set search_path = public as $$
 #variable_conflict use_column
 declare v_adult boolean;
 begin
-  if not coalesce(public.is_school_admin(p_school), false) then raise exception 'Action non autorisée'; end if;
+  if not coalesce(public.can_manage_fees(p_school), false) then raise exception 'Action non autorisée'; end if;
   select school_type in ('superieur','formation_pro') into v_adult from schools where id = p_school;
   return query
   with l as (
@@ -117,7 +117,7 @@ language plpgsql security definer set search_path = public as $$
 declare v uuid; f record; v_text text; v_conv uuid; v_n int; v_name text; v_days int := greatest(coalesce(p_min_days, 1), 1);
   today date := (now() at time zone 'Africa/Dakar')::date; sent int := 0; no_account int := 0; recent int := 0; up_to_date int := 0;
 begin
-  if not coalesce(public.is_school_admin(p_school), false) then raise exception 'Action non autorisée'; end if;
+  if not coalesce(public.can_manage_fees(p_school), false) then raise exception 'Action non autorisée'; end if;
   if coalesce(cardinality(p_students), 0) not between 1 and 500 then raise exception 'Choisissez de 1 à 500 élèves'; end if;
   if p_deadline < today then raise exception 'La date limite est déjà passée'; end if;
   if exists (select 1 from unnest(p_students) x where not exists (select 1 from students where id = x and school_id = p_school)) then
@@ -157,7 +157,7 @@ language plpgsql security definer set search_path = public as $$
 declare st students; v_phone text; v_text text;
 begin
   select * into st from students where id = p_student;
-  if st.id is null or not coalesce(public.is_school_admin(st.school_id), false) then raise exception 'Action non autorisée'; end if;
+  if st.id is null or not coalesce(public.can_manage_fees(st.school_id), false) then raise exception 'Action non autorisée'; end if;
   if p_parent is not null then
     select p.phone into v_phone from parents p join student_parents sp on sp.parent_id = p.id and sp.student_id = st.id where p.id = p_parent;
   elsif (select school_type in ('superieur','formation_pro') from schools where id = st.school_id) then v_phone := st.phone; end if;
