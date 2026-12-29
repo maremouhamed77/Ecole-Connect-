@@ -111,7 +111,8 @@ export async function forgotPassword(_: ActionState, form: FormData): Promise<Ac
   const h = await headers();
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
   const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/auth/callback?next=/reinitialiser` });
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/auth/callback?next=/reinitialiser` });
+  if (error) console.error("Mot de passe oublié, envoi refusé :", error.status, error.code); // sans l'adresse ; visible dans les journaux Vercel
   // Même message que l'adresse existe ou non (évite de révéler les comptes)
   return {
     ok: true,
