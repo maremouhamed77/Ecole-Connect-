@@ -79,7 +79,7 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
           </div>
         )}
       </div>
-      <p className="mt-4 text-xs text-slate-400">Facture PDF et envoi automatique : prévus avec le module financier (étape 8). <Link className="link" href="/super-admin/abonnements">Tarifs</Link></p>
+      <p className="mt-4 text-xs text-slate-400"><Link className="link" href="/super-admin/abonnements">Modifier les tarifs</Link></p>
     </>
   );
 }

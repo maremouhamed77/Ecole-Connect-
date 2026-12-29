@@ -49,7 +49,7 @@ function validateProvision(f: FormData) {
 
 function provisionMessage(name: string, login?: string | null, trialEnd?: string) {
   return `Établissement « ${name} » créé (essai jusqu'au ${trialEnd?.split("-").reverse().join("/")}). Identifiant de la direction : ${login ?? "voir la fiche"}. ` +
-    "Transmettez ces identifiants à l'établissement : la direction ouvre le site, touche « Créer un compte » pour choisir son mot de passe (l'envoi automatique par e-mail sera actif une fois le service d'e-mail configuré).";
+    "Transmettez ces identifiants à l'établissement : la direction ouvre le site, touche « Créer un compte » pour choisir son mot de passe.";
 }
 
 export async function createSchool(_: ActionState, f: FormData): Promise<ActionState> {
