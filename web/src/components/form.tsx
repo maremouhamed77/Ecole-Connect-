@@ -156,7 +156,12 @@ export function ConfirmAction({
   action: Action; label: string; confirmLabel?: string; hidden: Record<string, string>; className?: string;
 }) {
   const [armed, setArmed] = useState(false);
-  const [state, formAction] = useActionState(action, {});
+  // Une fois l'action faite, le bouton revient à son libellé : sans cela, « Confirmer » reste affiché pour l'action inverse (suspendre, puis réactiver).
+  const [state, formAction] = useActionState<ActionState, FormData>(async (prev, f) => {
+    const next = await action(prev, f);
+    setArmed(false);
+    return next;
+  }, {});
   return (
     <form action={formAction} className="inline-flex items-center gap-2">
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
