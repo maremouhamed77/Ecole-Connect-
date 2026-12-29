@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { Badge, PageHeader } from "@/components/ui";
 import { adapt, isAdultSchool } from "@/lib/terms";
+import { isKnownRelation } from "@/lib/parente";
 import { fmtDate } from "@/lib/format";
 import { ATT_KIND, fmtDay } from "@/lib/scolarite";
 import { currentYear } from "@/lib/school";
@@ -41,18 +42,18 @@ export async function StudentCard({ supabase, schoolId, student: s, staff, schoo
       )}
       <div className="grid gap-6 lg:grid-cols-2">
         {!isAdultSchool(schoolType) && <section className="card">
-          <h2 className="font-semibold text-navy">Parents et tuteurs</h2>
+          <h2 className="font-semibold text-navy">Parents/Tuteurs</h2>
           <ul className="mt-3 divide-y divide-slate-100 text-sm">
             {(links ?? []).map((l) => {
               const p = l.parents as unknown as Parent;
               return (
                 <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <span>{p.civility ? `${p.civility}${p.civility === "M" ? "." : ""} ` : ""}{p.first_name} {p.last_name.toUpperCase()} <span className="text-slate-500">· {l.relationship}</span></span>
+                  <span>{p.civility ? `${p.civility}${p.civility === "M" ? "." : ""} ` : ""}{p.first_name} {p.last_name.toUpperCase()} <span className="text-slate-500">· {isKnownRelation(l.relationship) ? l.relationship : "lien à préciser"}</span></span>
                   {p.phone ? <a href={`tel:${p.phone.replace(/\s/g, "")}`} className="link">{p.phone}</a> : <span className="text-slate-500">pas de téléphone</span>}
                 </li>
               );
             })}
-            {!links?.length && <li className="py-2 text-slate-500">Aucun parent rattaché.</li>}
+            {!links?.length && <li className="py-2 text-slate-500">Aucun parent/tuteur rattaché.</li>}
           </ul>
         </section>}
         <section className="card">

@@ -237,7 +237,8 @@ try {
   for (const [who, c] of [["le surveillant", surv], ["le comptable", compta]]) {
     for (const table of ["students", "parents", "student_parents", "enrollments"]) t(`${who} consulte ${table}`, (await rows(c, table)).length > 0);
     t(`${who} ne voit que les élèves de A`, (await rows(c, "students", "school_id")).every((s) => s.school_id === A.id));
-    for (const table of ["evaluations", "grades", "bulletins", "conversations", "messages", "audit_logs", "submissions", "support_tickets"]) t(`${who} ne voit pas ${table}`, (await rows(c, table)).length === 0);
+    for (const table of ["evaluations", "grades", "bulletins", "conversations", "messages", "audit_logs", "submissions", "support_tickets",
+      "student_followups", "issued_documents", "student_documents", "document_reminders", "student_access_requests", "teacher_contracts", "teacher_statements", "conversation_reports"]) t(`${who} ne voit pas ${table}`, (await rows(c, table)).length === 0);
     r = await c.from("students").update({ first_name: "X" }).eq("id", A.student.id).select(); t(`${who} ne modifie pas un élève`, !r.data?.length);
     r = await c.from("students").insert({ ...sid, matricule: "99", first_name: "X", last_name: "X" }); t(`${who} n'ajoute pas d'élève`, !!r.error);
     r = await c.from("students").delete().eq("id", A.student.id).select(); t(`${who} ne supprime pas un élève`, !r.data?.length);
@@ -246,6 +247,8 @@ try {
     for (const fn of ["preview_bulletins", "publish_bulletins", "reopen_bulletins"]) { r = await c.rpc(fn, per(A)); t(`${who} : ${fn} refusé`, !!r.error); }
     r = await c.rpc("start_conversation", { p_side: "administration", p_student: A.student2.id, p_subject: "X", p_body: "X", p_family: A.parentU.id }); t(`${who} n'écrit pas au nom de l'administration`, !!r.error);
     r = await c.rpc("school_reset_password", { p_school: A.id, p_user: A.parentU.id, p_password: "Pirate2026!" }); t(`${who} ne réinitialise pas de mot de passe`, !!r.error);
+    for (const [fn, args] of [["student_alerts", { p_school: A.id }], ["document_overview", { p_school: A.id }], ["message_recipients", { p_school: A.id, p_side: "administration", p_student: A.student.id }]]) {
+      r = await c.rpc(fn, args); t(`${who} : ${fn} ne donne rien`, !!r.error || !r.data?.length); }
     r = await login(c, A.id, `${run}.x@isolation.example`); t(`${who} ne crée pas de compte`, !!r.error);
     r = await c.from("announcements").insert({ ...sid, title: "X", body: "X" }); t(`${who} ne publie pas d'information`, !!r.error);
   }

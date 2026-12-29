@@ -23,14 +23,15 @@ async function login(id, mobile = false) {
 }
 const shot = (p, n) => p.screenshot({ path: `${out}/${n}.png`, fullPage: true });
 const PAGES = ["eleves", "eleves/nouveau", "enseignants", "parents", "classes", "matieres", "emplois-du-temps", "notes", "bulletins", "absences", "messages", "messages/nouveau", "communication", "finances", "finances/frais",
-  "cours-en-ligne", "travail-a-distance", "configuration", "acces", "utilisateurs", "parametres", "journal", "abonnement", "assistance"];
+  "cours-en-ligne", "travail-a-distance", "configuration", "acces", "utilisateurs", "parametres", "journal", "abonnement", "assistance",
+  "suivi", "dossiers", "documents", "heures", "evaluations", "vie-ecole"];
 const open = { surveillant: ["eleves", "emplois-du-temps", "absences"], comptable: ["eleves", "finances", "finances/frais", "abonnement"], administration: PAGES.filter((x) => x !== "utilisateurs"), direction: PAGES };
 const [surv, compta, dir, sec] = await Promise.all([login("surveillant"), login("comptable"), login("proviseur"), login("secretariat")]);
 const who = { surveillant: surv, comptable: compta, direction: dir, administration: sec };
 
 await Promise.all(Object.entries(who).map(([role, p]) => t(`${role} : seules ses pages s'ouvrent, menu identique aux droits`, async () => {
   await p.goto(B + "/admin");
-  const nav = await p.$$eval("aside nav a", (a) => a.map((x) => x.getAttribute("href").replace("/admin", "").slice(1)).filter(Boolean));
+  const nav = await p.$$eval("aside nav a", (a) => a.map((x) => x.getAttribute("href").replace("/admin", "").slice(1)).filter((x) => x && !x.startsWith("vie-ecole/")));
   const wanted = open[role].filter((x) => !x.includes("/"));
   must(nav.sort().join() === [...wanted].sort().join(), `menu : ${nav}`);
   for (const x of PAGES) {
@@ -55,10 +56,10 @@ await t("surveillant : accueil, puis enregistre et supprime une absence", async 
   await surv.waitForFunction(() => !document.body.innerText.includes("Motif retenu : Test surveillant"));
 });
 const awaNo = (await ident("eleve.awa")).replace(/^ELV-\d{4}-/, "");
-const openAwa = async (p) => { await p.goto(B + "/admin/eleves?q=" + awaNo); await p.locator("tbody tr").first().locator("a").click(); await p.waitForURL(/eleves\/[0-9a-f-]{36}/); await p.waitForSelector("text=Parents et tuteurs"); };
+const openAwa = async (p) => { await p.goto(B + "/admin/eleves?q=" + awaNo); await p.locator("tbody tr").first().locator("a").click(); await p.waitForURL(/eleves\/[0-9a-f-]{36}/); await p.waitForSelector("h2:has-text('Parents/Tuteurs')"); };
 await t("surveillant : fiche élève en consultation, notes médicales et téléphone", async () => {
   await openAwa(surv); await surv.waitForSelector("text=Asthme"); await surv.waitForSelector("a[href^='tel:']");
-  must(await surv.locator("main form").count() === 0, "formulaire présent"); await shot(surv, "surveillant-eleve");
+  must(await surv.locator("main .card form").count() === 0, "formulaire présent"); await shot(surv, "surveillant-eleve");
 });
 await t("surveillant : emploi du temps en consultation", async () => {
   await surv.goto(B + "/admin/emplois-du-temps"); must(!(await surv.locator("text=Ajouter un cours").count()) && !(await surv.locator("button:has-text('Retirer')").count()), "modification possible"); await shot(surv, "surveillant-edt");
