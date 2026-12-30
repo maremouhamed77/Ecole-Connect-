@@ -1,3 +1,4 @@
+import { allRows } from "@/lib/all-rows";
 import { SectionTitle, WORK_SELECT, WorkCard } from "@/components/distance";
 import { Badge, Empty, PageHeader, Stat } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
@@ -9,13 +10,14 @@ export default async function AdminRemoteWork() {
   const { supabase, schoolId } = await requireRole("admin");
   const { data } = await supabase.from("assignments").select(WORK_SELECT).eq("school_id", schoolId).order("created_at", { ascending: false }).limit(100);
   const rows = (data ?? []) as unknown as WorkRow[];
-  const [{ data: subs }, { data: sizes }] = await Promise.all([
-    supabase.from("submissions").select("assignment_id, feedback").eq("school_id", schoolId),
+  const ids = rows.map((r) => r.id);
+  const [subs, { data: sizes }] = await Promise.all([
+    allRows<{ assignment_id: string; feedback: string | null }>((a, b) => supabase.from("submissions").select("assignment_id, feedback").in("assignment_id", ids).order("id").range(a, b)),
     supabase.from("class_overview").select("id, student_count").eq("school_id", schoolId),
   ]);
   const size = new Map((sizes ?? []).map((c) => [c.id, Number(c.student_count)]));
   const c = new Map<string, { n: number; done: number }>();
-  for (const s of subs ?? []) { const x = c.get(s.assignment_id) ?? { n: 0, done: 0 }; x.n++; if (s.feedback) x.done++; c.set(s.assignment_id, x); }
+  for (const s of subs) { const x = c.get(s.assignment_id) ?? { n: 0, done: 0 }; x.n++; if (s.feedback) x.done++; c.set(s.assignment_id, x); }
   const devoirs = rows.filter((r) => r.kind === "devoir");
   return (
     <>

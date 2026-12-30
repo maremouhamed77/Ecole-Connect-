@@ -8,15 +8,20 @@ import { isKnownRelation } from "@/lib/parente";
 
 export const metadata = { title: "Parents/Tuteurs" };
 
-export default async function Parents({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+const PAGE = 100;
+
+export default async function Parents({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
   const sp = await searchParams;
   const { supabase, schoolId } = await requireRole("admin");
-  let q = supabase.from("parents").select("*, student_parents(relationship, students(id, first_name, last_name, matricule))").eq("school_id", schoolId);
+  let q = supabase.from("parents").select("*, student_parents(relationship, students(id, first_name, last_name, matricule))", { count: "exact" }).eq("school_id", schoolId);
   if (sp.q) {
     const s = sp.q.replace(/[,()%]/g, " ").trim();
     q = q.or(`first_name.ilike.%${s}%,last_name.ilike.%${s}%,phone.ilike.%${s}%`);
   }
-  const { data } = await q.order("last_name").limit(500);
+  const page = Math.max(1, Number(sp.page) || 1);
+  const { data, count } = await q.order("last_name").order("first_name").order("id").range((page - 1) * PAGE, page * PAGE - 1);
+  const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE));
+  const qs = (p: number) => "?" + new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), page: String(p) });
   return (
     <>
       <PageHeader title="Parents/Tuteurs" subtitle="Un parent/tuteur peut être rattaché à plusieurs enfants." />
@@ -51,6 +56,13 @@ export default async function Parents({ searchParams }: { searchParams: Promise<
               })}
             </tbody>
           </table>
+        </div>
+      )}
+      {pages > 1 && (
+        <div className="mt-4 flex items-center justify-between text-sm">
+          {page > 1 ? <Link className="link" href={qs(page - 1)}>← Précédent</Link> : <span />}
+          <span className="text-slate-500">Page {page} / {pages} · {count} parents/tuteurs</span>
+          {page < pages ? <Link className="link" href={qs(page + 1)}>Suivant →</Link> : <span />}
         </div>
       )}
     </>

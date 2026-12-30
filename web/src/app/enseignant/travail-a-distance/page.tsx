@@ -1,3 +1,4 @@
+import { allRows } from "@/lib/all-rows";
 import { createWork, deleteWork } from "@/app/actions/distance";
 import { SectionTitle, WORK_SELECT, WorkCard } from "@/components/distance";
 import { ConfirmAction, Field, Form, Submit } from "@/components/form";
@@ -12,9 +13,10 @@ export default async function TeacherRemoteWork() {
   if (!me) return <Empty>Votre fiche enseignant n&apos;est pas encore reliée à votre compte.</Empty>;
   const { data } = await supabase.from("assignments").select(WORK_SELECT).eq("teacher_id", me.id).order("created_at", { ascending: false }).limit(100);
   const rows = (data ?? []) as unknown as WorkRow[];
-  const { data: subs } = await supabase.from("submissions").select("assignment_id, feedback").in("assignment_id", rows.map((r) => r.id));
+  const ids = rows.map((r) => r.id);
+  const subs = await allRows<{ assignment_id: string; feedback: string | null }>((a, b) => supabase.from("submissions").select("assignment_id, feedback").in("assignment_id", ids).order("id").range(a, b));
   const count = new Map<string, { n: number; todo: number }>();
-  for (const s of subs ?? []) {
+  for (const s of subs) {
     const c = count.get(s.assignment_id) ?? { n: 0, todo: 0 };
     c.n++; if (!s.feedback) c.todo++;
     count.set(s.assignment_id, c);

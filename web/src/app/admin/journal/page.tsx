@@ -12,10 +12,12 @@ export default async function Journal({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page ?? 1));
   const { supabase, schoolId, active } = await requireRole("admin");
-  let q = supabase.from("audit_logs").select("*", { count: "exact" }).eq("school_id", schoolId);
+  let q = supabase.from("audit_logs").select("*").eq("school_id", schoolId);
   if (sp.type) q = q.eq("entity", sp.type);
-  const { data, count } = await q.order("created_at", { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1);
-  const actors = [...new Set((data ?? []).map((l) => l.actor_id).filter(Boolean))];
+  // Une ligne de plus que la page suffit à savoir s'il y a une suite : compter tout le journal prendrait plusieurs secondes
+  const { data: found } = await q.order("created_at", { ascending: false }).order("id", { ascending: false }).range((page - 1) * PAGE, page * PAGE);
+  const data = (found ?? []).slice(0, PAGE), more = (found ?? []).length > PAGE;
+  const actors = [...new Set(data.map((l) => l.actor_id).filter(Boolean))];
   const { data: profiles } = await supabase.from("profiles").select("id, full_name").in("id", actors.length ? actors : ["00000000-0000-0000-0000-000000000000"]);
   const who = new Map((profiles ?? []).map((p) => [p.id, p.full_name]));
   return (
@@ -34,7 +36,7 @@ export default async function Journal({ searchParams }: { searchParams: Promise<
         <table className="table">
           <thead><tr><th>Date</th><th>Action</th><th>Élément</th><th className="hidden md:table-cell">Champs modifiés</th><th>Par</th></tr></thead>
           <tbody>
-            {data?.map((l) => {
+            {data.map((l) => {
               const d = describeLog(l);
               return (
                 <tr key={l.id}>
@@ -50,8 +52,8 @@ export default async function Journal({ searchParams }: { searchParams: Promise<
       </div>
       <div className="mt-4 flex justify-between text-sm">
         {page > 1 ? <Link className="link" href={`?type=${sp.type ?? ""}&page=${page - 1}`}>← Plus récent</Link> : <span />}
-        <span className="text-slate-500">{count ?? 0} entrée(s)</span>
-        {page * PAGE < (count ?? 0) ? <Link className="link" href={`?type=${sp.type ?? ""}&page=${page + 1}`}>Plus ancien →</Link> : <span />}
+        <span className="text-slate-500">Page {page}</span>
+        {more ? <Link className="link" href={`?type=${sp.type ?? ""}&page=${page + 1}`}>Plus ancien →</Link> : <span />}
       </div>
     </>
   );
